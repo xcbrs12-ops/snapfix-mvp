@@ -1,18 +1,23 @@
+import hmac
 import io
 import json
 import logging
+import math
 import os
+import re
+import secrets
 import threading
 import time
 import uuid
 import zipfile
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
 import httpx
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pypdf import PdfReader
 
 try:  # backend/ 디렉터리에서 실행할 때 (uvicorn main:app)
@@ -35,6 +40,22 @@ app.add_middleware(
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50MB
 MAX_MANUAL_BYTES = 10 * 1024 * 1024  # 10MB
 MAX_MANUAL_CHARS = 24000
+MAX_MANUAL_INDEX_PAGES = 5000
+MAX_MANUAL_INDEX_CHUNKS = 20000
+MANUAL_CHUNK_CHARS = 1500
+MAX_SEARCH_LIMIT = 50
+
+TESTER_DAILY_LIMIT_DEFAULT = 50
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+# In-memory fallbacks when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set
+_memory_manual_documents: dict[str, dict] = {}
+_memory_manual_chunks: list[dict] = []
+_manual_store_lock = threading.Lock()
+
+_memory_tester_codes: dict[str, dict] = {}
+_memory_tester_redemptions: list[dict] = []
+_tester_store_lock = threading.Lock()
 
 # --- IP-based daily rate limit for the diagnosis endpoints (in-memory MVP) ---
 DIAGNOSE_DAILY_LIMIT_DEFAULT = 5
@@ -70,6 +91,30 @@ def _get_diagnose_daily_limit() -> int:
             DIAGNOSE_DAILY_LIMIT_DEFAULT,
         )
         return DIAGNOSE_DAILY_LIMIT_DEFAULT
+    return value
+
+
+def _get_tester_daily_limit() -> int:
+    """Daily diagnosis limit for devices with an active tester redemption (default 50)."""
+    raw = os.environ.get("TESTER_DAILY_LIMIT", "").strip()
+    if not raw:
+        return TESTER_DAILY_LIMIT_DEFAULT
+    try:
+        value = int(raw)
+    except ValueError:
+        logger.warning(
+            "Invalid TESTER_DAILY_LIMIT=%r; using default %d",
+            raw,
+            TESTER_DAILY_LIMIT_DEFAULT,
+        )
+        return TESTER_DAILY_LIMIT_DEFAULT
+    if value <= 0:
+        logger.warning(
+            "TESTER_DAILY_LIMIT=%r must be positive; using default %d",
+            raw,
+            TESTER_DAILY_LIMIT_DEFAULT,
+        )
+        return TESTER_DAILY_LIMIT_DEFAULT
     return value
 
 
@@ -141,6 +186,8 @@ class Step1Request(BaseModel):
     equipment_hint: Optional[str] = None
     slicer_settings: Optional[dict] = None
     manual_context: Optional[str] = None
+    manual_document_id: Optional[str] = None
+    symptom_summary: Optional[str] = None
 
 
 class Step2Request(BaseModel):
@@ -149,6 +196,7 @@ class Step2Request(BaseModel):
     symptom_summary: str
     qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
     manual_context: Optional[str] = None
+    manual_document_id: Optional[str] = None
 
 
 class FeedbackRequest(BaseModel):
@@ -221,13 +269,23 @@ labels, voltages, dimensions, and procedures, and enforce any safety interlocks,
 @app.post("/api/diagnose/step1")
 async def diagnose_step1(req: Step1Request, request: Request):
     # One complete diagnosis (step1 + step2) is counted on step1.
-    _enforce_rate_limit(request, "step1", _get_diagnose_daily_limit())
+    daily_limit = _get_diagnose_daily_limit()
+    device_id = _request_device_id(request)
+    if device_id and await _device_has_active_tester(device_id):
+        daily_limit = _get_tester_daily_limit()
+    _enforce_rate_limit(request, "step1", daily_limit)
     api_key = _get_gemini_api_key()
     try:
         user_text = f"Mode: {req.mode}\nEquipment hint: {req.equipment_hint or 'unknown'}"
         if req.slicer_settings:
             user_text += f"\nSlicer settings: {json.dumps(req.slicer_settings)}"
         manual_context = (req.manual_context or "").strip()
+        if not manual_context and req.manual_document_id:
+            query = " ".join(
+                part.strip() for part in (req.equipment_hint, req.symptom_summary) if part and part.strip()
+            )
+            if query:
+                manual_context = await _retrieve_manual_context(req.manual_document_id, query)
         if manual_context:
             user_text += MANUAL_CONTEXT_STEP1_PROMPT.format(
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
@@ -251,9 +309,11 @@ async def diagnose_step1(req: Step1Request, request: Request):
 
 @app.post("/api/diagnose/step2")
 async def diagnose_step2(req: Step2Request, request: Request):
-    _enforce_rate_limit(
-        request, "step2", _get_diagnose_daily_limit() * STEP2_LIMIT_MULTIPLIER
-    )
+    daily_limit = _get_diagnose_daily_limit()
+    device_id = _request_device_id(request)
+    if device_id and await _device_has_active_tester(device_id):
+        daily_limit = _get_tester_daily_limit()
+    _enforce_rate_limit(request, "step2", daily_limit * STEP2_LIMIT_MULTIPLIER)
     api_key = _get_gemini_api_key()
     try:
         prompt = (
@@ -263,6 +323,12 @@ async def diagnose_step2(req: Step2Request, request: Request):
             f"Follow-up answers: {json.dumps(req.qa_pairs, ensure_ascii=False)}"
         )
         manual_context = (req.manual_context or "").strip()
+        if not manual_context and req.manual_document_id:
+            query = " ".join(
+                part.strip() for part in (req.symptom_summary, req.equipment) if part and part.strip()
+            )
+            if query:
+                manual_context = await _retrieve_manual_context(req.manual_document_id, query)
         if manual_context:
             prompt += MANUAL_CONTEXT_STEP2_PROMPT.format(
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
@@ -432,3 +498,825 @@ async def submit_feedback(req: FeedbackRequest):
         json.dumps(payload, ensure_ascii=False),
     )
     return {"ok": True, "persisted": True, "id": row_id}
+
+
+# ---------------------------------------------------------------------------
+# Large-manual DB indexing (Supabase RAG with in-memory fallback)
+# ---------------------------------------------------------------------------
+
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _parse_dt(value) -> Optional[datetime]:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _iso(dt: Optional[datetime]) -> Optional[str]:
+    parsed = _parse_dt(dt)
+    if parsed is None:
+        return None
+    return parsed.astimezone(timezone.utc).isoformat()
+
+
+def _iso_z(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def _days_remaining(expires_at: Optional[datetime], now: datetime) -> int:
+    if expires_at is None:
+        return 0
+    remaining = (expires_at - now).total_seconds()
+    if remaining <= 0:
+        return 0
+    return max(1, math.ceil(remaining / 86400))
+
+
+def _get_supabase_service_config() -> Optional[tuple[str, str]]:
+    """Supabase REST config for manual RAG / tester codes.
+
+    Enabled only when both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set;
+    otherwise callers fall back to the in-memory store (storage="memory").
+    """
+    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if url and key:
+        return url, key
+    return None
+
+
+def _supabase_headers(key: str, prefer: Optional[str] = None) -> dict[str, str]:
+    headers = {
+        "apikey": key,
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+    }
+    if prefer:
+        headers["Prefer"] = prefer
+    return headers
+
+
+def _request_device_id(request: Request) -> str:
+    return (request.headers.get("x-device-id") or "").strip()
+
+
+def _split_into_chunks(text: str, max_chars: int = MANUAL_CHUNK_CHARS) -> list[str]:
+    """Split a page's text into ~max_chars chunks, preferring natural boundaries."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not normalized:
+        return []
+    if len(normalized) <= max_chars:
+        return [normalized]
+
+    chunks: list[str] = []
+    remaining = normalized
+    while len(remaining) > max_chars:
+        window = remaining[:max_chars]
+        cut = window.rfind("\n\n")
+        if cut < max_chars // 2:
+            cut = window.rfind("\n")
+        if cut < max_chars // 2:
+            cut = window.rfind(" ")
+        if cut <= 0:
+            cut = max_chars
+        piece = remaining[:cut].strip()
+        if piece:
+            chunks.append(piece)
+        remaining = remaining[cut:].strip()
+    if remaining:
+        chunks.append(remaining)
+    return chunks
+
+
+def _extract_manual_pages(filename: str, raw: bytes) -> list[tuple[int, str]]:
+    """Extract (page_number, text) for every page of a PDF manual (no char cap)."""
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Unsupported file type. Upload a .pdf manual.")
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        if reader.is_encrypted:
+            try:
+                reader.decrypt("")
+            except Exception:
+                raise HTTPException(status_code=400, detail="PDF is encrypted and cannot be read.")
+        pages: list[tuple[int, str]] = []
+        for index, page in enumerate(reader.pages, start=1):
+            text = (page.extract_text() or "").strip()
+            pages.append((index, text))
+        return pages
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Failed to parse PDF manual: %s", filename)
+        raise HTTPException(status_code=400, detail=f"Could not read PDF manual: {e}")
+
+
+def _score_chunk(content: str, phrase: str, terms: list[str]) -> float:
+    text = content.lower()
+    score = 0.0
+    if phrase and phrase in text:
+        score += 2.0
+    for term in terms:
+        count = text.count(term)
+        if count:
+            score += 1.0 + min(count - 1, 5) * 0.25 + min(len(term), 20) * 0.02
+    return score
+
+
+def _rank_chunks(chunks: list[dict], query: str, limit: int) -> list[dict]:
+    phrase = " ".join((query or "").lower().split())
+    terms = list(dict.fromkeys(re.findall(r"\w+", phrase)))
+    if not phrase or not terms:
+        return []
+    scored: list[dict] = []
+    for chunk in chunks:
+        content = chunk.get("content") or ""
+        score = _score_chunk(content, phrase, terms)
+        if score <= 0:
+            continue
+        scored.append(
+            {
+                "page_number": int(chunk.get("page_number") or 0),
+                "content": content,
+                "score": round(float(score), 4),
+                "_chunk_index": int(chunk.get("chunk_index") or 0),
+            }
+        )
+    scored.sort(key=lambda item: (-item["score"], item["page_number"], item["_chunk_index"]))
+    results = []
+    for item in scored[:limit]:
+        item.pop("_chunk_index", None)
+        results.append(item)
+    return results
+
+
+async def _supabase_insert_manual(
+    config: tuple[str, str],
+    equipment: str,
+    title: str,
+    total_pages: int,
+    chunks: list[dict],
+) -> str:
+    base, key = config
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        resp = await client.post(
+            f"{base}/rest/v1/manual_documents",
+            headers=_supabase_headers(key, "return=representation"),
+            json={"equipment": equipment, "title": title, "total_pages": total_pages},
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        doc_id = rows[0]["id"]
+        try:
+            for start in range(0, len(chunks), 500):
+                batch = [{"document_id": doc_id, **chunk} for chunk in chunks[start:start + 500]]
+                r = await client.post(
+                    f"{base}/rest/v1/manual_chunks",
+                    headers=_supabase_headers(key),
+                    json=batch,
+                )
+                r.raise_for_status()
+        except Exception:
+            try:
+                await client.delete(
+                    f"{base}/rest/v1/manual_documents",
+                    headers=_supabase_headers(key),
+                    params={"id": f"eq.{doc_id}"},
+                )
+            except Exception:
+                logger.warning("Failed to clean up partial manual document %s", doc_id)
+            raise
+    return doc_id
+
+
+async def _supabase_fetch_manual_document(config: tuple[str, str], document_id: str) -> bool:
+    base, key = config
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(
+            f"{base}/rest/v1/manual_documents",
+            headers=_supabase_headers(key),
+            params={"id": f"eq.{document_id}", "select": "id", "limit": 1},
+        )
+        resp.raise_for_status()
+        return bool(resp.json())
+
+
+async def _supabase_search_manual(
+    config: tuple[str, str], document_id: str, query: str, limit: int
+) -> list[dict]:
+    base, key = config
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        rpc = await client.post(
+            f"{base}/rest/v1/rpc/search_manual_chunks",
+            headers=_supabase_headers(key),
+            json={"p_document_id": document_id, "p_query": query, "p_limit": limit},
+        )
+        if rpc.status_code < 400:
+            rows = rpc.json() or []
+            return [
+                {
+                    "page_number": int(row.get("page_number") or 0),
+                    "content": row.get("content") or "",
+                    "score": round(float(row.get("score") or 0.0), 4),
+                }
+                for row in rows
+            ]
+        logger.warning(
+            "search_manual_chunks RPC failed (HTTP %s); falling back to manual_chunks scan",
+            rpc.status_code,
+        )
+        resp = await client.get(
+            f"{base}/rest/v1/manual_chunks",
+            headers=_supabase_headers(key),
+            params={
+                "document_id": f"eq.{document_id}",
+                "select": "page_number,chunk_index,content",
+                "order": "page_number.asc,chunk_index.asc",
+                "limit": 5000,
+            },
+        )
+        resp.raise_for_status()
+        return _rank_chunks(resp.json() or [], query, limit)
+
+
+async def _search_manual(document_id: str, query: str, limit: int) -> tuple[list[dict], str]:
+    limit = max(1, min(int(limit), MAX_SEARCH_LIMIT))
+    try:
+        uuid.UUID(str(document_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(status_code=404, detail="Manual document not found.")
+    config = _get_supabase_service_config()
+    if config is None:
+        with _manual_store_lock:
+            doc = _memory_manual_documents.get(document_id)
+            if doc is None:
+                raise HTTPException(status_code=404, detail="Manual document not found.")
+            chunks = [c for c in _memory_manual_chunks if c["document_id"] == document_id]
+        return _rank_chunks(chunks, query, limit), "memory"
+    try:
+        if not await _supabase_fetch_manual_document(config, document_id):
+            raise HTTPException(status_code=404, detail="Manual document not found.")
+        return await _supabase_search_manual(config, document_id, query, limit), "supabase"
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Failed to search manual chunks in Supabase")
+        raise HTTPException(status_code=502, detail=f"Supabase error while searching manual: {e}")
+
+
+async def _retrieve_manual_context(document_id: str, query: str, limit: int = 5) -> str:
+    """Fetch the top chunks for a diagnosis request; failures never break diagnosis."""
+    try:
+        results, _ = await _search_manual(document_id, query, limit)
+    except HTTPException as e:
+        logger.warning("Manual auto-retrieval skipped for %s: %s", document_id, e.detail)
+        return ""
+    except Exception:
+        logger.exception("Manual auto-retrieval failed for document %s", document_id)
+        return ""
+    if not results:
+        return ""
+    parts = [f"[Page {item['page_number']}]\n{item['content']}" for item in results]
+    return "\n\n".join(parts)[:MAX_MANUAL_CHARS]
+
+
+@app.post("/api/manuals/index")
+async def index_manual(request: Request):
+    """Index a large manual: JSON {equipment, title, pages[]} or multipart PDF upload."""
+    content_type = (request.headers.get("content-type") or "").lower()
+    pages: list[tuple[int, str]] = []
+    if content_type.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid multipart form data.")
+        equipment_value = form.get("equipment")
+        title_value = form.get("title")
+        equipment = equipment_value.strip() if isinstance(equipment_value, str) else ""
+        title = title_value.strip() if isinstance(title_value, str) else ""
+        upload = form.get("file")
+        if upload is None or isinstance(upload, str):
+            raise HTTPException(status_code=400, detail="Multipart upload requires a 'file' field (PDF).")
+        filename = getattr(upload, "filename", "") or ""
+        raw = await upload.read(MAX_MANUAL_BYTES + 1)
+        try:
+            await upload.close()
+        except Exception:
+            pass
+        if not raw:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+        if len(raw) > MAX_MANUAL_BYTES:
+            raise HTTPException(status_code=413, detail="File is too large (max 10MB).")
+        pages = _extract_manual_pages(filename, raw)
+        total_pages = len(pages)
+        if not title:
+            title = filename or "Untitled manual"
+        if not equipment:
+            equipment = "unknown"
+    else:
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Expected a JSON body or multipart PDF upload.")
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="JSON body must be an object.")
+        equipment = str(body.get("equipment") or "").strip()
+        title = str(body.get("title") or "").strip()
+        raw_pages = body.get("pages")
+        if not isinstance(raw_pages, list) or not raw_pages:
+            raise HTTPException(status_code=400, detail="'pages' must be a non-empty list of {page_number, content}.")
+        if len(raw_pages) > MAX_MANUAL_INDEX_PAGES:
+            raise HTTPException(status_code=413, detail=f"Too many pages (max {MAX_MANUAL_INDEX_PAGES}).")
+        for idx, item in enumerate(raw_pages):
+            if not isinstance(item, dict):
+                raise HTTPException(status_code=400, detail=f"pages[{idx}] must be an object.")
+            try:
+                page_number = int(item.get("page_number", idx + 1))
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail=f"pages[{idx}].page_number must be an integer.")
+            content = item.get("content")
+            if content is None:
+                content = ""
+            if not isinstance(content, str):
+                raise HTTPException(status_code=400, detail=f"pages[{idx}].content must be a string.")
+            pages.append((page_number, content.strip()))
+        total_pages = len(pages)
+        if not equipment:
+            raise HTTPException(status_code=400, detail="'equipment' is required.")
+        if not title:
+            raise HTTPException(status_code=400, detail="'title' is required.")
+
+    chunks_to_store: list[dict] = []
+    for page_number, text in pages:
+        if not text:
+            continue
+        for chunk_index, chunk_text in enumerate(_split_into_chunks(text)):
+            chunks_to_store.append(
+                {
+                    "page_number": page_number,
+                    "chunk_index": chunk_index,
+                    "content": chunk_text,
+                }
+            )
+    if not chunks_to_store:
+        raise HTTPException(status_code=400, detail="No extractable text found to index.")
+    if len(chunks_to_store) > MAX_MANUAL_INDEX_CHUNKS:
+        raise HTTPException(status_code=413, detail=f"Too many chunks to index (max {MAX_MANUAL_INDEX_CHUNKS}).")
+
+    config = _get_supabase_service_config()
+    storage = "supabase" if config else "memory"
+    if config is None:
+        doc_id = str(uuid.uuid4())
+        created_at = _now_utc().isoformat()
+        with _manual_store_lock:
+            _memory_manual_documents[doc_id] = {
+                "id": doc_id,
+                "equipment": equipment,
+                "title": title,
+                "total_pages": total_pages,
+                "created_at": created_at,
+            }
+            for chunk in chunks_to_store:
+                _memory_manual_chunks.append({"id": str(uuid.uuid4()), "document_id": doc_id, **chunk})
+    else:
+        try:
+            doc_id = await _supabase_insert_manual(config, equipment, title, total_pages, chunks_to_store)
+        except Exception as e:
+            logger.exception("Failed to index manual into Supabase")
+            raise HTTPException(status_code=502, detail=f"Supabase error while indexing manual: {e}")
+
+    logger.info(
+        "Indexed manual %s (%s) -> %d pages, %d chunks (%s)",
+        title,
+        equipment,
+        total_pages,
+        len(chunks_to_store),
+        storage,
+    )
+    return {
+        "document_id": doc_id,
+        "equipment": equipment,
+        "title": title,
+        "total_pages": total_pages,
+        "chunks_indexed": len(chunks_to_store),
+        "storage": storage,
+    }
+
+
+@app.get("/api/manuals/search")
+async def search_manual(document_id: str, q: str, limit: int = 5):
+    query = (q or "").strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Query parameter 'q' must not be empty.")
+    results, storage = await _search_manual(document_id, query, limit)
+    return {
+        "document_id": document_id,
+        "query": query,
+        "count": len(results),
+        "results": results,
+        "storage": storage,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 30-day free tester invite codes
+# ---------------------------------------------------------------------------
+
+class IssueCodesRequest(BaseModel):
+    count: int = Field(default=5, ge=1, le=100)
+    duration_days: int = Field(default=30, ge=1, le=3650)
+    max_uses: int = Field(default=1, ge=1, le=1000)
+    prefix: str = Field(default="SNAP", max_length=24)
+    note: Optional[str] = None
+
+
+class RedeemCodeRequest(BaseModel):
+    code: str
+    device_id: str
+    email: Optional[str] = None
+
+
+def _require_admin_key(request: Request) -> None:
+    expected = os.environ.get("ADMIN_API_KEY", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="ADMIN_API_KEY is not configured")
+    provided = (request.headers.get("x-admin-key") or "").strip()
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Admin-Key")
+
+
+def _generate_tester_code(prefix: str) -> str:
+    groups = ["".join(secrets.choice(CODE_ALPHABET) for _ in range(4)) for _ in range(2)]
+    return f"{prefix}-{groups[0]}-{groups[1]}"
+
+
+def _redeem_payload(redemption: dict, duration_days: int, now: datetime, storage: str) -> dict:
+    expires_at = _parse_dt(redemption.get("expires_at"))
+    return {
+        "valid": True,
+        "plan": f"tester_{duration_days}d",
+        "code": redemption.get("code"),
+        "device_id": redemption.get("device_id"),
+        "expires_at": _iso(expires_at),
+        "days_remaining": _days_remaining(expires_at, now),
+        "storage": storage,
+    }
+
+
+async def _supabase_issue_codes(
+    config: tuple[str, str],
+    count: int,
+    duration_days: int,
+    max_uses: int,
+    prefix: str,
+    note: Optional[str],
+    now: datetime,
+) -> list[str]:
+    base, key = config
+    headers = _supabase_headers(key, "return=representation")
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        for attempt in range(3):
+            candidates = list(dict.fromkeys(_generate_tester_code(prefix) for _ in range(count * 2)))
+            codes = candidates[:count]
+            if len(codes) < count:
+                codes = [_generate_tester_code(prefix) for _ in range(count)]
+            rows = [
+                {
+                    "code": code,
+                    "duration_days": duration_days,
+                    "max_uses": max_uses,
+                    "used_count": 0,
+                    "note": note,
+                    "created_at": now.isoformat(),
+                    "expires_at": None,
+                }
+                for code in codes
+            ]
+            resp = await client.post(f"{base}/rest/v1/tester_codes", headers=headers, json=rows)
+            if resp.status_code == 409 and attempt < 2:
+                continue
+            if resp.status_code >= 400:
+                logger.error("Supabase tester_codes insert failed: %s %s", resp.status_code, resp.text[:300])
+                raise HTTPException(status_code=502, detail="Supabase error while issuing tester codes.")
+            return codes
+    raise HTTPException(status_code=502, detail="Could not generate unique tester codes.")
+
+
+@app.post("/api/codes/issue")
+async def issue_tester_codes(req: IssueCodesRequest, request: Request):
+    _require_admin_key(request)
+    prefix = re.sub(r"[^A-Z0-9]", "", (req.prefix or "").upper())[:12] or "SNAP"
+    config = _get_supabase_service_config()
+    storage = "supabase" if config else "memory"
+    now = _now_utc()
+
+    if config is None:
+        codes: list[str] = []
+        with _tester_store_lock:
+            while len(codes) < req.count:
+                candidate = _generate_tester_code(prefix)
+                if candidate in _memory_tester_codes:
+                    continue
+                _memory_tester_codes[candidate] = {
+                    "code": candidate,
+                    "duration_days": req.duration_days,
+                    "max_uses": req.max_uses,
+                    "used_count": 0,
+                    "note": req.note,
+                    "created_at": now.isoformat(),
+                    "expires_at": None,
+                }
+                codes.append(candidate)
+    else:
+        try:
+            codes = await _supabase_issue_codes(
+                config, req.count, req.duration_days, req.max_uses, prefix, req.note, now
+            )
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("Failed to issue tester codes in Supabase")
+            raise HTTPException(status_code=502, detail=f"Supabase error while issuing codes: {e}")
+
+    logger.info(
+        "Issued %d tester code(s) (storage=%s, duration_days=%d, max_uses=%d)",
+        len(codes),
+        storage,
+        req.duration_days,
+        req.max_uses,
+    )
+    return {
+        "codes": codes,
+        "count": len(codes),
+        "duration_days": req.duration_days,
+        "max_uses": req.max_uses,
+        "note": req.note,
+        "storage": storage,
+    }
+
+
+async def _supabase_redeem_code(
+    config: tuple[str, str], code: str, device_id: str, email: Optional[str], now: datetime
+) -> tuple[dict, int]:
+    base, key = config
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            f"{base}/rest/v1/tester_codes",
+            headers=_supabase_headers(key),
+            params={"code": f"eq.{code}", "limit": 1},
+        )
+        resp.raise_for_status()
+        code_rows = resp.json() or []
+        if not code_rows:
+            raise HTTPException(status_code=404, detail="Invalid tester code.")
+        record = code_rows[0]
+        code_expires = _parse_dt(record.get("expires_at"))
+        if code_expires is not None and code_expires <= now:
+            raise HTTPException(status_code=410, detail="This tester code has expired.")
+        duration_days = int(record.get("duration_days") or 30)
+
+        existing_resp = await client.get(
+            f"{base}/rest/v1/tester_redemptions",
+            headers=_supabase_headers(key),
+            params={
+                "code": f"eq.{code}",
+                "device_id": f"eq.{device_id}",
+                "select": "id,code,device_id,email,activated_at,expires_at",
+                "order": "expires_at.desc",
+                "limit": 1,
+            },
+        )
+        existing_resp.raise_for_status()
+        existing_rows = existing_resp.json() or []
+        if existing_rows:
+            existing = existing_rows[0]
+            expires = _parse_dt(existing.get("expires_at"))
+            if expires is not None and expires > now:
+                return existing, duration_days
+            raise HTTPException(status_code=409, detail="This code has already been used.")
+
+        used = int(record.get("used_count") or 0)
+        max_uses = int(record.get("max_uses") or 1)
+        if used >= max_uses:
+            raise HTTPException(status_code=409, detail="This code has already been used.")
+
+        # Compare-and-swap increment so concurrent redemptions cannot exceed max_uses.
+        patch_resp = await client.patch(
+            f"{base}/rest/v1/tester_codes",
+            headers=_supabase_headers(key, "return=representation"),
+            params={"code": f"eq.{code}", "used_count": f"eq.{used}", "select": "code"},
+            json={"used_count": used + 1},
+        )
+        patch_resp.raise_for_status()
+        if not (patch_resp.json() or []):
+            raise HTTPException(status_code=409, detail="This code has already been used.")
+
+        expires_at = now + timedelta(days=duration_days)
+        payload = {
+            "code": code,
+            "device_id": device_id,
+            "email": email,
+            "activated_at": now.isoformat(),
+            "expires_at": expires_at.isoformat(),
+        }
+        try:
+            ins_resp = await client.post(
+                f"{base}/rest/v1/tester_redemptions",
+                headers=_supabase_headers(key, "return=representation"),
+                json=payload,
+            )
+            ins_resp.raise_for_status()
+            rows = ins_resp.json()
+            inserted = rows[0] if isinstance(rows, list) and rows else payload
+        except Exception:
+            try:
+                await client.patch(
+                    f"{base}/rest/v1/tester_codes",
+                    headers=_supabase_headers(key),
+                    params={"code": f"eq.{code}", "used_count": f"eq.{used + 1}"},
+                    json={"used_count": used},
+                )
+            except Exception:
+                logger.warning("Failed to roll back used_count for tester code %s", code)
+            raise
+        return inserted, duration_days
+
+
+@app.post("/api/codes/redeem")
+async def redeem_tester_code(req: RedeemCodeRequest):
+    code = (req.code or "").strip().upper()
+    device_id = (req.device_id or "").strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="'code' is required.")
+    if not device_id:
+        raise HTTPException(status_code=400, detail="'device_id' is required.")
+    email = (req.email or "").strip() or None
+    now = _now_utc()
+    config = _get_supabase_service_config()
+    storage = "supabase" if config else "memory"
+
+    if config is None:
+        with _tester_store_lock:
+            record = _memory_tester_codes.get(code)
+            if record is None:
+                raise HTTPException(status_code=404, detail="Invalid tester code.")
+            code_expires = _parse_dt(record.get("expires_at"))
+            if code_expires is not None and code_expires <= now:
+                raise HTTPException(status_code=410, detail="This tester code has expired.")
+            existing = next(
+                (r for r in _memory_tester_redemptions if r["code"] == code and r["device_id"] == device_id),
+                None,
+            )
+            if existing is not None:
+                expires = _parse_dt(existing.get("expires_at"))
+                if expires is not None and expires > now:
+                    return _redeem_payload(existing, int(record.get("duration_days") or 30), now, storage)
+                raise HTTPException(status_code=409, detail="This code has already been used.")
+            if int(record.get("used_count") or 0) >= int(record.get("max_uses") or 1):
+                raise HTTPException(status_code=409, detail="This code has already been used.")
+            duration_days = int(record.get("duration_days") or 30)
+            record["used_count"] = int(record.get("used_count") or 0) + 1
+            expires_at = now + timedelta(days=duration_days)
+            redemption = {
+                "id": str(uuid.uuid4()),
+                "code": code,
+                "device_id": device_id,
+                "email": email,
+                "activated_at": now.isoformat(),
+                "expires_at": expires_at.isoformat(),
+            }
+            _memory_tester_redemptions.append(redemption)
+            return _redeem_payload(redemption, duration_days, now, storage)
+
+    try:
+        redemption, duration_days = await _supabase_redeem_code(config, code, device_id, email, now)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Failed to redeem tester code in Supabase")
+        raise HTTPException(status_code=502, detail=f"Supabase error while redeeming code: {e}")
+    return _redeem_payload(redemption, duration_days, now, storage)
+
+
+async def _supabase_active_redemption(
+    config: tuple[str, str], device_id: str, now: datetime
+) -> tuple[Optional[dict], int]:
+    base, key = config
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(
+            f"{base}/rest/v1/tester_redemptions",
+            headers=_supabase_headers(key),
+            params={
+                "device_id": f"eq.{device_id}",
+                "expires_at": f"gt.{_iso_z(now)}",
+                "select": "id,code,device_id,email,activated_at,expires_at",
+                "order": "expires_at.desc",
+                "limit": 1,
+            },
+        )
+        resp.raise_for_status()
+        rows = resp.json() or []
+        if not rows:
+            return None, 30
+        latest = rows[0]
+        r2 = await client.get(
+            f"{base}/rest/v1/tester_codes",
+            headers=_supabase_headers(key),
+            params={"code": f"eq.{latest['code']}", "select": "duration_days", "limit": 1},
+        )
+        duration_days = 30
+        if r2.status_code < 400:
+            code_rows = r2.json() or []
+            if code_rows:
+                duration_days = int(code_rows[0].get("duration_days") or 30)
+        return latest, duration_days
+
+
+@app.get("/api/codes/status")
+async def tester_code_status(device_id: str):
+    device_id = (device_id or "").strip()
+    if not device_id:
+        raise HTTPException(status_code=400, detail="Query parameter 'device_id' is required.")
+    now = _now_utc()
+    config = _get_supabase_service_config()
+    storage = "supabase" if config else "memory"
+
+    if config is None:
+        with _tester_store_lock:
+            active = []
+            for r in _memory_tester_redemptions:
+                if r["device_id"] != device_id:
+                    continue
+                expires = _parse_dt(r.get("expires_at"))
+                if expires is not None and expires > now:
+                    active.append(r)
+            if not active:
+                return {"active": False, "plan": None, "expires_at": None, "days_remaining": 0, "storage": storage}
+            latest = max(active, key=lambda r: _parse_dt(r.get("expires_at")))
+            record = _memory_tester_codes.get(latest["code"], {})
+            duration_days = int(record.get("duration_days") or 30)
+    else:
+        try:
+            latest, duration_days = await _supabase_active_redemption(config, device_id, now)
+        except Exception as e:
+            logger.exception("Failed to read tester status from Supabase")
+            raise HTTPException(status_code=502, detail=f"Supabase error while checking tester status: {e}")
+        if latest is None:
+            return {"active": False, "plan": None, "expires_at": None, "days_remaining": 0, "storage": storage}
+
+    expires_at = _parse_dt(latest.get("expires_at"))
+    return {
+        "active": True,
+        "plan": f"tester_{duration_days}d",
+        "expires_at": _iso(expires_at),
+        "days_remaining": _days_remaining(expires_at, now),
+        "code": latest.get("code"),
+        "storage": storage,
+    }
+
+
+async def _device_has_active_tester(device_id: str) -> bool:
+    if not device_id:
+        return False
+    now = _now_utc()
+    config = _get_supabase_service_config()
+    if config is None:
+        with _tester_store_lock:
+            for r in _memory_tester_redemptions:
+                if r["device_id"] != device_id:
+                    continue
+                expires = _parse_dt(r.get("expires_at"))
+                if expires is not None and expires > now:
+                    return True
+        return False
+    base, key = config
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(
+                f"{base}/rest/v1/tester_redemptions",
+                headers=_supabase_headers(key),
+                params={
+                    "device_id": f"eq.{device_id}",
+                    "expires_at": f"gt.{_iso_z(now)}",
+                    "select": "id",
+                    "limit": 1,
+                },
+            )
+            resp.raise_for_status()
+            return bool(resp.json())
+    except Exception:
+        logger.exception("Failed to check tester status for device %s", device_id)
+        return False

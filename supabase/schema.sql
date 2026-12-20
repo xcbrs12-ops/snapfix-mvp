@@ -32,3 +32,98 @@ create table if not exists public.feedback_logs (
 
 -- 이미 feedback_logs 테이블이 있는 DB용 마이그레이션 (최초 생성 시에는 no-op)
 alter table public.feedback_logs add column if not exists equipment text;
+
+-- ---------------------------------------------------------------------------
+-- Large-manual DB indexing (RAG over service manuals)
+-- ---------------------------------------------------------------------------
+create table if not exists public.manual_documents (
+  id uuid primary key default gen_random_uuid(),
+  equipment text not null,
+  title text not null,
+  total_pages int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.manual_chunks (
+  id uuid primary key default gen_random_uuid(),
+  document_id uuid not null references public.manual_documents(id) on delete cascade,
+  page_number int not null,
+  chunk_index int not null default 0,
+  content text not null,
+  tsv tsvector generated always as (to_tsvector('simple', content)) stored,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists manual_chunks_tsv_gin_idx on public.manual_chunks using gin (tsv);
+create index if not exists manual_chunks_document_id_idx on public.manual_chunks (document_id);
+
+-- Top matching chunks for a manual document: full-text search (websearch + plainto)
+-- with an ILIKE substring fallback (useful for Korean compound words / partial tokens).
+create or replace function public.search_manual_chunks(
+  p_document_id uuid,
+  p_query text,
+  p_limit int default 5
+)
+returns table (
+  page_number int,
+  content text,
+  score float
+)
+language sql
+stable
+as $$
+  with params as (
+    select
+      btrim(coalesce(p_query, '')) as q,
+      websearch_to_tsquery('simple', btrim(coalesce(p_query, ''))) as web_query,
+      plainto_tsquery('simple', btrim(coalesce(p_query, ''))) as plain_query
+  )
+  select
+    mc.page_number,
+    mc.content,
+    greatest(
+      coalesce(ts_rank(mc.tsv, p.web_query), 0.0),
+      coalesce(ts_rank(mc.tsv, p.plain_query), 0.0),
+      case
+        when p.q <> '' and mc.content ilike ('%' || p.q || '%') then 0.001
+        else 0.0
+      end
+    )::float as match_score
+  from public.manual_chunks mc
+  cross join params p
+  where mc.document_id = p_document_id
+    and (
+      mc.tsv @@ p.web_query
+      or mc.tsv @@ p.plain_query
+      or (p.q <> '' and mc.content ilike ('%' || p.q || '%'))
+    )
+  order by match_score desc, mc.page_number asc, mc.chunk_index asc
+  limit greatest(1, least(coalesce(p_limit, 5), 50));
+$$;
+
+grant execute on function public.search_manual_chunks(uuid, text, int) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 30-day free tester invite codes
+-- ---------------------------------------------------------------------------
+create table if not exists public.tester_codes (
+  code text primary key,
+  duration_days int not null default 30,
+  max_uses int not null default 1,
+  used_count int not null default 0,
+  note text,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz
+);
+
+create table if not exists public.tester_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  code text not null references public.tester_codes(code) on delete cascade,
+  device_id text not null,
+  email text,
+  activated_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
+create index if not exists tester_redemptions_device_id_idx on public.tester_redemptions (device_id, expires_at desc);
+create index if not exists tester_redemptions_code_device_idx on public.tester_redemptions (code, device_id);

@@ -1,0 +1,490 @@
+"""FastAPI TestClient tests for manual RAG indexing and 30-day tester codes.
+
+Run from the repository root:
+    python3 -m unittest discover -s backend/tests -v
+or directly:
+    python3 backend/tests/test_features.py
+"""
+import os
+import sys
+import unittest
+from datetime import timedelta
+from unittest.mock import AsyncMock, patch
+
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
+
+from fastapi.testclient import TestClient  # noqa: E402
+import main as snapfix_main  # noqa: E402
+
+ENV_KEYS = [
+    "SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "ADMIN_API_KEY",
+    "GEMINI_API_KEY",
+    "Gemini_key",
+    "Geminai_key",
+    "GEMINI_KEY",
+    "TESTER_DAILY_LIMIT",
+    "DIAGNOSE_DAILY_LIMIT",
+]
+
+NOZZLE_PAGE = (
+    "Nozzle clog troubleshooting. Heat the hotend to 220C, remove the PTFE tube coupler, "
+    "and clear the filament path with the 0.4mm needle. "
+) * 25
+
+
+def _make_pdf(pages):
+    """Build a minimal text PDF (Helvetica) readable by pypdf."""
+
+    def escape(text):
+        return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    objects = []
+    page_obj_nums = []
+    next_num = 3
+    page_entries = []
+    for text in pages:
+        page_num = next_num
+        content_num = next_num + 1
+        next_num += 2
+        page_obj_nums.append(page_num)
+        stream = f"BT /F1 12 Tf 72 720 Td ({escape(text)}) Tj ET".encode("latin-1")
+        page_entries.append((page_num, content_num, stream))
+
+    kids = " ".join(f"{n} 0 R" for n in page_obj_nums)
+    objects.append((1, b"<< /Type /Catalog /Pages 2 0 R >>"))
+    objects.append((2, f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode("latin-1")))
+    for page_num, content_num, stream in page_entries:
+        page_dict = (
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> "
+            f"/Contents {content_num} 0 R >>"
+        ).encode("latin-1")
+        objects.append((page_num, page_dict))
+        content_obj = (
+            b"<< /Length " + str(len(stream)).encode("ascii") + b" >>\nstream\n" + stream + b"\nendstream"
+        )
+        objects.append((content_num, content_obj))
+
+    objects.sort(key=lambda item: item[0])
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = {}
+    for num, body in objects:
+        offsets[num] = len(out)
+        out += f"{num} 0 obj\n".encode("ascii") + body + b"\nendobj\n"
+    xref_pos = len(out)
+    count = max(num for num, _ in objects) + 1
+    out += f"xref\n0 {count}\n".encode("ascii")
+    out += b"0000000000 65535 f \n"
+    for num in range(1, count):
+        if num in offsets:
+            out += f"{offsets[num]:010d} 00000 n \n".encode("ascii")
+        else:
+            out += b"0000000000 65535 f \n"
+    out += f"trailer\n<< /Size {count} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+    return bytes(out)
+
+
+class BaseTest(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(snapfix_main.app)
+        self._saved_env = {key: os.environ.get(key) for key in ENV_KEYS}
+        for key in ENV_KEYS:
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        for key, value in self._saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def _index_sample_manual(self):
+        response = self.client.post(
+            "/api/manuals/index",
+            json={
+                "equipment": "Bambu Lab X1 Carbon",
+                "title": "X1C Service Manual",
+                "pages": [
+                    {
+                        "page_number": 1,
+                        "content": "Bambu Lab X1 Carbon service manual. Safety warnings and LOTO procedures.",
+                    },
+                    {"page_number": 12, "content": NOZZLE_PAGE.strip()},
+                ],
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def _issue_one(self, **overrides):
+        os.environ["ADMIN_API_KEY"] = "test-admin-key"
+        payload = {"count": 1, "duration_days": 30, "max_uses": 1, "prefix": "SNAP", "note": "test"}
+        payload.update(overrides)
+        response = self.client.post(
+            "/api/codes/issue", json=payload, headers={"X-Admin-Key": "test-admin-key"}
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()["codes"][0]
+
+
+class ManualIndexSearchTests(BaseTest):
+    def test_index_json_search_and_chunking(self):
+        body = self._index_sample_manual()
+        doc_id = body["document_id"]
+        self.assertEqual(body["equipment"], "Bambu Lab X1 Carbon")
+        self.assertEqual(body["title"], "X1C Service Manual")
+        self.assertEqual(body["total_pages"], 2)
+        self.assertEqual(body["storage"], "memory")
+        # Page 12 is ~3000 chars, so it must be split into multiple ~1500-char chunks.
+        self.assertGreaterEqual(body["chunks_indexed"], 3)
+
+        search = self.client.get(
+            "/api/manuals/search", params={"document_id": doc_id, "q": "nozzle clog", "limit": 5}
+        )
+        self.assertEqual(search.status_code, 200, search.text)
+        search_body = search.json()
+        self.assertEqual(search_body["count"], len(search_body["results"]))
+        self.assertGreater(search_body["count"], 0)
+        top = search_body["results"][0]
+        self.assertEqual(top["page_number"], 12)
+        self.assertIn("Nozzle clog troubleshooting", top["content"])
+        self.assertGreater(top["score"], 0)
+        self.assertEqual(search_body["storage"], "memory")
+
+        # Limit is respected and non-matching queries return nothing.
+        limited = self.client.get(
+            "/api/manuals/search", params={"document_id": doc_id, "q": "nozzle", "limit": 1}
+        )
+        self.assertEqual(len(limited.json()["results"]), 1)
+        none = self.client.get(
+            "/api/manuals/search", params={"document_id": doc_id, "q": "zzzz-not-there"}
+        )
+        self.assertEqual(none.status_code, 200)
+        self.assertEqual(none.json()["count"], 0)
+
+        # Korean / partial keyword fallback (ILIKE-style substring search).
+        ko = self.client.get("/api/manuals/search", params={"document_id": doc_id, "q": "PTFE tube"})
+        self.assertEqual(ko.status_code, 200)
+        self.assertGreater(ko.json()["count"], 0)
+
+    def test_search_validation(self):
+        body = self._index_sample_manual()
+        empty_q = self.client.get("/api/manuals/search", params={"document_id": body["document_id"], "q": "  "})
+        self.assertEqual(empty_q.status_code, 400)
+        missing_doc = self.client.get(
+            "/api/manuals/search",
+            params={"document_id": "00000000-0000-0000-0000-000000000000", "q": "nozzle"},
+        )
+        self.assertEqual(missing_doc.status_code, 404)
+        bad_uuid = self.client.get("/api/manuals/search", params={"document_id": "not-a-uuid", "q": "nozzle"})
+        self.assertEqual(bad_uuid.status_code, 404)
+
+    def test_index_validation(self):
+        no_pages = self.client.post("/api/manuals/index", json={"equipment": "X", "title": "T", "pages": []})
+        self.assertEqual(no_pages.status_code, 400)
+        no_equipment = self.client.post(
+            "/api/manuals/index", json={"title": "T", "pages": [{"page_number": 1, "content": "text"}]}
+        )
+        self.assertEqual(no_equipment.status_code, 400)
+        blank = self.client.post(
+            "/api/manuals/index",
+            json={"equipment": "X", "title": "T", "pages": [{"page_number": 1, "content": "   "}]},
+        )
+        self.assertEqual(blank.status_code, 400)
+
+    def test_index_pdf_upload(self):
+        pdf_bytes = _make_pdf(
+            [
+                "First page about safety interlocks and LOTO.",
+                "Second page: nozzle clog troubleshooting at 220C.",
+            ]
+        )
+        response = self.client.post(
+            "/api/manuals/index",
+            data={"equipment": "Ultimaker S5", "title": "S5 Service Manual"},
+            files={"file": ("s5_manual.pdf", pdf_bytes, "application/pdf")},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["total_pages"], 2)
+        self.assertEqual(body["chunks_indexed"], 2)
+        self.assertEqual(body["storage"], "memory")
+
+        search = self.client.get(
+            "/api/manuals/search", params={"document_id": body["document_id"], "q": "nozzle clog"}
+        )
+        self.assertEqual(search.status_code, 200, search.text)
+        results = search.json()["results"]
+        self.assertTrue(results)
+        self.assertEqual(results[0]["page_number"], 2)
+
+        not_pdf = self.client.post(
+            "/api/manuals/index",
+            data={"equipment": "X", "title": "T"},
+            files={"file": ("notes.txt", b"plain text", "text/plain")},
+        )
+        self.assertEqual(not_pdf.status_code, 400)
+
+    def test_split_into_chunks_respects_limit(self):
+        text = " ".join(f"Sentence number {i} about nozzle maintenance." for i in range(200))
+        chunks = snapfix_main._split_into_chunks(text, 1500)
+        self.assertGreater(len(chunks), 1)
+        for chunk in chunks:
+            self.assertLessEqual(len(chunk), 1500)
+        self.assertEqual(" ".join(chunks).split(), text.split())
+
+
+class TesterCodeTests(BaseTest):
+    def test_issue_requires_configured_admin_key(self):
+        unconfigured = self.client.post("/api/codes/issue", json={})
+        self.assertEqual(unconfigured.status_code, 503)
+        self.assertIn("ADMIN_API_KEY", unconfigured.json()["detail"])
+
+        os.environ["ADMIN_API_KEY"] = "super-secret"
+        no_header = self.client.post("/api/codes/issue", json={})
+        self.assertEqual(no_header.status_code, 401)
+        wrong = self.client.post("/api/codes/issue", json={}, headers={"X-Admin-Key": "wrong"})
+        self.assertEqual(wrong.status_code, 401)
+
+        ok = self.client.post(
+            "/api/codes/issue",
+            json={"count": 3, "prefix": "tester!"},
+            headers={"X-Admin-Key": "super-secret"},
+        )
+        self.assertEqual(ok.status_code, 200, ok.text)
+        body = ok.json()
+        self.assertEqual(body["count"], 3)
+        self.assertEqual(len(set(body["codes"])), 3)
+        for code in body["codes"]:
+            self.assertRegex(code, r"^TESTER-[A-Z0-9]{4}-[A-Z0-9]{4}$")
+        self.assertEqual(body["storage"], "memory")
+
+        invalid_count = self.client.post(
+            "/api/codes/issue", json={"count": 0}, headers={"X-Admin-Key": "super-secret"}
+        )
+        self.assertEqual(invalid_count.status_code, 422)
+
+    def test_issue_and_redeem_flow(self):
+        code = self._issue_one()
+        self.assertRegex(code, r"^SNAP-[A-Z0-9]{4}-[A-Z0-9]{4}$")
+
+        redeem = self.client.post(
+            "/api/codes/redeem",
+            json={"code": code.lower(), "device_id": "dev-A", "email": "a@example.com"},
+        )
+        self.assertEqual(redeem.status_code, 200, redeem.text)
+        body = redeem.json()
+        self.assertTrue(body["valid"])
+        self.assertEqual(body["plan"], "tester_30d")
+        self.assertEqual(body["code"], code)
+        self.assertEqual(body["device_id"], "dev-A")
+        self.assertEqual(body["days_remaining"], 30)
+        self.assertEqual(body["storage"], "memory")
+        first_expires = body["expires_at"]
+
+        # Same device redeeming again returns the existing active redemption (no extra uses).
+        again = self.client.post("/api/codes/redeem", json={"code": code, "device_id": "dev-A"})
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(again.json()["expires_at"], first_expires)
+        self.assertEqual(snapfix_main._memory_tester_codes[code]["used_count"], 1)
+
+        # A different device cannot reuse a single-use code.
+        other = self.client.post("/api/codes/redeem", json={"code": code, "device_id": "dev-B"})
+        self.assertEqual(other.status_code, 409)
+
+        # Unknown code.
+        missing = self.client.post("/api/codes/redeem", json={"code": "SNAP-ZZZZ-ZZZZ", "device_id": "dev-A"})
+        self.assertEqual(missing.status_code, 404)
+
+        status = self.client.get("/api/codes/status", params={"device_id": "dev-A"})
+        self.assertEqual(status.status_code, 200)
+        status_body = status.json()
+        self.assertTrue(status_body["active"])
+        self.assertEqual(status_body["plan"], "tester_30d")
+        self.assertEqual(status_body["days_remaining"], 30)
+
+        none = self.client.get("/api/codes/status", params={"device_id": "dev-unknown"})
+        self.assertEqual(none.status_code, 200)
+        none_body = none.json()
+        self.assertFalse(none_body["active"])
+        self.assertEqual(none_body["days_remaining"], 0)
+        self.assertIsNone(none_body["plan"])
+        self.assertIsNone(none_body["expires_at"])
+
+    def test_max_uses_and_expiry(self):
+        code = self._issue_one(max_uses=2)
+        self.assertEqual(self.client.post("/api/codes/redeem", json={"code": code, "device_id": "m-1"}).status_code, 200)
+        self.assertEqual(self.client.post("/api/codes/redeem", json={"code": code, "device_id": "m-2"}).status_code, 200)
+        self.assertEqual(self.client.post("/api/codes/redeem", json={"code": code, "device_id": "m-3"}).status_code, 409)
+
+        # Code-level expiry -> 410 Gone.
+        code2 = self._issue_one()
+        snapfix_main._memory_tester_codes[code2]["expires_at"] = (
+            snapfix_main._now_utc() - timedelta(days=1)
+        ).isoformat()
+        self.assertEqual(self.client.post("/api/codes/redeem", json={"code": code2, "device_id": "e-1"}).status_code, 410)
+
+        # Expired redemption -> status inactive; re-redeem by same device rejected.
+        code3 = self._issue_one()
+        self.assertEqual(self.client.post("/api/codes/redeem", json={"code": code3, "device_id": "x-1"}).status_code, 200)
+        for redemption in snapfix_main._memory_tester_redemptions:
+            if redemption["device_id"] == "x-1":
+                redemption["expires_at"] = (
+                    snapfix_main._now_utc() - timedelta(seconds=5)
+                ).isoformat()
+        status = self.client.get("/api/codes/status", params={"device_id": "x-1"}).json()
+        self.assertFalse(status["active"])
+        self.assertEqual(status["days_remaining"], 0)
+        self.assertEqual(self.client.post("/api/codes/redeem", json={"code": code3, "device_id": "x-1"}).status_code, 409)
+
+    def test_redeem_and_status_validation(self):
+        blank_device = self.client.post("/api/codes/redeem", json={"code": "SNAP-AAAA-AAAA", "device_id": "  "})
+        self.assertEqual(blank_device.status_code, 400)
+        missing_param = self.client.get("/api/codes/status")
+        self.assertEqual(missing_param.status_code, 422)
+
+
+class DiagnosisIntegrationTests(BaseTest):
+    def test_step2_auto_injects_manual_context(self):
+        doc = self._index_sample_manual()
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 90, "root_cause": "clogged nozzle", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "maker",
+                    "equipment": "Bambu Lab X1 Carbon",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [{"question": "Did filament extrude?", "answer": "No"}],
+                    "manual_document_id": doc["document_id"],
+                },
+                headers={"X-Forwarded-For": "10.20.0.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("diagnosis_id", response.json())
+        parts = mock_gen.await_args.args[2]
+        prompt_text = parts[0]["text"]
+        self.assertIn("[Page 12]", prompt_text)
+        self.assertIn("Nozzle clog troubleshooting", prompt_text)
+        self.assertIn("Service manual excerpt", prompt_text)
+
+    def test_step1_auto_injects_manual_context(self):
+        doc = self._index_sample_manual()
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"equipment_detected": "X1C", "symptom_summary": "nozzle clog", "follow_up_questions": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={
+                    "mode": "maker",
+                    "image_base64": "AAAA",
+                    "equipment_hint": "Bambu Lab X1 Carbon nozzle",
+                    "manual_document_id": doc["document_id"],
+                },
+                headers={"X-Forwarded-For": "10.20.0.2"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        parts = mock_gen.await_args.args[2]
+        self.assertIn("[Page 12]", parts[0]["text"])
+        self.assertIn("Nozzle clog troubleshooting", parts[0]["text"])
+
+    def test_explicit_manual_context_takes_precedence(self):
+        doc = self._index_sample_manual()
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 88, "root_cause": "x", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "maker",
+                    "equipment": "Bambu Lab X1 Carbon",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [],
+                    "manual_context": "CUSTOM EXCERPT: set nozzle to 205C.",
+                    "manual_document_id": doc["document_id"],
+                },
+                headers={"X-Forwarded-For": "10.20.0.3"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("CUSTOM EXCERPT: set nozzle to 205C.", prompt_text)
+        self.assertNotIn("[Page 12]", prompt_text)
+
+    def test_missing_manual_document_does_not_break_diagnosis(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 80, "root_cause": "x", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "field",
+                    "equipment": "Carrier 30XA Chiller",
+                    "symptom_summary": "low refrigerant pressure",
+                    "qa_pairs": [],
+                    "manual_document_id": "00000000-0000-0000-0000-000000000000",
+                },
+                headers={"X-Forwarded-For": "10.20.0.4"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertNotIn("Service manual excerpt", prompt_text)
+
+    def test_tester_rate_limit_raised(self):
+        # Free IP: 5 step1 requests allowed (503 without Gemini key, but counted), 6th -> 429.
+        free_headers = {"X-Forwarded-For": "10.9.0.1"}
+        step1_body = {"mode": "maker", "image_base64": "AAAA"}
+        for i in range(5):
+            r = self.client.post("/api/diagnose/step1", json=step1_body, headers=free_headers)
+            self.assertEqual(r.status_code, 503, (i, r.text))
+        r = self.client.post("/api/diagnose/step1", json=step1_body, headers=free_headers)
+        self.assertEqual(r.status_code, 429)
+
+        # Free IP step2: 15 allowed (5 * 3), 16th -> 429.
+        step2_body = {
+            "mode": "maker",
+            "equipment": "Bambu Lab X1 Carbon",
+            "symptom_summary": "nozzle clog",
+            "qa_pairs": [],
+        }
+        free_step2 = {"X-Forwarded-For": "10.9.0.3"}
+        for i in range(15):
+            r = self.client.post("/api/diagnose/step2", json=step2_body, headers=free_step2)
+            self.assertEqual(r.status_code, 503, (i, r.text))
+        self.assertEqual(self.client.post("/api/diagnose/step2", json=step2_body, headers=free_step2).status_code, 429)
+
+        # Tester device: redeem a code, then 50 step1 requests are allowed; 51st -> 429.
+        code = self._issue_one()
+        redeem = self.client.post("/api/codes/redeem", json={"code": code, "device_id": "device-rate-limit"})
+        self.assertEqual(redeem.status_code, 200, redeem.text)
+
+        tester_headers = {"X-Forwarded-For": "10.9.0.2", "X-Device-Id": "device-rate-limit"}
+        for i in range(50):
+            r = self.client.post("/api/diagnose/step1", json=step1_body, headers=tester_headers)
+            self.assertEqual(r.status_code, 503, (i, r.text))
+        r = self.client.post("/api/diagnose/step1", json=step1_body, headers=tester_headers)
+        self.assertEqual(r.status_code, 429)
+
+        # Tester device step2 limit is 50 * 3 = 150, so 16 requests on a fresh IP stay within the limit.
+        code2 = self._issue_one()
+        self.client.post("/api/codes/redeem", json={"code": code2, "device_id": "device-rate-limit-2"})
+        tester_step2 = {"X-Forwarded-For": "10.9.0.4", "X-Device-Id": "device-rate-limit-2"}
+        for i in range(16):
+            r = self.client.post("/api/diagnose/step2", json=step2_body, headers=tester_step2)
+            self.assertEqual(r.status_code, 503, (i, r.text))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
