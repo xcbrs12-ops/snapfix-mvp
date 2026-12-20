@@ -2,10 +2,10 @@
   "version": 2,
   "builds": [
     { "src": "backend/main.py", "use": "@vercel/python" },
-    { "src": "landing/**", "use": "@vercel/static" }
+    { "src": "landing/index.html", "use": "@vercel/static" }
   ],
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/backend/main.py" },
-    { "source": "/(.*)", "destination": "/landing/index.html" }
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/backend/main.py" },
+    { "src": "/(.*)", "dest": "/landing/index.html" }
   ]
 }
