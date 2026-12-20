@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "SnapFix",
+    "slug": "snapfix",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "snapfix",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#F6F7F9"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.snapfix.app"
+    },
+    "android": {
+      "package": "com.snapfix.app",
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SnapFix이 고장·실패 사진을 분석하려면 사진 접근 권한이 필요합니다.",
+          "cameraPermission": "SnapFix이 고장·실패 부위를 촬영하려면 카메라 권한이 필요합니다."
+        }
+      ]
+    ],
+    "extra": {
+      "router": {}
+    }
+  }
+}

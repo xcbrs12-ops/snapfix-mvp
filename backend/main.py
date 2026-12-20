@@ -1,13 +1,44 @@
-import base64
 import json
+import logging
 import os
+import uuid
+import zipfile
 from typing import Literal, Optional
-from fastapi import FastAPI, HTTPException
+
+import httpx
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from openai import OpenAI
+
+try:  # backend/ 디렉터리에서 실행할 때 (uvicorn main:app)
+    from parsers.gcode_parser import parse_3mf_bytes, parse_gcode_text
+except ImportError:  # 저장소 루트에서 실행할 때 (uvicorn backend.main:app)
+    from backend.parsers.gcode_parser import parse_3mf_bytes, parse_gcode_text
+
+logger = logging.getLogger("snapfix")
 
 app = FastAPI(title="SnapFix Diagnosis API")
-client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50MB
+
+
+def _get_openai_client():
+    """Create the OpenAI client lazily so the API can boot without a key
+    (e.g. for /api/parse-slicer and /api/feedback)."""
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured.")
+    from openai import OpenAI
+
+    return OpenAI(api_key=api_key)
 
 
 class Step1Request(BaseModel):
@@ -22,6 +53,13 @@ class Step2Request(BaseModel):
     equipment: str
     symptom_summary: str
     qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
+
+
+class FeedbackRequest(BaseModel):
+    diagnosis_id: str
+    equipment: str
+    solved: bool
+    note: Optional[str] = None
 
 
 SYSTEM_PROMPT_STEP1 = """
@@ -57,6 +95,7 @@ Return strictly valid JSON:
 
 @app.post("/api/diagnose/step1")
 async def diagnose_step1(req: Step1Request):
+    client = _get_openai_client()
     try:
         user_text = f"Mode: {req.mode}\nEquipment hint: {req.equipment_hint or 'unknown'}"
         if req.slicer_settings:
@@ -80,12 +119,15 @@ async def diagnose_step1(req: Step1Request):
             ],
         )
         return json.loads(resp.choices[0].message.content)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/api/diagnose/step2")
 async def diagnose_step2(req: Step2Request):
+    client = _get_openai_client()
     try:
         prompt = (
             f"Mode: {req.mode}\n"
@@ -101,6 +143,110 @@ async def diagnose_step2(req: Step2Request):
                 {"role": "user", "content": prompt},
             ],
         )
-        return json.loads(resp.choices[0].message.content)
+        prescription = json.loads(resp.choices[0].message.content)
+        # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
+        prescription.setdefault("diagnosis_id", str(uuid.uuid4()))
+        return prescription
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def _extract_slicer_settings(filename: str, raw: bytes) -> dict:
+    lower = filename.lower()
+    if lower.endswith(".gcode"):
+        return parse_gcode_text(raw.decode("utf-8", errors="ignore"))
+    if lower.endswith(".3mf"):
+        return parse_3mf_bytes(raw)
+    raise HTTPException(
+        status_code=400,
+        detail="Unsupported file type. Upload a .gcode or .3mf file.",
+    )
+
+
+@app.post("/api/parse-slicer")
+async def parse_slicer(file: UploadFile = File(...)):
+    """Upload a slicer .gcode or .3mf file and get the extracted settings JSON."""
+    filename = file.filename or ""
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (max 50MB).")
+
+    try:
+        settings = _extract_slicer_settings(filename, raw)
+    except HTTPException:
+        raise
+    except zipfile.BadZipFile:
+        raise HTTPException(status_code=400, detail="Invalid .3mf archive.")
+    except Exception as e:
+        logger.exception("Failed to parse slicer file: %s", filename)
+        raise HTTPException(status_code=422, detail=f"Could not parse slicer file: {e}")
+
+    logger.info("Parsed slicer file %s -> %d settings", filename, len(settings))
+    return settings
+
+
+async def _persist_feedback_to_supabase(payload: dict) -> Optional[str]:
+    """Insert a feedback row through the Supabase REST API. Returns the row id."""
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_KEY", "")
+    endpoint = f"{supabase_url}/rest/v1/feedback_logs"
+    headers = {
+        "apikey": supabase_key,
+        "Authorization": f"Bearer {supabase_key}",
+        "Content-Type": "application/json",
+        "Prefer": "return=representation",
+    }
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.post(endpoint, headers=headers, json=payload)
+        resp.raise_for_status()
+        rows = resp.json()
+    if isinstance(rows, list) and rows:
+        return rows[0].get("id")
+    return None
+
+
+@app.post("/api/feedback")
+async def submit_feedback(req: FeedbackRequest):
+    """Record whether the prescription solved the problem.
+
+    Persists to Supabase (feedback_logs) when SUPABASE_URL/SUPABASE_KEY are set;
+    otherwise logs the feedback cleanly so the MVP keeps working without a DB.
+    """
+    payload = {
+        "diagnosis_id": req.diagnosis_id,
+        "equipment": req.equipment,
+        "solved": req.solved,
+        "note": req.note,
+    }
+    supabase_configured = bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_KEY"))
+
+    if not supabase_configured:
+        logger.info(
+            "Feedback received (Supabase not configured, logged only): %s",
+            json.dumps(payload, ensure_ascii=False),
+        )
+        return {"ok": True, "persisted": False}
+
+    try:
+        row_id = await _persist_feedback_to_supabase(payload)
+    except Exception:
+        logger.exception(
+            "Failed to persist feedback to Supabase: %s",
+            json.dumps(payload, ensure_ascii=False),
+        )
+        return {
+            "ok": True,
+            "persisted": False,
+            "error": "Supabase persistence failed; feedback was logged locally.",
+        }
+
+    logger.info(
+        "Feedback persisted to Supabase (id=%s): %s",
+        row_id,
+        json.dumps(payload, ensure_ascii=False),
+    )
+    return {"ok": True, "persisted": True, "id": row_id}

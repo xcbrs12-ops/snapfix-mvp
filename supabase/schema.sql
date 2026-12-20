@@ -23,8 +23,12 @@ create table if not exists public.diagnoses (
 
 create table if not exists public.feedback_logs (
   id uuid primary key default gen_random_uuid(),
-  diagnosis_id uuid not null references public.diagnoses(id) on delete cascade,
+  diagnosis_id text not null,       -- /api/diagnose/step2 가 부여한 진단 ID (추후 diagnoses.id와 연결 가능)
+  equipment text,                   -- 피드백 시점의 장비명 스냅샷
   solved boolean not null,
   note text,
   created_at timestamptz not null default now()
 );
+
+-- 이미 feedback_logs 테이블이 있는 DB용 마이그레이션 (최초 생성 시에는 no-op)
+alter table public.feedback_logs add column if not exists equipment text;

@@ -6,15 +6,19 @@
 
 ```text
 snapfix-mvp/
-├── app/                      # React Native (Expo) 모바일 앱
+├── app/                      # React Native (Expo SDK 52, expo-router) 모바일 앱
 │   ├── app/
+│   │   ├── _layout.tsx       # expo-router Stack 레이아웃
 │   │   ├── index.tsx         # 촬영·사진 업로드 & 모드 선택 (메이커/엔지니어)
-│   │   ├── follow-up.tsx     # AI 2문항 역추적 화면
-│   │   ├── prescription.tsx  # 처방 액션 카드 & 해결 여부 피드백
-│   │   └── logs.tsx          # 내 장비 해결 DB
-│   └── lib/api.ts            # 백엔드 API 클라이언트
+│   │   ├── follow-up.tsx     # AI 2문항 역추적 화면 → /api/diagnose/step2
+│   │   └── prescription.tsx  # 처방 액션 카드 & 해결 여부 피드백 → /api/feedback
+│   ├── lib/api.ts            # 백엔드 API 클라이언트
+│   ├── app.json              # Expo 설정
+│   ├── babel.config.js
+│   ├── package.json
+│   └── tsconfig.json
 ├── backend/                  # FastAPI 진단 서버
-│   ├── main.py               # /api/diagnose/step1, /api/diagnose/step2 엔드포인트
+│   ├── main.py               # /api/diagnose/step1, /step2, /api/parse-slicer, /api/feedback
 │   ├── parsers/
 │   │   └── gcode_parser.py   # .3mf / .gcode 슬라이서 설정 추출기
 │   └── requirements.txt
@@ -23,6 +27,29 @@ snapfix-mvp/
 ```
 
 ## 핵심 흐름
-1. `POST /api/diagnose/step1`: 사진(base64) + 모드(`maker` | `field`) + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성
-2. `POST /api/diagnose/step2`: 1차 진단 ID + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드** 반환
-3. `POST /api/feedback`: `solved: true | false` 저장 → 동일 장비/증상 정확도 개선 DB 축적
+1. `POST /api/parse-slicer` (선택): `.gcode` 또는 `.3mf` 파일을 업로드하면 슬라이서 설정 JSON을 추출해 반환
+2. `POST /api/diagnose/step1`: 사진(base64) + 모드(`maker` | `field`) + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성
+3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환
+4. `POST /api/feedback`: `diagnosis_id`, `equipment`, `solved: true | false`, `note` 저장 → 동일 장비/증상 정확도 개선 DB 축적
+
+## 환경 변수
+
+| 변수 | 사용처 | 설명 |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | backend | `/api/diagnose/step1`, `/api/diagnose/step2` 호출에 필요 |
+| `SUPABASE_URL`, `SUPABASE_KEY` | backend | 설정 시 `/api/feedback`이 `feedback_logs` 테이블에 저장. 미설정 시 서버 로그로만 기록 |
+| `EXPO_PUBLIC_API_URL` | app | 앱이 호출할 백엔드 주소 (기본값 `http://localhost:8000`) |
+
+## 실행
+
+```bash
+# backend
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+# app
+cd app
+npm install
+npx expo start
+```
