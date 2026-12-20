@@ -869,13 +869,14 @@
           photoDecodeFailed: "Could not read this photo. Please try another image (JPG/PNG).",
           removePhoto: "Remove photo",
           manualUploadLabel: "📄 PDF manual / work sheet (optional)",
-          manualUploadHint: "Attach a PDF manual or work sheet and AI will ground the diagnosis in its content. The file is not stored and is used only for this diagnosis.",
+          manualUploadHint: "Attach a PDF manual or work sheet and AI will ground the diagnosis in its content. Large PDFs (even 100MB+) are read locally in your browser, so the whole file is never uploaded or stored.",
           removeManual: "Remove file",
           manualReading: "Reading PDF…",
+          manualReadingProgress: "Reading PDF… {current} / {total} pages",
           manualReady: "{pages} page(s) · {chars} chars extracted",
-          manualEmpty: "No extractable text found in this PDF (it may be a scanned image).",
+          manualEmpty: "This PDF has no extractable text (it looks like a scanned image). Please upload a photo or screenshot of the relevant page instead!",
           manualInvalidType: "Only PDF files (.pdf) can be attached.",
-          manualTooLarge: "File is too large (max 10MB).",
+          manualPdfJsUnavailable: "Could not load the PDF reader needed for large files. Check your connection and try again.",
           manualFailed: "Could not read the PDF.",
           manualRateLimit: "Daily PDF manual upload limit reached. Try again tomorrow or redeem a tester code.",
           startBtn: "Get Solution Now",
@@ -981,13 +982,14 @@
           photoDecodeFailed: "사진을 읽지 못했습니다. 다른 사진(JPG/PNG)으로 다시 시도해 주세요.",
           removePhoto: "사진 삭제",
           manualUploadLabel: "📄 PDF 매뉴얼 / 작업도 첨부 (선택)",
-          manualUploadHint: "PDF 매뉴얼이나 작업도를 첨부하면 AI가 문서 내용을 근거로 진단합니다. 파일은 저장되지 않고 이 진단에만 사용됩니다.",
+          manualUploadHint: "PDF 매뉴얼이나 작업도를 첨부하면 AI가 문서 내용을 근거로 진단합니다. 큰 PDF(100MB 이상)도 브라우저에서 직접 읽기 때문에 파일 전체를 업로드하거나 저장하지 않습니다.",
           removeManual: "파일 삭제",
           manualReading: "PDF 읽는 중…",
+          manualReadingProgress: "PDF 읽는 중… {current} / {total}페이지",
           manualReady: "{pages}페이지 · {chars}자 추출됨",
-          manualEmpty: "PDF에서 텍스트를 찾지 못했습니다(스캔 이미지 PDF일 수 있음).",
+          manualEmpty: "텍스트가 없는 스캔 이미지 PDF예요. 해당 페이지 사진/스크린샷을 올려주세요!",
           manualInvalidType: "PDF 파일(.pdf)만 첨부할 수 있습니다.",
-          manualTooLarge: "파일이 너무 큽니다(최대 10MB).",
+          manualPdfJsUnavailable: "대용량 PDF를 읽는 데 필요한 PDF 리더를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
           manualFailed: "PDF를 읽지 못했습니다.",
           manualRateLimit: "오늘 PDF 매뉴얼 첨부 한도에 도달했습니다. 내일 다시 시도하거나 테스터 코드를 등록해 주세요.",
           startBtn: "바로 해결책 받기",
@@ -1071,6 +1073,18 @@
       const SUPPORTED = ["ko", "en"];
       const MAX_IMAGE_DIMENSION = 1280;
       const MAX_BASE64_CHARS = 3000000;
+      const MANUAL_CONTEXT_MAX_CHARS = 24000;
+      const MANUAL_SERVER_FALLBACK_MAX_BYTES = 4 * 1024 * 1024;
+      const PDFJS_VERSION = "3.11.174";
+      const PDFJS_SCRIPT_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.min.js";
+      const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.worker.min.js";
+      const MANUAL_KEYWORD_STOPWORDS = {
+        a: 1, an: 1, the: 1, and: 1, or: 1, of: 1, to: 1, in: 1, on: 1, at: 1, by: 1, for: 1,
+        with: 1, from: 1, is: 1, are: 1, was: 1, were: 1, be: 1, been: 1, this: 1, that: 1,
+        these: 1, those: 1, it: 1, its: 1, as: 1, if: 1, then: 1, when: 1, while: 1, not: 1,
+        no: 1, but: 1, can: 1, could: 1, should: 1, would: 1, will: 1, my: 1, your: 1, our: 1,
+        their: 1, 및: 1, 또는: 1, 그리고: 1, 하지만: 1, 입니다: 1, 있는: 1, 없는: 1, 대한: 1, 위해: 1
+      };
 
       let lang = "en";
 
@@ -1079,7 +1093,10 @@
         photo: null,
         photoBusy: false,
         manual: null,
+        manualPages: [],
         manualBusy: false,
+        manualProgress: null,
+        manualJobId: 0,
         manualMsg: null,
         step1: null,
         answers: [],
@@ -1348,7 +1365,10 @@
         const removeBtn = document.getElementById("removeManualBtn");
         if (!status || !info || !input) return;
         if (state.manualBusy) {
-          status.textContent = t("manualReading");
+          const progress = state.manualProgress;
+          status.textContent = progress && progress.total > 0
+            ? fmt(t("manualReadingProgress"), { current: progress.current, total: progress.total })
+            : t("manualReading");
           status.className = "status info";
         } else if (state.manualMsg) {
           let text = state.manualMsg.key ? t(state.manualMsg.key) : "";
@@ -1737,7 +1757,275 @@
         }
       }
 
-      const MAX_MANUAL_BYTES = 10 * 1024 * 1024;
+      // ---------- Large PDF manuals (client-side PDF.js extraction) ----------
+
+      function pdfJsLoadError(code) {
+        const err = new Error(code);
+        err.pdfjsLoad = true;
+        return err;
+      }
+
+      // Load pdfjs-dist (classic UMD build exposing window.pdfjsLib) on demand from cdnjs.
+      let pdfJsLoadPromise = null;
+      function configurePdfJs(lib) {
+        try {
+          if (lib && lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
+            lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+          }
+        } catch (e) {}
+      }
+
+      function loadPdfJs() {
+        if (window.pdfjsLib) {
+          configurePdfJs(window.pdfjsLib);
+          return Promise.resolve(window.pdfjsLib);
+        }
+        if (pdfJsLoadPromise) return pdfJsLoadPromise;
+        pdfJsLoadPromise = new Promise(function (resolve, reject) {
+          const script = document.createElement("script");
+          script.src = PDFJS_SCRIPT_URL;
+          script.async = true;
+          let settled = false;
+          const timer = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            pdfJsLoadPromise = null;
+            if (script.parentNode) script.parentNode.removeChild(script);
+            reject(pdfJsLoadError("pdfjs-timeout"));
+          }, 30000);
+          script.onload = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (!window.pdfjsLib) {
+              pdfJsLoadPromise = null;
+              reject(pdfJsLoadError("pdfjs-global-missing"));
+              return;
+            }
+            configurePdfJs(window.pdfjsLib);
+            resolve(window.pdfjsLib);
+          };
+          script.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            pdfJsLoadPromise = null;
+            if (script.parentNode) script.parentNode.removeChild(script);
+            reject(pdfJsLoadError("pdfjs-load-error"));
+          };
+          document.head.appendChild(script);
+        });
+        return pdfJsLoadPromise;
+      }
+
+      function readFileAsArrayBuffer(file) {
+        if (file && typeof file.arrayBuffer === "function") return file.arrayBuffer();
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onload = function () { resolve(reader.result); };
+          reader.onerror = function () { reject(reader.error || new Error("read")); };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      function joinPdfTextItems(items) {
+        let out = "";
+        (items || []).forEach(function (item) {
+          if (!item || typeof item.str !== "string") return;
+          out += item.str;
+          out += item.hasEOL ? "\n" : " ";
+        });
+        return out
+          .replace(/\r\n?/g, "\n")
+          .replace(/[ \t]+\n/g, "\n")
+          .replace(/[ \t]{2,}/g, " ")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+      }
+
+      async function extractPdfPagesWithPdfJs(file, jobId) {
+        const pdfjsLib = await loadPdfJs();
+        if (jobId !== state.manualJobId) throw new Error("canceled");
+        const buffer = await readFileAsArrayBuffer(file);
+        if (jobId !== state.manualJobId) throw new Error("canceled");
+        let task = pdfjsLib.getDocument({ data: buffer });
+        let pdf = null;
+        try {
+          try {
+            pdf = await task.promise;
+          } catch (openErr) {
+            // Empty-password encrypted PDFs: retry once with an explicit blank password.
+            if (openErr && openErr.name === "PasswordException") {
+              task = pdfjsLib.getDocument({ data: buffer, password: "" });
+              pdf = await task.promise;
+            } else {
+              throw openErr;
+            }
+          }
+          if (jobId !== state.manualJobId) throw new Error("canceled");
+          const total = pdf.numPages || 0;
+          state.manualProgress = { current: 0, total: total };
+          renderManual();
+          const pages = [];
+          let totalChars = 0;
+          for (let pageNo = 1; pageNo <= total; pageNo++) {
+            if (jobId !== state.manualJobId) throw new Error("canceled");
+            const page = await pdf.getPage(pageNo);
+            const content = await page.getTextContent();
+            const text = joinPdfTextItems(content && content.items);
+            if (text) {
+              pages.push({ page: pageNo, text: text });
+              totalChars += text.length;
+            }
+            if (typeof page.cleanup === "function") page.cleanup();
+            state.manualProgress = { current: pageNo, total: total };
+            renderManual();
+            // Yield so the progress counter can repaint between pages.
+            await new Promise(function (resolve) { setTimeout(resolve, 0); });
+          }
+          return { pages: pages, pageCount: total, totalChars: totalChars };
+        } finally {
+          try {
+            if (pdf && typeof pdf.destroy === "function") await pdf.destroy();
+            else if (task && typeof task.destroy === "function") await task.destroy();
+          } catch (e) {}
+        }
+      }
+
+      function countOccurrences(haystack, needle) {
+        if (!haystack || !needle) return 0;
+        let count = 0;
+        let idx = haystack.indexOf(needle);
+        while (idx !== -1 && count < 4) {
+          count += 1;
+          idx = haystack.indexOf(needle, idx + needle.length);
+        }
+        return count;
+      }
+
+      function manualKeywordSpecs(equipment, symptom) {
+        const specs = [];
+        const phrases = [];
+        function addTokens(text, weight) {
+          const raw = String(text || "").toLowerCase().trim();
+          if (!raw) return;
+          const tokens = raw.match(/[a-z0-9가-힣]+(?:[-_][a-z0-9가-힣]+)*/g) || [];
+          tokens.forEach(function (token) {
+            const candidates = [token];
+            if (/[가-힣]/.test(token) && token.length >= 3) {
+              const stripped = token.replace(/(은|는|이|가|을|를|의|에|도|만|와|과|로|에서|으로)$/, "");
+              if (stripped !== token && stripped.length >= 2) candidates.push(stripped);
+            }
+            candidates.forEach(function (term) {
+              if (term.length < 2 || MANUAL_KEYWORD_STOPWORDS[term]) return;
+              const exists = specs.some(function (s) { return s.term === term; });
+              if (!exists) specs.push({ term: term, weight: weight });
+            });
+          });
+        }
+        addTokens(equipment, 3);
+        addTokens(symptom, 2);
+        [equipment, symptom].forEach(function (text, idx) {
+          const phrase = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
+          if (phrase.length >= 4 && phrase.indexOf(" ") !== -1) {
+            phrases.push({ term: phrase, weight: idx === 0 ? 12 : 8 });
+          }
+        });
+        return { specs: specs, phrases: phrases };
+      }
+
+      // Pick the most relevant pages (TOC/first pages + keyword matches) within the
+      // 24,000-char manual_context budget, formatted as "[Page N]\n...".
+      function buildManualContext(pages, equipment, symptom) {
+        const list = Array.isArray(pages)
+          ? pages.filter(function (p) { return p && p.text; })
+          : [];
+        if (!list.length) return "";
+        const kw = manualKeywordSpecs(equipment, symptom);
+        const hasKeywords = kw.specs.length > 0 || kw.phrases.length > 0;
+        const lowerByPage = {};
+        list.forEach(function (p) { lowerByPage[p.page] = String(p.text).toLowerCase(); });
+
+        const priority = [];
+        const queued = {};
+        function queue(p) {
+          if (!p || queued[p.page]) return;
+          queued[p.page] = true;
+          priority.push(p);
+        }
+
+        // 1) First few pages (cover / TOC) and any table-of-contents pages near the front.
+        list.forEach(function (p) {
+          if (p.page <= 3) queue(p);
+        });
+        list.forEach(function (p) {
+          if (p.page > 3 && p.page <= 15 && /(table of contents|\bcontents\b|\bindex\b|목차|차례)/i.test(p.text)) queue(p);
+        });
+
+        // 2) Pages ranked by keyword overlap with the current equipment/symptom.
+        if (hasKeywords) {
+          const scored = [];
+          list.forEach(function (p) {
+            const lower = lowerByPage[p.page];
+            let score = 0;
+            kw.specs.forEach(function (spec) {
+              const hits = countOccurrences(lower, spec.term);
+              if (hits > 0) score += spec.weight * Math.min(hits, 4);
+            });
+            kw.phrases.forEach(function (phrase) {
+              if (lower.indexOf(phrase.term) !== -1) score += phrase.weight;
+            });
+            if (score > 0) scored.push({ pageObj: p, score: score, page: p.page });
+          });
+          scored.sort(function (a, b) { return b.score - a.score || a.page - b.page; });
+          scored.forEach(function (s) { queue(s.pageObj); });
+        }
+
+        // 3) Any leftover budget is filled with the remaining pages in page order.
+        list.forEach(function (p) { queue(p); });
+
+        const chosen = [];
+        let total = 0;
+        for (let i = 0; i < priority.length; i++) {
+          const p = priority[i];
+          const chunk = "[Page " + p.page + "]\n" + p.text;
+          const sep = chosen.length ? 2 : 0;
+          const remaining = MANUAL_CONTEXT_MAX_CHARS - total - sep;
+          if (remaining <= 0) break;
+          if (chunk.length > remaining) {
+            const piece = chunk.slice(0, remaining);
+            if (piece.trim()) {
+              chosen.push({ page: p.page, chunk: piece });
+              total += piece.length + sep;
+            }
+            break;
+          }
+          chosen.push({ page: p.page, chunk: chunk });
+          total += chunk.length + sep;
+        }
+        chosen.sort(function (a, b) { return a.page - b.page; });
+        return chosen.map(function (c) { return c.chunk; }).join("\n\n").slice(0, MANUAL_CONTEXT_MAX_CHARS);
+      }
+
+      async function parseManualOnServer(file, fileName) {
+        const form = new FormData();
+        form.append("file", file, fileName || "manual.pdf");
+        const headers = { "X-Device-Id": getDeviceId() };
+        const adminKey = (state.adminKey || "").trim();
+        if (adminKey) headers["X-Admin-Key"] = adminKey;
+        const data = await apiFetch("/api/parse-manual", {
+          method: "POST",
+          headers: headers,
+          body: form
+        }, 60000);
+        const ctx = data && typeof data.manual_context === "string" ? data.manual_context : "";
+        return {
+          filename: (data && data.filename) || fileName || "manual.pdf",
+          pageCount: Number(data && data.page_count) || 0,
+          charCount: Number(data && data.char_count) || ctx.length,
+          manualContext: ctx
+        };
+      }
 
       async function handleManualPdfFile(inputEl) {
         const file = inputEl.files && inputEl.files[0];
@@ -1746,56 +2034,105 @@
         const isPdf = /\.pdf$/i.test(fileName) || (file.type || "").toLowerCase() === "application/pdf";
         if (!isPdf) {
           state.manual = null;
+          state.manualPages = [];
           state.manualMsg = { key: "manualInvalidType", kind: "error" };
           inputEl.value = "";
           renderManual();
           return;
         }
-        if (Number(file.size) > MAX_MANUAL_BYTES) {
-          state.manual = null;
-          state.manualMsg = { key: "manualTooLarge", kind: "error" };
-          inputEl.value = "";
-          renderManual();
-          return;
-        }
+        // No client-side size limit: PDF.js reads any size locally in the browser.
+        state.manualJobId += 1;
+        const jobId = state.manualJobId;
         state.manualBusy = true;
         state.manual = null;
+        state.manualPages = [];
+        state.manualProgress = null;
         state.manualMsg = null;
         renderManual();
         renderBusy();
         try {
-          const form = new FormData();
-          form.append("file", file, fileName || "manual.pdf");
-          const headers = { "X-Device-Id": getDeviceId() };
-          const adminKey = (state.adminKey || "").trim();
-          if (adminKey) headers["X-Admin-Key"] = adminKey;
-          const data = await apiFetch("/api/parse-manual", {
-            method: "POST",
-            headers: headers,
-            body: form
-          }, 60000);
-          const ctx = data && typeof data.manual_context === "string" ? data.manual_context : "";
-          state.manual = {
-            filename: (data && data.filename) || fileName || "manual.pdf",
-            pageCount: Number(data && data.page_count) || 0,
-            charCount: Number(data && data.char_count) || ctx.length,
-            manualContext: ctx
-          };
-        } catch (err) {
-          state.manual = null;
-          if (err && err.status === 429) {
-            state.manualMsg = { key: "manualRateLimit", kind: "error" };
-          } else if (err && err.network) {
-            state.manualMsg = { key: "errNetwork", kind: "error" };
-          } else {
-            const raw = err && err.message && !/^HTTP \d+$/.test(err.message) ? err.message : "";
-            state.manualMsg = { key: "manualFailed", kind: "error", raw: raw };
+          let result = null;
+          try {
+            result = await extractPdfPagesWithPdfJs(file, jobId);
+          } catch (pdfErr) {
+            if (jobId !== state.manualJobId) return;
+            if (pdfErr && pdfErr.message === "canceled") return;
+            const raw = pdfErr && pdfErr.message && !/^HTTP \d+$/.test(pdfErr.message) ? pdfErr.message : "";
+            if (!(pdfErr && pdfErr.pdfjsLoad)) {
+              state.manualMsg = { key: "manualFailed", kind: "error", raw: raw };
+              inputEl.value = "";
+              return;
+            }
+            // PDF.js itself could not be loaded. Small files that fit under Vercel's
+            // 4.5MB request body limit can still be parsed by POST /api/parse-manual.
+            const size = Number(file.size) || 0;
+            if (size <= 0 || size > MANUAL_SERVER_FALLBACK_MAX_BYTES) {
+              state.manualMsg = { key: "manualPdfJsUnavailable", kind: "error" };
+              inputEl.value = "";
+              return;
+            }
+            state.manualProgress = null;
+            renderManual();
+            try {
+              result = await parseManualOnServer(file, fileName);
+            } catch (srvErr) {
+              if (jobId !== state.manualJobId) return;
+              state.manual = null;
+              if (srvErr && srvErr.status === 429) {
+                state.manualMsg = { key: "manualRateLimit", kind: "error" };
+              } else if (srvErr && srvErr.network) {
+                state.manualMsg = { key: "errNetwork", kind: "error" };
+              } else {
+                const srvRaw = srvErr && srvErr.message && !/^HTTP \d+$/.test(srvErr.message) ? srvErr.message : "";
+                state.manualMsg = { key: "manualFailed", kind: "error", raw: srvRaw };
+              }
+              inputEl.value = "";
+              return;
+            }
           }
+          if (jobId !== state.manualJobId) return;
+          if (result && result.pages && result.pages.length) {
+            const inputs = readStep0Inputs();
+            state.manualPages = result.pages;
+            state.manual = {
+              filename: fileName || "manual.pdf",
+              pageCount: result.pageCount,
+              charCount: result.totalChars,
+              manualContext: buildManualContext(result.pages, inputs.equipmentHint, inputs.symptom),
+              source: "local"
+            };
+            state.manualMsg = null;
+          } else if (result && result.manualContext && result.manualContext.trim()) {
+            state.manualPages = [];
+            state.manual = {
+              filename: result.filename,
+              pageCount: result.pageCount,
+              charCount: result.charCount,
+              manualContext: result.manualContext,
+              source: "server"
+            };
+            state.manualMsg = null;
+          } else {
+            // Scanned image-only PDF (0 extractable characters).
+            state.manual = null;
+            state.manualPages = [];
+            state.manualMsg = { key: "manualEmpty", kind: "error" };
+            inputEl.value = "";
+          }
+        } catch (err) {
+          if (jobId !== state.manualJobId) return;
+          state.manual = null;
+          state.manualPages = [];
+          const raw = err && err.message && !/^HTTP \d+$/.test(err.message) ? err.message : "";
+          state.manualMsg = { key: "manualFailed", kind: "error", raw: raw };
           inputEl.value = "";
         } finally {
-          state.manualBusy = false;
-          renderManual();
-          renderBusy();
+          if (jobId === state.manualJobId) {
+            state.manualBusy = false;
+            state.manualProgress = null;
+            renderManual();
+            renderBusy();
+          }
         }
       }
 
@@ -1804,7 +2141,14 @@
       function collectManualPayload() {
         const out = {};
         // Direct PDF upload (Step 0) works for everyone, without a tester code.
-        if (state.manual && state.manual.manualContext) {
+        // Re-rank the locally extracted pages against the latest equipment/symptom
+        // inputs right before diagnosis (the user may have typed them after attaching).
+        if (state.manualPages && state.manualPages.length) {
+          const inputs = readStep0Inputs();
+          const context = buildManualContext(state.manualPages, inputs.equipmentHint, inputs.symptom);
+          if (context) out.manual_context = context;
+          if (state.manual) state.manual.manualContext = context;
+        } else if (state.manual && state.manual.manualContext) {
           out.manual_context = state.manual.manualContext;
         }
         // Tester/admin drawer: query saved DB manuals or paste an excerpt.
@@ -2086,7 +2430,10 @@
         state.feedbackNote = "";
         state.photo = null;
         state.manual = null;
+        state.manualPages = [];
         state.manualBusy = false;
+        state.manualProgress = null;
+        state.manualJobId += 1;
         state.manualMsg = null;
         state.lastEquipment = "";
         state.lastSymptom = "";
@@ -2197,7 +2544,10 @@
         });
         document.getElementById("removeManualBtn").addEventListener("click", function () {
           if (state.manualBusy) return;
+          state.manualJobId += 1;
           state.manual = null;
+          state.manualPages = [];
+          state.manualProgress = null;
           state.manualMsg = null;
           manualPdfInput.value = "";
           renderManual();
