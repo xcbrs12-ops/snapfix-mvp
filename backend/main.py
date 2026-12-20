@@ -95,7 +95,7 @@ def _enforce_rate_limit(request: Request, scope: str, limit: int) -> None:
         timestamps.append(now)
 
 
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_API_URL = (
     f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 )
@@ -117,14 +117,14 @@ def _get_gemini_api_key() -> str:
 
 async def _generate_json_with_gemini(api_key: str, system_prompt: str, parts: list[dict]) -> dict:
     """Call Gemini generateContent with JSON output mode and parse the JSON reply."""
-    url = f"{GEMINI_API_URL}?key={api_key}"
     payload = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseMimeType": "application/json"},
     }
+    headers = {"x-goog-api-key": api_key}
     async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(url, json=payload)
+        resp = await client.post(GEMINI_API_URL, headers=headers, json=payload)
         resp.raise_for_status()
         data = resp.json()
     text = data["candidates"][0]["content"]["parts"][0]["text"]
