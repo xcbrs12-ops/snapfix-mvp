@@ -1016,7 +1016,10 @@ def _select_similar_solved_fixes(
 async def _fetch_recent_solved_feedback(limit: int = 30) -> list[dict]:
     """Recent solved rows from Supabase feedback_logs, or the in-memory store."""
     supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
-    supabase_key = os.environ.get("SUPABASE_KEY", "").strip()
+    supabase_key = (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_KEY", "").strip()
+    )
     if supabase_url and supabase_key:
         endpoint = f"{supabase_url}/rest/v1/feedback_logs"
         headers = _supabase_headers(supabase_key)
@@ -1107,15 +1110,13 @@ def _append_feedback_to_memory(payload: dict) -> dict:
 
 async def _persist_feedback_to_supabase(payload: dict) -> Optional[str]:
     """Insert a feedback row through the Supabase REST API. Returns the row id."""
-    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    supabase_key = os.environ.get("SUPABASE_KEY", "")
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    supabase_key = (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_KEY", "").strip()
+    )
     endpoint = f"{supabase_url}/rest/v1/feedback_logs"
-    headers = {
-        "apikey": supabase_key,
-        "Authorization": f"Bearer {supabase_key}",
-        "Content-Type": "application/json",
-        "Prefer": "return=representation",
-    }
+    headers = _supabase_headers(supabase_key, "return=representation")
     async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.post(endpoint, headers=headers, json=payload)
         resp.raise_for_status()
@@ -1129,7 +1130,8 @@ async def _persist_feedback_to_supabase(payload: dict) -> Optional[str]:
 async def submit_feedback(req: FeedbackRequest):
     """Record whether the prescription solved the problem.
 
-    Persists to Supabase (feedback_logs) when SUPABASE_URL/SUPABASE_KEY are set;
+    Persists to Supabase (feedback_logs) when SUPABASE_URL and a Supabase key
+    (SUPABASE_SERVICE_ROLE_KEY preferred, SUPABASE_KEY fallback) are set;
     otherwise keeps the feedback in the in-memory FEEDBACK_STORE so the Fix DB
     loop still works without a DB.
     """
@@ -1142,7 +1144,13 @@ async def submit_feedback(req: FeedbackRequest):
         "root_cause": req.root_cause,
         "actions": req.actions,
     }
-    supabase_configured = bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_KEY"))
+    supabase_configured = bool(
+        os.environ.get("SUPABASE_URL", "").strip()
+        and (
+            os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+            or os.environ.get("SUPABASE_KEY", "").strip()
+        )
+    )
     _append_feedback_to_memory(payload)
 
     if not supabase_configured:
