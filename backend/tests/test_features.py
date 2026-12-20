@@ -5,6 +5,7 @@ Run from the repository root:
 or directly:
     python3 backend/tests/test_features.py
 """
+import json
 import os
 import sys
 import unittest
@@ -1419,6 +1420,193 @@ class ManualTranslatePageTests(BaseTest):
         self.assertEqual(body_terms[:2], ["용어1", "용어2"])
         self.assertLessEqual(len(body_terms), snapfix_main.MAX_TRANSLATE_KEY_TERMS)
         self.assertTrue(all(isinstance(term, str) and term for term in body_terms))
+
+    def test_translate_page_blocks_returns_positioned_translations(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        raw = {
+            "translated_blocks": [
+                {"id": 1, "translated": "1. 전원을 끄고 LOTO를 실시합니다."},
+                {"id": "b2", "translated": "RST/RTS를 X1에 연결"},
+                {"id": 3, "translated": "- 토크: 1.2 Nm"},
+            ],
+            "key_terms": ["  LOTO ", "", None, 123, "X1 단자"],
+        }
+        mock_gen = AsyncMock(return_value=raw)
+        blocks = [
+            {"id": 1, "text": "1. Power off and apply LOTO."},
+            {"id": "b2", "text": "Connect RST/RTS to X1"},
+            {"id": 3, "text": "- Torque: 1.2 Nm"},
+        ]
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "blocks": blocks,
+                    "page_number": 5,
+                    "target_locale": "ko",
+                    "equipment": "Bambu Lab X1 Carbon",
+                },
+                headers={"X-Forwarded-For": "10.88.2.1"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        self.assertEqual(
+            resp.json(),
+            {
+                "page_number": 5,
+                "target_locale": "ko",
+                "translated_blocks": raw["translated_blocks"],
+                "translated_text": "1. 전원을 끄고 LOTO를 실시합니다.\nRST/RTS를 X1에 연결\n- 토크: 1.2 Nm",
+                "key_terms": ["LOTO", "X1 단자"],
+            },
+        )
+        system_prompt = mock_gen.await_args.args[1]
+        user_prompt = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("translated_blocks", system_prompt)
+        self.assertIn("1:1", system_prompt)
+        self.assertIn("fits inside", system_prompt)
+        self.assertIn("Target language: Korean", system_prompt)
+        self.assertIn("Bambu Lab X1 Carbon", user_prompt)
+        self.assertIn("Power off and apply LOTO", user_prompt)
+        self.assertIn('"id": "b2"', user_prompt)
+
+        mock_gen_en = AsyncMock(
+            return_value={
+                "translated_blocks": [{"id": "a", "translated": "Power off."}],
+                "key_terms": ["RST"],
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_en):
+            en_resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={"blocks": [{"id": "a", "text": "전원을 끄세요."}], "target_locale": "en"},
+                headers={"X-Forwarded-For": "10.88.2.2"},
+            )
+        self.assertEqual(en_resp.status_code, 200, en_resp.text)
+        self.assertEqual(en_resp.json()["translated_blocks"], [{"id": "a", "translated": "Power off."}])
+        self.assertEqual(en_resp.json()["translated_text"], "Power off.")
+        en_system = mock_gen_en.await_args.args[1]
+        self.assertIn("Target language: English", en_system)
+        self.assertIn("translated_blocks", en_system)
+
+    def test_translate_page_blocks_sanitizes_ids_and_key_terms(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        raw = {
+            "translated_blocks": [
+                {"id": "2", "translated": "둘"},
+                {"id": 1, "translated": "하나"},
+                {"id": 1, "translated": "중복"},
+                {"id": 99, "translated": "알 수 없음"},
+                {"id": True, "translated": "bool"},
+                "not-a-dict",
+                {"id": 3, "translated": None},
+            ],
+            "key_terms": ["  용어1 ", "", 123, None, "용어2"] + [f"t{i}" for i in range(20)],
+        }
+        mock_gen = AsyncMock(return_value=raw)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "blocks": [
+                        {"id": 1, "text": "One"},
+                        {"id": "2", "text": "Two"},
+                        {"id": 3, "text": "Three"},
+                    ],
+                    "page_number": 4,
+                },
+                headers={"X-Forwarded-For": "10.88.2.3"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        data = resp.json()
+        self.assertEqual(
+            data["translated_blocks"],
+            [
+                {"id": 1, "translated": "하나"},
+                {"id": "2", "translated": "둘"},
+                {"id": 3, "translated": ""},
+            ],
+        )
+        self.assertEqual(data["translated_text"], "하나\n둘")
+        self.assertEqual(data["key_terms"][:2], ["용어1", "용어2"])
+        self.assertLessEqual(len(data["key_terms"]), snapfix_main.MAX_TRANSLATE_KEY_TERMS)
+
+    def test_translate_page_blocks_caps_count_and_total_chars(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value={"translated_blocks": [], "key_terms": []})
+        many = [{"id": i, "text": f"block text {i} " + ("x" * 40)} for i in range(200)]
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={"blocks": many, "page_number": 2},
+                headers={"X-Forwarded-For": "10.88.2.4"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        data = resp.json()
+        self.assertEqual(len(data["translated_blocks"]), snapfix_main.MAX_TRANSLATE_BLOCKS)
+        self.assertEqual(data["translated_blocks"][0], {"id": 0, "translated": ""})
+        prompt = mock_gen.await_args.args[2][0]["text"]
+        start = prompt.find("---\n") + 4
+        payload_text = prompt[start: prompt.find("\n---", start)]
+        sent = json.loads(payload_text)
+        self.assertEqual(len(sent), snapfix_main.MAX_TRANSLATE_BLOCKS)
+        self.assertLessEqual(sum(len(b["text"]) for b in sent), snapfix_main.MAX_TRANSLATE_CHARS)
+
+        mock_gen_long = AsyncMock(
+            return_value={"translated_blocks": [{"id": 1, "translated": "ok"}], "key_terms": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_long):
+            long_resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={"blocks": [{"id": 1, "text": "A" * 20000}], "page_number": 2},
+                headers={"X-Forwarded-For": "10.88.2.5"},
+            )
+        self.assertEqual(long_resp.status_code, 200, long_resp.text)
+        long_prompt = mock_gen_long.await_args.args[2][0]["text"]
+        start = long_prompt.find("---\n") + 4
+        long_payload = long_prompt[start: long_prompt.find("\n---", start)]
+        sent_long = json.loads(long_payload)
+        self.assertEqual(len(sent_long), 1)
+        self.assertEqual(len(sent_long[0]["text"]), snapfix_main.MAX_TRANSLATE_CHARS)
+
+    def test_translate_page_blocks_precedence_and_validation(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"translated_blocks": [{"id": 1, "translated": "번역"}], "key_terms": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "text": "ignored fallback text",
+                    "blocks": [{"id": 1, "text": "Translate me"}],
+                    "page_number": 1,
+                },
+                headers={"X-Forwarded-For": "10.88.2.6"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        self.assertEqual(resp.json()["translated_blocks"], [{"id": 1, "translated": "번역"}])
+        prompt = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Translate me", prompt)
+        self.assertNotIn("ignored fallback text", prompt)
+
+        req = snapfix_main.ManualTranslatePageRequest(blocks=[{"id": "a", "text": "Hello"}])
+        self.assertEqual(req.text, "")
+        self.assertEqual(req.resolved_blocks(), [{"id": "a", "text": "Hello"}])
+
+        for payload in (
+            {"blocks": []},
+            {"blocks": [], "text": "   "},
+            {"blocks": [{"id": 1, "text": "   "}]},
+            {"blocks": [{"id": 1, "text": ""}], "text": None},
+            {"blocks": "not-a-list"},
+            {"blocks": ["not-a-dict"]},
+        ):
+            response = self.client.post(
+                "/api/manuals/translate-page",
+                json=payload,
+                headers={"X-Forwarded-For": "10.88.2.7"},
+            )
+            self.assertEqual(response.status_code, 422, (payload, response.text))
 
     def test_translate_page_rate_limit_tester_and_admin(self):
         os.environ["GEMINI_API_KEY"] = ""

@@ -860,56 +860,56 @@
       border-radius: 12px;
       background: var(--fill);
     }
-    .pdfCanvasWrap { display: flex; justify-content: center; padding: 8px; min-height: 120px; }
+    .pdfCanvasWrap {
+      position: relative;
+      width: fit-content;
+      margin: 8px auto;
+      min-height: 120px;
+    }
     .pdfCanvasWrap canvas { display: block; border-radius: 6px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+    .pdfOverlayLayer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .pdfOverlayBlock {
+      position: absolute;
+      box-sizing: border-box;
+      overflow: hidden;
+      padding: 0 1px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #111827;
+      font-family: inherit;
+      font-weight: 500;
+      letter-spacing: normal;
+      text-align: left;
+      line-height: 1.12;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
     .pdfModalStatus { padding: 22px 12px; text-align: center; font-size: 13px; font-weight: 600; color: var(--quiet); }
     .pdfModalControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pdfModalNav { display: flex; align-items: center; gap: 8px; }
     .pdfModalActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pdfPageIndicator { font-size: 13px; font-weight: 800; min-width: 54px; text-align: center; }
     .pdfModalControls .btn:disabled { opacity: .4; cursor: not-allowed; }
-    .pdfTranslationBox {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .pdfTranslateStatus {
       flex: 0 0 auto;
-      max-height: 38vh;
-      max-height: 38dvh;
-      min-height: 0;
-      background: var(--blue-bg);
-      border: 1px solid var(--blue-line, var(--line));
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-    .pdfTranslationHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .pdfTranslationTitle { font-size: 13px; font-weight: 800; line-height: 1.3; word-break: break-word; }
-    .pdfTranslationBody {
-      min-height: 0;
-      overflow: auto;
-      font-size: 13px;
-      line-height: 1.55;
-      color: var(--text);
-      white-space: pre-wrap;
-      word-break: break-word;
-      -webkit-overflow-scrolling: touch;
-    }
-    .pdfTranslationBody.is-msg { color: var(--quiet); font-weight: 600; }
-    .pdfTranslationBody.is-error { color: var(--red, #b42318); }
-    .pdfTranslationTerms { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .pdfTranslationTermsLabel { font-size: 11px; font-weight: 800; color: var(--faint); }
-    .pdfTranslationChip {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
       font-weight: 700;
-      line-height: 1.3;
-      color: var(--blue);
+      line-height: 1.4;
+      text-align: center;
+      color: var(--quiet);
+      background: var(--card-2);
+      border: 1px solid var(--line);
       word-break: break-word;
     }
+    .pdfTranslateStatus.is-error { color: var(--red, #b42318); }
   </style>
 </head>
 <body>
@@ -1169,6 +1169,7 @@
         <div id="pdfModalStatus" class="pdfModalStatus"></div>
         <div id="pdfCanvasWrap" class="pdfCanvasWrap hidden">
           <canvas id="pdfModalCanvas"></canvas>
+          <div id="pdfOverlayLayer" class="pdfOverlayLayer hidden" aria-hidden="true"></div>
         </div>
       </div>
       <div id="pdfModalControls" class="pdfModalControls">
@@ -1182,14 +1183,7 @@
           <button id="pdfZoomBtn" type="button" class="btn ghost small">확대</button>
         </div>
       </div>
-      <div id="pdfTranslationBox" class="pdfTranslationBox hidden" role="region" aria-live="polite" aria-label="Page translation">
-        <div class="pdfTranslationHead">
-          <div id="pdfTranslationTitle" class="pdfTranslationTitle"></div>
-          <button id="pdfTranslationCloseBtn" type="button" class="btn ghost small" data-i18n="pdfTranslateClose">접기</button>
-        </div>
-        <div id="pdfTranslationBody" class="pdfTranslationBody"></div>
-        <div id="pdfTranslationTerms" class="pdfTranslationTerms hidden"></div>
-      </div>
+      <div id="pdfTranslateStatus" class="pdfTranslateStatus hidden" role="status" aria-live="polite"></div>
     </div>
   </div>
 
@@ -1273,11 +1267,9 @@
           pdfModalLoading: "Loading page…",
           pdfModalLoadFailed: "Could not display this page.",
           pdfTranslateBtn: "🌐 Translate Page",
+          pdfTranslateShow: "📄 Show original",
           pdfTranslateBusy: "🌐 Translating…",
-          pdfTranslateTitle: "Page translation · p.{page}",
-          pdfTranslateClose: "Hide",
           pdfTranslateLoading: "Translating this page…",
-          pdfTranslateKeyTerms: "Key terms",
           pdfTranslateNoText: "This page appears to be a scanned image, so text translation is not available.",
           pdfTranslateEmpty: "No translation was returned for this page.",
           pdfTranslateFailed: "Could not translate this page. Please try again.",
@@ -1429,11 +1421,9 @@
           pdfModalLoading: "페이지 불러오는 중…",
           pdfModalLoadFailed: "이 페이지를 표시하지 못했습니다.",
           pdfTranslateBtn: "🌐 이 페이지 번역",
+          pdfTranslateShow: "📄 원문 보기",
           pdfTranslateBusy: "🌐 번역 중…",
-          pdfTranslateTitle: "페이지 번역 · p.{page}",
-          pdfTranslateClose: "접기",
           pdfTranslateLoading: "이 페이지를 번역하는 중…",
-          pdfTranslateKeyTerms: "핵심 용어",
           pdfTranslateNoText: "이 페이지는 이미지 스캔이라 텍스트 번역이 어렵습니다.",
           pdfTranslateEmpty: "이 페이지의 번역 결과가 비어 있습니다.",
           pdfTranslateFailed: "이 페이지를 번역하지 못했습니다. 다시 시도해 주세요.",
@@ -1526,6 +1516,8 @@
       const PDFJS_VERSION = "3.11.174";
       const PDFJS_SCRIPT_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.min.js";
       const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.worker.min.js";
+      const MAX_TRANSLATE_BLOCKS = 120;
+      const MAX_TRANSLATE_CHARS = 15000;
       const MANUAL_KEYWORD_STOPWORDS = {
         a: 1, an: 1, the: 1, and: 1, or: 1, of: 1, to: 1, in: 1, on: 1, at: 1, by: 1, for: 1,
         with: 1, from: 1, is: 1, are: 1, was: 1, were: 1, be: 1, been: 1, this: 1, that: 1,
@@ -1553,8 +1545,9 @@
         manualMsg: null,
         manualPdfDoc: null,
         manualPageTranslations: {},
-        pdfViewer: { open: false, page: 1, pendingPage: null, zoom: 1, token: 0, renderTask: null },
-        pdfTranslation: { open: false, page: null, locale: null, loading: false, text: "", keyTerms: [], msgKey: null, error: null, token: 0 },
+        pdfBlockCache: {},
+        pdfViewer: { open: false, page: 1, pendingPage: null, zoom: 1, scale: 1, pageBlocks: [], token: 0, renderTask: null },
+        pdfTranslation: { open: false, page: null, locale: null, loading: false, blocks: [], keyTerms: [], msgKey: null, error: null, token: 0 },
         step1: null,
         answers: [],
         prescription: null,
@@ -3033,85 +3026,148 @@
         return SUPPORTED.includes(lang) ? lang : "en";
       }
 
+      function pdfTranslateButtonActive() {
+        const tr = state.pdfTranslation;
+        return !!(
+          tr.open &&
+          tr.page === state.pdfViewer.page &&
+          tr.locale === pdfTranslateLocale()
+        );
+      }
+
       function updatePdfTranslateBtn() {
         const btn = pdfEl("pdfTranslateBtn");
         if (!btn) return;
         const total = pdfTotalPages();
-        const loading = !!state.pdfTranslation.loading;
-        btn.disabled = total <= 0 || loading;
-        btn.textContent = loading ? t("pdfTranslateBusy") : t("pdfTranslateBtn");
+        const tr = state.pdfTranslation;
+        const page = state.pdfViewer.page;
+        const loadingHere = !!tr.loading && tr.page === page;
+        btn.disabled = total <= 0 || loadingHere;
+        if (loadingHere) {
+          btn.textContent = t("pdfTranslateBusy");
+        } else if (pdfTranslateButtonActive()) {
+          btn.textContent = t("pdfTranslateShow");
+        } else {
+          btn.textContent = t("pdfTranslateBtn");
+        }
+        btn.setAttribute("aria-pressed", pdfTranslateButtonActive() ? "true" : "false");
       }
 
-      function renderPdfTranslationBox() {
-        const box = pdfEl("pdfTranslationBox");
-        const title = pdfEl("pdfTranslationTitle");
-        const body = pdfEl("pdfTranslationBody");
-        const terms = pdfEl("pdfTranslationTerms");
+      function renderPdfTranslateStatus() {
+        const node = pdfEl("pdfTranslateStatus");
+        if (!node) return;
         const tr = state.pdfTranslation;
-        updatePdfTranslateBtn();
-        if (!box) return;
-        if (!tr.open) {
-          box.classList.add("hidden");
+        let msg = "";
+        let kind = "";
+        if (tr.loading) {
+          msg = t("pdfTranslateLoading");
+        } else if (tr.error) {
+          kind = "is-error";
+          msg = tr.error.key ? t(tr.error.key) : t("pdfTranslateFailed");
+          if (tr.error.raw) msg = msg ? (msg + " (" + tr.error.raw + ")") : tr.error.raw;
+        } else if (tr.msgKey) {
+          msg = t(tr.msgKey);
+        }
+        if (msg) {
+          node.className = "pdfTranslateStatus" + (kind ? " " + kind : "");
+          node.textContent = msg;
+        } else {
+          node.className = "pdfTranslateStatus hidden";
+          node.textContent = "";
+        }
+      }
+
+      function fitPdfOverlayText(node, block, scale) {
+        const boxH = block.h * scale;
+        const base = Math.max(5, Math.min(block.fontSize * scale * 1.04, boxH));
+        let low = Math.min(Math.max(4, boxH * 0.4), base);
+        let high = base;
+        function fits(size) {
+          node.style.fontSize = size.toFixed(2) + "px";
+          return node.scrollHeight <= node.clientHeight + 1 &&
+            node.scrollWidth <= node.clientWidth + 1;
+        }
+        if (fits(high)) return;
+        let best = low;
+        for (let i = 0; i < 9; i++) {
+          if (high - low < 0.15) break;
+          const mid = (low + high) / 2;
+          if (fits(mid)) {
+            best = mid;
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+        node.style.fontSize = Math.max(4, best).toFixed(2) + "px";
+      }
+
+      function renderPdfOverlay() {
+        const layer = pdfEl("pdfOverlayLayer");
+        if (!layer) return;
+        layer.textContent = "";
+        const tr = state.pdfTranslation;
+        const v = state.pdfViewer;
+        const page = Math.max(1, Math.floor(Number(v.page) || 1));
+        const locale = pdfTranslateLocale();
+        const active = !!(
+          tr.open &&
+          tr.page === page &&
+          tr.locale === locale &&
+          !tr.loading &&
+          !tr.error &&
+          !tr.msgKey
+        );
+        if (!active) {
+          layer.classList.add("hidden");
           return;
         }
-        box.classList.remove("hidden");
-        if (title) {
-          title.textContent = fmt(t("pdfTranslateTitle"), { page: tr.page || state.pdfViewer.page || 1 });
-        }
-        if (body) {
-          body.className = "pdfTranslationBody";
-          body.textContent = "";
-          if (tr.loading) {
-            body.classList.add("is-msg");
-            body.textContent = t("pdfTranslateLoading");
-          } else if (tr.error) {
-            body.classList.add("is-msg", "is-error");
-            let msg = tr.error.key ? t(tr.error.key) : t("pdfTranslateFailed");
-            if (tr.error.raw) msg = msg ? (msg + " (" + tr.error.raw + ")") : tr.error.raw;
-            body.textContent = msg;
-          } else if (tr.msgKey) {
-            body.classList.add("is-msg");
-            body.textContent = t(tr.msgKey);
-          } else if (!tr.text) {
-            body.classList.add("is-msg");
-            body.textContent = t("pdfTranslateEmpty");
-          } else {
-            body.textContent = tr.text;
-          }
-        }
-        if (terms) {
-          terms.textContent = "";
-          const list = Array.isArray(tr.keyTerms) ? tr.keyTerms : [];
-          if (list.length && !tr.loading && !tr.error && !tr.msgKey) {
-            terms.classList.remove("hidden");
-            terms.appendChild(el("span", "pdfTranslationTermsLabel", t("pdfTranslateKeyTerms")));
-            list.forEach(function (term) {
-              terms.appendChild(el("span", "pdfTranslationChip", term));
-            });
-          } else {
-            terms.classList.add("hidden");
-          }
-        }
+        const blocks = Array.isArray(v.pageBlocks) ? v.pageBlocks : [];
+        const scale = Number(v.scale) > 0 ? Number(v.scale) : 1;
+        const translatedById = {};
+        (tr.blocks || []).forEach(function (item) {
+          if (!item || item.id === undefined || item.id === null) return;
+          if (typeof item.translated !== "string") return;
+          translatedById[String(item.id)] = item.translated;
+        });
+        blocks.forEach(function (block) {
+          const translated = translatedById[String(block.id)];
+          if (typeof translated !== "string" || !translated.trim()) return;
+          const box = document.createElement("div");
+          box.className = "pdfOverlayBlock";
+          box.style.left = (block.x * scale).toFixed(2) + "px";
+          box.style.top = (block.y * scale).toFixed(2) + "px";
+          box.style.width = Math.max(1, block.w * scale).toFixed(2) + "px";
+          box.style.height = Math.max(1, block.h * scale).toFixed(2) + "px";
+          box.textContent = translated;
+          layer.appendChild(box);
+          fitPdfOverlayText(box, block, scale);
+        });
+        if (layer.childNodes.length) layer.classList.remove("hidden");
+        else layer.classList.add("hidden");
       }
 
-      function closePdfTranslationBox() {
-        state.pdfTranslation.open = false;
-        renderPdfTranslationBox();
+      function renderPdfTranslationUi() {
+        renderPdfTranslateStatus();
+        updatePdfTranslateBtn();
+        renderPdfOverlay();
       }
 
       function resetPdfTranslations() {
         state.manualPageTranslations = {};
+        state.pdfBlockCache = {};
+        state.pdfViewer.pageBlocks = [];
         const tr = state.pdfTranslation;
         tr.open = false;
         tr.page = null;
         tr.locale = null;
         tr.loading = false;
-        tr.text = "";
+        tr.blocks = [];
         tr.keyTerms = [];
         tr.msgKey = null;
         tr.error = null;
         tr.token += 1;
-        renderPdfTranslationBox();
+        renderPdfTranslationUi();
       }
 
       function pdfTranslationCacheKey(pageNum, locale) {
@@ -3121,65 +3177,240 @@
       function applyCachedPdfTranslation(page, locale, cached) {
         const tr = state.pdfTranslation;
         tr.token += 1;
-        tr.open = true;
         tr.page = page;
         tr.locale = locale;
         tr.loading = false;
         tr.error = null;
+        tr.blocks = [];
+        tr.keyTerms = [];
         if (cached && cached.empty) {
-          tr.text = "";
-          tr.keyTerms = [];
+          tr.open = false;
           tr.msgKey = "pdfTranslateNoText";
         } else {
-          tr.text = (cached && cached.translated_text) || "";
+          tr.blocks = (cached && Array.isArray(cached.translated_blocks))
+            ? cached.translated_blocks.map(function (item) {
+                return {
+                  id: item.id,
+                  translated: typeof item.translated === "string" ? item.translated : ""
+                };
+              })
+            : [];
           tr.keyTerms = (cached && Array.isArray(cached.key_terms)) ? cached.key_terms : [];
-          tr.msgKey = null;
+          const hasText = tr.blocks.some(function (item) {
+            return item.translated && item.translated.trim();
+          });
+          if (hasText) {
+            tr.open = true;
+            tr.msgKey = null;
+          } else {
+            tr.open = false;
+            tr.msgKey = "pdfTranslateEmpty";
+          }
         }
-        renderPdfTranslationBox();
+        renderPdfTranslationUi();
       }
 
       function syncPdfTranslationForPage(pageNum) {
         const tr = state.pdfTranslation;
-        if (!tr.open) return;
         const locale = pdfTranslateLocale();
         const page = Math.max(1, Math.floor(Number(pageNum) || 1));
         if (tr.page === page && tr.locale === locale) {
-          renderPdfTranslationBox();
+          renderPdfTranslationUi();
           return;
         }
-        const cached = state.manualPageTranslations[pdfTranslationCacheKey(page, locale)];
-        if (cached) {
-          applyCachedPdfTranslation(page, locale, cached);
-        } else {
+        tr.token += 1;
+        tr.page = page;
+        tr.locale = locale;
+        tr.loading = false;
+        tr.error = null;
+        tr.msgKey = null;
+        tr.blocks = [];
+        if (tr.open) {
+          const cached = state.manualPageTranslations[pdfTranslationCacheKey(page, locale)];
+          if (cached) {
+            applyCachedPdfTranslation(page, locale, cached);
+            return;
+          }
           tr.open = false;
-          tr.loading = false;
-          tr.error = null;
-          tr.token += 1;
-          renderPdfTranslationBox();
         }
+        renderPdfTranslationUi();
       }
 
-      function findManualPageText(pageNum) {
-        const pages = state.manualPages || [];
-        for (let i = 0; i < pages.length; i++) {
-          if (pages[i] && pages[i].page === pageNum) return String(pages[i].text || "");
-        }
-        return null;
+      function roundPdfCoord(value) {
+        return Math.round(value * 100) / 100;
       }
 
-      async function extractPdfPageText(pageNum) {
+      function extractPdfTextBlocks(pdfjsLib, pdfPage, textContent) {
+        if (!pdfjsLib || !pdfjsLib.Util || !pdfPage) return [];
+        const pageViewport = pdfPage.getViewport({ scale: 1 });
+        const rawItems = (textContent && textContent.items) || [];
+        const items = [];
+        rawItems.forEach(function (item) {
+          if (!item || typeof item.str !== "string") return;
+          const str = item.str.replace(/[\u0000-\u001f]/g, " ");
+          if (!str.trim()) return;
+          let m;
+          try {
+            m = pdfjsLib.Util.transform(pageViewport.transform, item.transform);
+          } catch (e) {
+            return;
+          }
+          if (!m || m.length < 6) return;
+          const fontSize = Math.hypot(m[2], m[3]) || Math.hypot(m[0], m[1]) || 10;
+          const x = m[4];
+          const baseline = m[5];
+          const est = str.trim().length * fontSize * 0.52;
+          let w = Math.abs(Number(item.width) || 0);
+          if (!(w > 0) || w < est * 0.3 || w > est * 3.5) w = est;
+          w = Math.max(w, est * 0.72);
+          items.push({
+            str: str.trim(),
+            x: x,
+            x2: x + w,
+            baseline: baseline,
+            top: baseline - fontSize * 0.82,
+            bottom: baseline + fontSize * 0.24,
+            fontSize: fontSize
+          });
+        });
+        if (!items.length) return [];
+        items.sort(function (a, b) {
+          return (a.baseline - b.baseline) || (a.x - b.x);
+        });
+        const lines = [];
+        items.forEach(function (it) {
+          let target = null;
+          for (let i = 0; i < lines.length; i++) {
+            const ln = lines[i];
+            const tol = Math.max(1.5, Math.min(ln.fontSize, it.fontSize) * 0.45);
+            if (Math.abs(it.baseline - ln.baseline) > tol) continue;
+            const maxGap = Math.max(ln.fontSize, it.fontSize) * 1.6;
+            if (it.x2 < ln.x - maxGap || it.x - ln.x2 > maxGap) continue;
+            if (!target || Math.abs(it.baseline - ln.baseline) < Math.abs(it.baseline - target.baseline)) {
+              target = ln;
+            }
+          }
+          if (!target) {
+            lines.push({
+              text: it.str,
+              x: it.x,
+              x2: it.x2,
+              top: it.top,
+              bottom: it.bottom,
+              baseline: it.baseline,
+              fontSize: it.fontSize
+            });
+            return;
+          }
+          const gap = it.x - target.x2;
+          const sep = gap > Math.max(target.fontSize, it.fontSize) * 0.14 ? " " : "";
+          target.text += (target.text && sep ? " " : "") + it.str;
+          target.x = Math.min(target.x, it.x);
+          target.x2 = Math.max(target.x2, it.x2);
+          target.top = Math.min(target.top, it.top);
+          target.bottom = Math.max(target.bottom, it.bottom);
+          target.fontSize = Math.max(target.fontSize, it.fontSize);
+        });
+        lines.forEach(function (ln) {
+          ln.w = Math.max(1, ln.x2 - ln.x);
+          ln.h = Math.max(1, ln.bottom - ln.top);
+        });
+        lines.sort(function (a, b) {
+          return (a.top - b.top) || (a.x - b.x);
+        });
+        const merged = [];
+        lines.forEach(function (ln) {
+          let target = null;
+          let bestGap = Infinity;
+          for (let i = merged.length - 1; i >= 0; i--) {
+            const b = merged[i];
+            const sizeRatio = ln.fontSize / b.fontSize;
+            if (sizeRatio < 0.75 || sizeRatio > 1.33) continue;
+            const avgFont = (ln.fontSize + b.fontSize) / 2;
+            const vGap = ln.top - b.bottom;
+            if (vGap < -avgFont * 0.5 || vGap > avgFont * 0.65) continue;
+            const overlap = Math.min(ln.x2, b.x2) - Math.max(ln.x, b.x);
+            const minW = Math.min(ln.w, b.lastLineW || ln.w);
+            if (overlap <= 0 || overlap < minW * 0.55) continue;
+            const leftDiff = Math.abs(ln.x - b.x);
+            if (leftDiff > Math.max(avgFont * 2.5, (b.x2 - b.x) * 0.35)) continue;
+            if (vGap < bestGap) {
+              bestGap = vGap;
+              target = b;
+            }
+          }
+          if (!target) {
+            merged.push({
+              text: ln.text,
+              x: ln.x,
+              x2: ln.x2,
+              y: ln.top,
+              bottom: ln.bottom,
+              fontSize: ln.fontSize,
+              lastLineW: ln.w
+            });
+            return;
+          }
+          target.text += "\n" + ln.text;
+          target.x = Math.min(target.x, ln.x);
+          target.x2 = Math.max(target.x2, ln.x2);
+          target.y = Math.min(target.y, ln.top);
+          target.bottom = Math.max(target.bottom, ln.bottom);
+          target.fontSize = Math.max(target.fontSize, ln.fontSize);
+          target.lastLineW = ln.w;
+        });
+        merged.sort(function (a, b) {
+          return (a.y - b.y) || (a.x - b.x);
+        });
+        const blocks = [];
+        merged.forEach(function (block) {
+          const text = block.text.replace(/[ \t]+\n/g, "\n").trim();
+          if (!text) return;
+          blocks.push({
+            id: blocks.length + 1,
+            text: text,
+            x: roundPdfCoord(block.x),
+            y: roundPdfCoord(block.y),
+            w: roundPdfCoord(Math.max(1, block.x2 - block.x)),
+            h: roundPdfCoord(Math.max(1, block.bottom - block.y)),
+            fontSize: roundPdfCoord(block.fontSize)
+          });
+        });
+        return blocks;
+      }
+
+      async function ensurePdfPageBlocks(pageNum) {
+        const cached = state.pdfBlockCache[pageNum];
+        if (Array.isArray(cached)) return cached;
         const doc = state.manualPdfDoc;
-        if (!doc) return "";
-        let pdfPage = null;
+        if (!doc) return [];
+        const pdfjsLib = window.pdfjsLib || await loadPdfJs();
         try {
-          pdfPage = await doc.getPage(pageNum);
+          const pdfPage = await doc.getPage(pageNum);
           const content = await pdfPage.getTextContent();
-          return joinPdfTextItems(content && content.items) || "";
+          const blocks = extractPdfTextBlocks(pdfjsLib, pdfPage, content);
+          state.pdfBlockCache[pageNum] = blocks;
+          return blocks;
         } catch (e) {
-          return "";
-        } finally {
-          try { if (pdfPage && typeof pdfPage.cleanup === "function") pdfPage.cleanup(); } catch (e) {}
+          return [];
         }
+      }
+
+      function selectTranslatablePdfBlocks(blocks) {
+        const out = [];
+        let chars = 0;
+        (blocks || []).forEach(function (block) {
+          if (out.length >= MAX_TRANSLATE_BLOCKS) return;
+          let text = String((block && block.text) || "").trim();
+          if (!text) return;
+          const remaining = MAX_TRANSLATE_CHARS - chars;
+          if (remaining <= 0) return;
+          if (text.length > remaining) text = text.slice(0, remaining).trim();
+          if (!text) return;
+          out.push({ id: block.id, text: text });
+          chars += text.length;
+        });
+        return out;
       }
 
       async function requestPageTranslation(pageNum) {
@@ -3199,23 +3430,23 @@
         tr.loading = true;
         tr.error = null;
         tr.msgKey = null;
-        tr.text = "";
+        tr.blocks = [];
         tr.keyTerms = [];
         tr.token += 1;
         const token = tr.token;
-        renderPdfTranslationBox();
+        renderPdfTranslationUi();
 
-        let text = findManualPageText(page);
-        if (text === null) text = await extractPdfPageText(page);
+        const pageBlocks = await ensurePdfPageBlocks(page);
         if (token !== tr.token) return;
-        text = (text || "").trim();
-        if (!text) {
+        const sendBlocks = selectTranslatablePdfBlocks(pageBlocks);
+        if (!sendBlocks.length) {
           if (state.manualPageTranslations === cacheRef) {
-            cacheRef[key] = { empty: true, translated_text: "", key_terms: [] };
+            cacheRef[key] = { empty: true, translated_blocks: [], translated_text: "", key_terms: [] };
           }
+          tr.open = false;
           tr.loading = false;
           tr.msgKey = "pdfTranslateNoText";
-          renderPdfTranslationBox();
+          renderPdfTranslationUi();
           return;
         }
         const inputs = readStep0Inputs();
@@ -3230,28 +3461,53 @@
             method: "POST",
             headers: headers,
             body: JSON.stringify({
-              text: text,
+              blocks: sendBlocks,
               page_number: page,
               target_locale: locale,
               equipment: inputs.equipmentHint || ""
             })
           }, 60000);
-          const translated = data && typeof data.translated_text === "string" ? data.translated_text : "";
+          const translatedBlocks = data && Array.isArray(data.translated_blocks)
+            ? data.translated_blocks
+                .filter(function (item) {
+                  return item && item.id !== undefined && item.id !== null;
+                })
+                .map(function (item) {
+                  return {
+                    id: item.id,
+                    translated: typeof item.translated === "string" ? item.translated : ""
+                  };
+                })
+            : [];
           const keyTerms = data && Array.isArray(data.key_terms)
             ? data.key_terms.filter(function (term) { return typeof term === "string" && term.trim(); })
             : [];
-          const entry = { translated_text: translated, key_terms: keyTerms };
+          const entry = {
+            translated_blocks: translatedBlocks,
+            translated_text: data && typeof data.translated_text === "string" ? data.translated_text : "",
+            key_terms: keyTerms
+          };
           if (state.manualPageTranslations === cacheRef) cacheRef[key] = entry;
           if (token !== tr.token) return;
           tr.loading = false;
           tr.error = null;
-          tr.text = translated;
+          tr.blocks = translatedBlocks;
           tr.keyTerms = keyTerms;
-          tr.msgKey = null;
-          renderPdfTranslationBox();
+          const hasText = translatedBlocks.some(function (item) {
+            return item.translated && item.translated.trim();
+          });
+          if (hasText) {
+            tr.open = true;
+            tr.msgKey = null;
+          } else {
+            tr.open = false;
+            tr.msgKey = "pdfTranslateEmpty";
+          }
+          renderPdfTranslationUi();
         } catch (err) {
           if (token !== tr.token) return;
           tr.loading = false;
+          tr.open = false;
           if (err && err.status === 429) {
             tr.error = { key: "pdfTranslateRateLimit" };
           } else if (err && err.network) {
@@ -3260,8 +3516,23 @@
             const raw = err && err.message && !/^HTTP \d+$/.test(err.message) ? err.message : "";
             tr.error = { key: "pdfTranslateFailed", raw: raw };
           }
-          renderPdfTranslationBox();
+          renderPdfTranslationUi();
         }
+      }
+
+      function togglePdfPageTranslation(pageNum) {
+        const tr = state.pdfTranslation;
+        const page = Math.max(1, Math.floor(Number(pageNum) || state.pdfViewer.page || 1));
+        const locale = pdfTranslateLocale();
+        if (tr.loading && tr.page === page && tr.locale === locale) return;
+        if (tr.open && tr.page === page && tr.locale === locale) {
+          tr.open = false;
+          tr.error = null;
+          tr.msgKey = null;
+          renderPdfTranslationUi();
+          return;
+        }
+        requestPageTranslation(page);
       }
 
       function cancelPdfModalRender() {
@@ -3305,10 +3576,14 @@
         if (controls) controls.classList.toggle("hidden", !hasDoc);
         if (!hasDoc) {
           cancelPdfModalRender();
-          state.pdfTranslation.open = false;
-          state.pdfTranslation.loading = false;
-          state.pdfTranslation.token += 1;
-          renderPdfTranslationBox();
+          const tr = state.pdfTranslation;
+          tr.open = false;
+          tr.loading = false;
+          tr.error = null;
+          tr.msgKey = null;
+          tr.blocks = [];
+          tr.token += 1;
+          renderPdfTranslationUi();
           updatePdfModalNav();
         }
       }
@@ -3341,8 +3616,14 @@
         v.open = false;
         v.pendingPage = null;
         cancelPdfModalRender();
-        state.pdfTranslation.open = false;
-        renderPdfTranslationBox();
+        const tr = state.pdfTranslation;
+        tr.open = false;
+        tr.loading = false;
+        tr.error = null;
+        tr.msgKey = null;
+        tr.blocks = [];
+        tr.token += 1;
+        renderPdfTranslationUi();
         const modal = pdfEl("pdfViewerModal");
         if (modal) modal.classList.add("hidden");
         document.body.classList.remove("pdfModalOpen");
@@ -3377,6 +3658,7 @@
         v.page = page;
         cancelPdfModalRender();
         const token = v.token;
+        v.pageBlocks = [];
         updatePdfModalNav();
         syncPdfTranslationForPage(page);
         const status = pdfEl("pdfModalStatus");
@@ -3399,6 +3681,7 @@
           let scale = (containerWidth - 16) / baseViewport.width;
           if (!isFinite(scale) || scale <= 0) scale = 1;
           scale *= v.zoom;
+          v.scale = scale;
           const viewport = pdfPage.getViewport({ scale: scale });
           const outputScale = Math.min(window.devicePixelRatio || 1, 2);
           canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
@@ -3419,9 +3702,23 @@
           await renderTask.promise;
           if (v.renderTask === renderTask) v.renderTask = null;
           if (token !== v.token || !v.open) return;
+          let blocks = state.pdfBlockCache[page];
+          if (!Array.isArray(blocks)) {
+            try {
+              const textContent = await pdfPage.getTextContent();
+              blocks = extractPdfTextBlocks(window.pdfjsLib, pdfPage, textContent);
+            } catch (e) {
+              blocks = [];
+            }
+            state.pdfBlockCache[page] = blocks;
+          }
+          if (token !== v.token || !v.open) return;
+          v.pageBlocks = blocks;
+          v.scale = scale;
           if (status) status.classList.add("hidden");
           if (wrap) wrap.classList.remove("hidden");
           if (body) body.scrollTop = 0;
+          renderPdfTranslationUi();
           try { if (typeof pdfPage.cleanup === "function") pdfPage.cleanup(); } catch (e) {}
         } catch (err) {
           if (err && err.name === "RenderingCancelledException") return;
@@ -3845,9 +4142,8 @@
         document.getElementById("pdfNextBtn").addEventListener("click", function () { stepPdfPage(1); });
         document.getElementById("pdfZoomBtn").addEventListener("click", togglePdfZoom);
         document.getElementById("pdfTranslateBtn").addEventListener("click", function () {
-          requestPageTranslation(state.pdfViewer.page);
+          togglePdfPageTranslation(state.pdfViewer.page);
         });
-        document.getElementById("pdfTranslationCloseBtn").addEventListener("click", closePdfTranslationBox);
         const pdfReselectInput = document.getElementById("pdfReselectInput");
         document.getElementById("pdfReselectBtn").addEventListener("click", function () {
           pdfReselectInput.click();
