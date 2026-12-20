@@ -559,11 +559,18 @@ def _get_supabase_service_config() -> Optional[tuple[str, str]]:
 
 
 def _supabase_headers(key: str, prefer: Optional[str] = None) -> dict[str, str]:
+    """Build Supabase REST headers for both legacy JWT and sb_secret_ keys.
+
+    Legacy service_role keys are JWTs (``eyJ...``) and need both ``apikey`` and
+    ``Authorization: Bearer``. New ``sb_secret_...`` keys are not JWTs, so the
+    Authorization header must be omitted; send only ``apikey``.
+    """
     headers = {
         "apikey": key,
-        "Authorization": f"Bearer {key}",
         "Content-Type": "application/json",
     }
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
     if prefer:
         headers["Prefer"] = prefer
     return headers

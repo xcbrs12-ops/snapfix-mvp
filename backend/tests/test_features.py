@@ -237,6 +237,18 @@ class ManualIndexSearchTests(BaseTest):
             self.assertLessEqual(len(chunk), 1500)
         self.assertEqual(" ".join(chunks).split(), text.split())
 
+    def test_supabase_headers_support_sb_secret_keys(self):
+        secret_headers = snapfix_main._supabase_headers("sb_secret_abc123", "return=representation")
+        self.assertEqual(secret_headers["apikey"], "sb_secret_abc123")
+        self.assertNotIn("Authorization", secret_headers)
+        self.assertEqual(secret_headers["Content-Type"], "application/json")
+        self.assertEqual(secret_headers["Prefer"], "return=representation")
+
+        jwt_headers = snapfix_main._supabase_headers("eyJhbGciOiJIUzI1NiJ9.payload.sig")
+        self.assertEqual(jwt_headers["apikey"], "eyJhbGciOiJIUzI1NiJ9.payload.sig")
+        self.assertEqual(jwt_headers["Authorization"], "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig")
+        self.assertNotIn("Prefer", jwt_headers)
+
 
 class TesterCodeTests(BaseTest):
     def test_issue_requires_configured_admin_key(self):
