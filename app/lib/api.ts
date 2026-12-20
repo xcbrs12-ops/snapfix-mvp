@@ -1,3 +1,5 @@
+import { getDeviceId } from "./device";
+
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000";
 
 export type Mode = "maker" | "field";
@@ -24,6 +26,26 @@ export interface Step2RequestPayload {
   equipment: string;
   symptom_summary: string;
   qa_pairs: QAPair[];
+  manual_document_id?: string;
+}
+
+export interface TesterStatus {
+  active: boolean;
+  plan: string | null;
+  expires_at: string | null;
+  days_remaining: number;
+  code?: string;
+  storage?: string;
+}
+
+export interface TesterRedeemResponse {
+  valid: boolean;
+  plan: string;
+  code: string;
+  device_id: string;
+  expires_at: string;
+  days_remaining: number;
+  storage?: string;
 }
 
 export interface PrescriptionAction {
@@ -67,22 +89,54 @@ export async function diagnoseStep1(params: {
   image_base64: string;
   equipment_hint?: string;
   slicer_settings?: Record<string, unknown>;
+  manual_document_id?: string;
 }): Promise<Step1Response> {
+  const deviceId = await getDeviceId();
   const res = await fetch(`${API_BASE}/api/diagnose/step1`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
     body: JSON.stringify(params),
   });
   return parseJsonOrThrow<Step1Response>(res);
 }
 
 export async function diagnoseStep2(payload: Step2RequestPayload): Promise<Step2Response> {
+  const deviceId = await getDeviceId();
   const res = await fetch(`${API_BASE}/api/diagnose/step2`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
     body: JSON.stringify(payload),
   });
   return parseJsonOrThrow<Step2Response>(res);
+}
+
+/** Redeem a 30-day tester code for this device (`POST /api/codes/redeem`). */
+export async function redeemTesterCode(
+  code: string,
+  email?: string
+): Promise<TesterRedeemResponse> {
+  const deviceId = await getDeviceId();
+  const trimmedEmail = email ? email.trim() : "";
+  const res = await fetch(`${API_BASE}/api/codes/redeem`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      code: code.trim().toUpperCase(),
+      device_id: deviceId,
+      email: trimmedEmail ? trimmedEmail : null,
+    }),
+  });
+  return parseJsonOrThrow<TesterRedeemResponse>(res);
+}
+
+/** Check whether this device currently has an active tester pass (`GET /api/codes/status`). */
+export async function getTesterStatus(): Promise<TesterStatus> {
+  const deviceId = await getDeviceId();
+  const res = await fetch(
+    `${API_BASE}/api/codes/status?device_id=${encodeURIComponent(deviceId)}`,
+    { method: "GET" }
+  );
+  return parseJsonOrThrow<TesterStatus>(res);
 }
 
 export async function submitFeedback(

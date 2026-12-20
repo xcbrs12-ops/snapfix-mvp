@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>SnapFix — Admin Console</title>
+  <style>
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --card-2: #15171B;
+      --fill: rgb(255 255 255 / .07);
+      --fill-strong: rgb(255 255 255 / .12);
+      --line: rgb(255 255 255 / .09);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #4ADE80;
+      --green-bg: rgb(74 222 128 / .15);
+      --red: #F87171;
+      --red-bg: rgb(248 113 113 / .14);
+      --amber: #FBBF24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--ground); }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .brand-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--quiet);
+      letter-spacing: 0;
+    }
+    .tagline {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--faint);
+    }
+    .homeLink {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      text-decoration: none;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border: 1px solid var(--line);
+    }
+    @media (max-width: 520px) {
+      .card { padding: 16px; border-radius: 16px; }
+    }
+    .cardHead {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .badge {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--green-bg);
+      color: var(--green);
+      margin-top: 1px;
+    }
+    .badge.blue {
+      background: rgb(96 165 250 / .16);
+      color: #60A5FA;
+    }
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .hint {
+      margin: 4px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--quiet);
+    }
+    .small { font-size: 11px; font-weight: 600; color: var(--faint); }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+      letter-spacing: 0.01em;
+    }
+    input[type="text"], input[type="password"], input[type="number"], input[type="email"] {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      padding: 0 12px;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: box-shadow 140ms ease-out, background 140ms ease-out;
+    }
+    input::placeholder { color: var(--faint); }
+    input:focus {
+      box-shadow: 0 0 0 2px var(--key);
+      background: var(--fill-strong);
+    }
+    input[type="number"] { font-variant-numeric: tabular-nums; }
+    input[type="file"] {
+      width: 100%;
+      font: inherit;
+      font-size: 13px;
+      color: var(--quiet);
+      background: var(--fill);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: var(--fill-strong);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .grid4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .inlineRow {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .inlineRow input { flex: 1; min-width: 0; }
+    .actionRow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 110ms ease-out, opacity 140ms ease-out, background 140ms ease-out;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--key);
+      color: var(--on-key);
+      border-color: transparent;
+    }
+    .btn.ghost { background: transparent; color: var(--quiet); }
+    .btn.small {
+      min-height: 34px;
+      padding: 0 12px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+    .status {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--faint);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .status.ok { color: var(--green); }
+    .status.error { color: var(--red); }
+    .status.pending { color: var(--quiet); }
+    .hidden { display: none !important; }
+    .result {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .resultHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .codeList {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .codeItem {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--fill);
+      border-radius: 11px;
+      padding: 10px 10px 10px 14px;
+    }
+    .codeText {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      word-break: break-all;
+    }
+    .subCard {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .tile {
+      background: var(--fill);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .tile .k {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--faint);
+      letter-spacing: 0.02em;
+    }
+    .tile .v {
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+    .tile .v.mono { font-family: var(--mono); font-size: 12px; line-height: 1.45; }
+    .tile .copyBtn {
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+    .jsonOut {
+      margin: 0;
+      background: #0C0D10;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #D7DBE2;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .searchResults {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .searchItem {
+      background: var(--fill);
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .searchItemHead {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.02em;
+    }
+    .searchItemBody {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--quiet);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .empty {
+      font-size: 12px;
+      color: var(--faint);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <div class="brand">SnapFix <span class="brand-sub">Admin Console</span></div>
+        <div class="tagline">테스터 코드 발급 · 서비스 매뉴얼 인덱싱</div>
+      </div>
+      <a class="homeLink" href="/">Landing →</a>
+    </header>
+
+    <!-- =========================================================
+         Section A — 30-Day Tester Code Issuer
+         ========================================================= -->
+    <section class="card" aria-labelledby="secA-title">
+      <div class="cardHead">
+        <div class="badge">A</div>
+        <div>
+          <h2 id="secA-title">30-Day Tester Code Issuer</h2>
+          <p class="hint">30일 테스터 패스 코드를 한 번에 발급합니다. 발급된 코드는 앱 헤더의 “Enter Tester Code”에서 등록합니다.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="adminKey">ADMIN_API_KEY <span class="small">— 이 탭의 sessionStorage에만 저장됩니다</span></label>
+        <div class="inlineRow">
+          <input id="adminKey" type="password" placeholder="X-Admin-Key 값" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="toggleKey" class="btn ghost" type="button">보기</button>
+        </div>
+      </div>
+
+      <div class="grid4">
+        <div class="field">
+          <label for="count">count</label>
+          <input id="count" type="number" min="1" max="100" step="1" value="5" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="durationDays">duration_days</label>
+          <input id="durationDays" type="number" min="1" max="3650" step="1" value="30" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="maxUses">max_uses</label>
+          <input id="maxUses" type="number" min="1" max="1000" step="1" value="1" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label for="prefix">prefix</label>
+          <input id="prefix" type="text" value="SNAP" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="note">note</label>
+        <input id="note" type="text" placeholder="MRI 1차 테스터" maxlength="200">
+      </div>
+
+      <div class="actionRow">
+        <button id="issueBtn" class="btn primary" type="button">Generate Codes</button>
+        <span id="issueStatus" class="status"></span>
+      </div>
+
+      <div id="issueResult" class="result hidden">
+        <div class="resultHead">
+          <div id="issueMeta" class="meta"></div>
+          <button id="copyAllBtn" class="btn small" type="button">Copy All</button>
+        </div>
+        <ul id="codeList" class="codeList"></ul>
+      </div>
+
+      <!-- Quick Test Redeem / Check Status -->
+      <div class="subCard">
+        <div>
+          <h3>Test Redeem / Check Status</h3>
+          <p class="hint">발급한 코드를 테스트 기기 ID로 등록해 보거나, 해당 기기의 현재 테스터 상태를 조회합니다.</p>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="testCode">code</label>
+            <input id="testCode" type="text" placeholder="SNAP-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="testDeviceId">device_id</label>
+            <input id="testDeviceId" type="text" value="admin-test-device" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="testEmail">email <span class="small">(선택)</span></label>
+          <input id="testEmail" type="email" placeholder="tester@example.com" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="actionRow">
+          <button id="redeemBtn" class="btn" type="button">Test Redeem</button>
+          <button id="statusBtn" class="btn ghost" type="button">Check Status</button>
+          <span id="testStatus" class="status"></span>
+        </div>
+
+        <pre id="testOutput" class="jsonOut hidden" aria-live="polite"></pre>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         Section B — Service Manual PDF Indexer
+         ========================================================= -->
+    <section class="card" aria-labelledby="secB-title">
+      <div class="cardHead">
+        <div class="badge blue">B</div>
+        <div>
+          <h2 id="secB-title">Service Manual PDF Indexer</h2>
+          <p class="hint">서비스 매뉴얼 PDF를 업로드해 페이지별 청크로 인덱싱합니다. 인덱싱된 document_id는 진단 요청의 manual_document_id로 사용됩니다.</p>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label for="manualEquipment">equipment</label>
+          <input id="manualEquipment" type="text" placeholder="MRI Scanner" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="manualTitle">title</label>
+          <input id="manualTitle" type="text" placeholder="Service Manual v2.1" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="manualFile">PDF file</label>
+        <input id="manualFile" type="file" accept=".pdf,application/pdf">
+      </div>
+
+      <div class="actionRow">
+        <button id="indexBtn" class="btn primary" type="button">Index Manual</button>
+        <span id="indexStatus" class="status"></span>
+      </div>
+
+      <div id="indexResult" class="tiles hidden">
+        <div class="tile">
+          <div class="k">document_id</div>
+          <div class="v mono" id="docIdVal">—</div>
+          <button id="copyDocIdBtn" class="btn small ghost copyBtn" type="button">Copy</button>
+        </div>
+        <div class="tile">
+          <div class="k">total_pages</div>
+          <div class="v" id="totalPagesVal">—</div>
+        </div>
+        <div class="tile">
+          <div class="k">chunks_indexed</div>
+          <div class="v" id="chunksVal">—</div>
+        </div>
+        <div class="tile">
+          <div class="k">storage</div>
+          <div class="v" id="storageVal">—</div>
+        </div>
+      </div>
+
+      <!-- Quick search test -->
+      <div class="subCard">
+        <div>
+          <h3>Quick Search Test</h3>
+          <p class="hint">인덱싱한 매뉴얼에서 키워드로 청크를 검색해 봅니다.</p>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="searchDocId">document_id</label>
+            <input id="searchDocId" type="text" placeholder="인덱싱 후 자동 입력됩니다" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="searchQuery">q</label>
+            <input id="searchQuery" type="text" placeholder="예: cryogen valve" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="actionRow">
+          <button id="searchBtn" class="btn" type="button">Search</button>
+          <span id="searchStatus" class="status"></span>
+        </div>
+
+        <div id="searchMeta" class="meta hidden"></div>
+        <div id="searchResults" class="searchResults"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var $ = function (id) { return document.getElementById(id); };
+      var ADMIN_KEY_STORAGE = "snapfix_admin_api_key";
+
+      // ---------------------------------------------------------------
+      // Helpers
+      // ---------------------------------------------------------------
+      function toInt(value, fallback) {
+        var n = parseInt(String(value == null ? "" : value).trim(), 10);
+        return isFinite(n) ? n : fallback;
+      }
+
+      function setStatus(id, text, kind) {
+        var el = $(id);
+        if (!el) return;
+        el.textContent = text || "";
+        el.className = "status" + (kind ? " " + kind : "");
+      }
+
+      function readError(res) {
+        return res.json().then(
+          function (data) {
+            if (data && data.detail != null) {
+              return typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+            }
+            return "HTTP " + res.status + " " + (res.statusText || "");
+          },
+          function () {
+            return "HTTP " + res.status + " " + (res.statusText || "");
+          }
+        );
+      }
+
+      function showJson(id, data) {
+        var el = $(id);
+        el.textContent = JSON.stringify(data, null, 2);
+        el.classList.remove("hidden");
+      }
+
+      function hideEl(id) {
+        $(id).classList.add("hidden");
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text).then(
+            function () { return true; },
+            function () { return legacyCopy(text); }
+          );
+        }
+        return Promise.resolve(legacyCopy(text));
+      }
+
+      function legacyCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "0";
+          ta.style.left = "0";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          var ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function copyWithFeedback(btn, text) {
+        var orig = btn.getAttribute("data-orig");
+        if (!orig) {
+          orig = btn.textContent;
+          btn.setAttribute("data-orig", orig);
+        }
+        copyText(text).then(function (ok) {
+          btn.textContent = ok ? "Copied ✓" : "복사 실패";
+          if (btn._copyTimer) clearTimeout(btn._copyTimer);
+          btn._copyTimer = setTimeout(function () {
+            btn.textContent = orig;
+          }, 1400);
+        });
+      }
+
+      // ---------------------------------------------------------------
+      // Admin key — sessionStorage only
+      // ---------------------------------------------------------------
+      var adminKeyInput = $("adminKey");
+      try {
+        var savedKey = sessionStorage.getItem(ADMIN_KEY_STORAGE);
+        if (savedKey) adminKeyInput.value = savedKey;
+      } catch (e) {
+        // sessionStorage unavailable — keep the key in the input only.
+      }
+
+      adminKeyInput.addEventListener("input", function () {
+        var value = adminKeyInput.value.trim();
+        try {
+          if (value) sessionStorage.setItem(ADMIN_KEY_STORAGE, value);
+          else sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+        } catch (e) {
+          // ignore storage failures
+        }
+      });
+
+      $("toggleKey").addEventListener("click", function () {
+        var btn = $("toggleKey");
+        var isPassword = adminKeyInput.type === "password";
+        adminKeyInput.type = isPassword ? "text" : "password";
+        btn.textContent = isPassword ? "숨기기" : "보기";
+      });
+
+      // ---------------------------------------------------------------
+      // Section A — Issue codes
+      // ---------------------------------------------------------------
+      var lastCodes = [];
+
+      $("issueBtn").addEventListener("click", function () {
+        var adminKey = adminKeyInput.value.trim();
+        if (!adminKey) {
+          setStatus("issueStatus", "ADMIN_API_KEY를 입력해 주세요.", "error");
+          adminKeyInput.focus();
+          return;
+        }
+
+        var payload = {
+          count: toInt($("count").value, 5),
+          duration_days: toInt($("durationDays").value, 30),
+          max_uses: toInt($("maxUses").value, 1),
+          prefix: ($("prefix").value.trim().toUpperCase() || "SNAP"),
+          note: $("note").value.trim() || null
+        };
+
+        var btn = $("issueBtn");
+        btn.disabled = true;
+        setStatus("issueStatus", "발급 중...", "pending");
+
+        fetch("/api/codes/issue", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Key": adminKey
+          },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            if (!res.ok) return readError(res).then(function (msg) { throw new Error(msg); });
+            return res.json();
+          })
+          .then(function (data) {
+            lastCodes = Array.isArray(data.codes) ? data.codes : [];
+            renderIssued(data);
+            setStatus(
+              "issueStatus",
+              (data.count != null ? data.count : lastCodes.length) + "개 코드가 발급되었습니다.",
+              "ok"
+            );
+            if (lastCodes.length && !$("testCode").value.trim()) {
+              $("testCode").value = lastCodes[0];
+            }
+          })
+          .catch(function (err) {
+            setStatus("issueStatus", "발급 실패: " + (err && err.message ? err.message : err), "error");
+          })
+          .then(function () {
+            btn.disabled = false;
+          });
+      });
+
+      function renderIssued(data) {
+        var list = $("codeList");
+        list.innerHTML = "";
+
+        lastCodes.forEach(function (code) {
+          var li = document.createElement("li");
+          li.className = "codeItem";
+
+          var span = document.createElement("span");
+          span.className = "codeText";
+          span.textContent = code;
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn small ghost";
+          btn.textContent = "Copy";
+          btn.addEventListener("click", function () {
+            copyWithFeedback(btn, code);
+          });
+
+          li.appendChild(span);
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+
+        var metaParts = [];
+        if (data.count != null) metaParts.push("count: " + data.count);
+        if (data.duration_days != null) metaParts.push(data.duration_days + "일");
+        if (data.max_uses != null) metaParts.push("최대 " + data.max_uses + "회 사용");
+        if (data.storage) metaParts.push("storage: " + data.storage);
+        if (data.note) metaParts.push("note: " + data.note);
+        $("issueMeta").textContent = metaParts.join(" · ");
+
+        $("issueResult").classList.toggle("hidden", lastCodes.length === 0);
+        $("copyAllBtn").disabled = lastCodes.length === 0;
+      }
+
+      $("copyAllBtn").addEventListener("click", function () {
+        if (!lastCodes.length) return;
+        copyWithFeedback($("copyAllBtn"), lastCodes.join("\n"));
+      });
+
+      // ---------------------------------------------------------------
+      // Section A — Test Redeem / Check Status
+      // ---------------------------------------------------------------
+      $("redeemBtn").addEventListener("click", function () {
+        var code = $("testCode").value.trim().toUpperCase();
+        var deviceId = $("testDeviceId").value.trim();
+        var email = $("testEmail").value.trim();
+
+        if (!code) {
+          setStatus("testStatus", "테스트할 code를 입력해 주세요.", "error");
+          $("testCode").focus();
+          return;
+        }
+        if (!deviceId) {
+          setStatus("testStatus", "device_id를 입력해 주세요.", "error");
+          $("testDeviceId").focus();
+          return;
+        }
+
+        var btn = $("redeemBtn");
+        btn.disabled = true;
+        hideEl("testOutput");
+        setStatus("testStatus", "등록 중...", "pending");
+
+        var body = { code: code, device_id: deviceId };
+        if (email) body.email = email;
+
+        fetch("/api/codes/redeem", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        })
+          .then(function (res) {
+            if (!res.ok) return readError(res).then(function (msg) { throw new Error(msg); });
+            return res.json();
+          })
+          .then(function (data) {
+            showJson("testOutput", data);
+            if (data && data.valid) {
+              setStatus("testStatus", "유효 · " + data.days_remaining + "일 남음", "ok");
+            } else {
+              setStatus("testStatus", "응답을 확인해 주세요.", "ok");
+            }
+          })
+          .catch(function (err) {
+            setStatus("testStatus", "등록 실패: " + (err && err.message ? err.message : err), "error");
+          })
+          .then(function () {
+            btn.disabled = false;
+          });
+      });
+
+      $("statusBtn").addEventListener("click", function () {
+        var deviceId = $("testDeviceId").value.trim();
+        if (!deviceId) {
+          setStatus("testStatus", "device_id를 입력해 주세요.", "error");
+          $("testDeviceId").focus();
+          return;
+        }
+
+        var btn = $("statusBtn");
+        btn.disabled = true;
+        hideEl("testOutput");
+        setStatus("testStatus", "조회 중...", "pending");
+
+        fetch("/api/codes/status?device_id=" + encodeURIComponent(deviceId))
+          .then(function (res) {
+            if (!res.ok) return readError(res).then(function (msg) { throw new Error(msg); });
+            return res.json();
+          })
+          .then(function (data) {
+            showJson("testOutput", data);
+            if (data && data.active) {
+              setStatus("testStatus", "활성 · " + data.days_remaining + "일 남음", "ok");
+            } else {
+              setStatus("testStatus", "비활성 (등록된 테스터 패스 없음)", "");
+            }
+          })
+          .catch(function (err) {
+            setStatus("testStatus", "조회 실패: " + (err && err.message ? err.message : err), "error");
+          })
+          .then(function () {
+            btn.disabled = false;
+          });
+      });
+
+      // ---------------------------------------------------------------
+      // Section B — Manual PDF index
+      // ---------------------------------------------------------------
+      $("indexBtn").addEventListener("click", function () {
+        var fileInput = $("manualFile");
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          setStatus("indexStatus", "인덱싱할 PDF 파일을 선택해 주세요.", "error");
+          fileInput.focus();
+          return;
+        }
+
+        var form = new FormData();
+        form.append("equipment", $("manualEquipment").value.trim());
+        form.append("title", $("manualTitle").value.trim());
+        form.append("file", file);
+
+        var btn = $("indexBtn");
+        btn.disabled = true;
+        setStatus("indexStatus", "업로드 및 인덱싱 중... (" + file.name + ")", "pending");
+
+        fetch("/api/manuals/index", {
+          method: "POST",
+          body: form
+        })
+          .then(function (res) {
+            if (!res.ok) return readError(res).then(function (msg) { throw new Error(msg); });
+            return res.json();
+          })
+          .then(function (data) {
+            renderIndexResult(data);
+            setStatus("indexStatus", "인덱싱 완료 · " + data.total_pages + "페이지 / " + data.chunks_indexed + "청크", "ok");
+          })
+          .catch(function (err) {
+            setStatus("indexStatus", "인덱싱 실패: " + (err && err.message ? err.message : err), "error");
+          })
+          .then(function () {
+            btn.disabled = false;
+          });
+      });
+
+      function renderIndexResult(data) {
+        $("docIdVal").textContent = data.document_id || "—";
+        $("totalPagesVal").textContent = data.total_pages != null ? String(data.total_pages) : "—";
+        $("chunksVal").textContent = data.chunks_indexed != null ? String(data.chunks_indexed) : "—";
+        $("storageVal").textContent = data.storage || "—";
+        $("indexResult").classList.remove("hidden");
+
+        if (data.document_id) {
+          $("searchDocId").value = data.document_id;
+        }
+      }
+
+      $("copyDocIdBtn").addEventListener("click", function () {
+        var id = $("docIdVal").textContent.trim();
+        if (!id || id === "—") return;
+        copyWithFeedback($("copyDocIdBtn"), id);
+      });
+
+      // ---------------------------------------------------------------
+      // Section B — Quick search test
+      // ---------------------------------------------------------------
+      $("searchBtn").addEventListener("click", function () {
+        var docId = $("searchDocId").value.trim();
+        var query = $("searchQuery").value.trim();
+
+        if (!docId) {
+          setStatus("searchStatus", "document_id를 입력해 주세요.", "error");
+          $("searchDocId").focus();
+          return;
+        }
+        if (!query) {
+          setStatus("searchStatus", "검색어(q)를 입력해 주세요.", "error");
+          $("searchQuery").focus();
+          return;
+        }
+
+        var btn = $("searchBtn");
+        btn.disabled = true;
+        setStatus("searchStatus", "검색 중...", "pending");
+        $("searchMeta").classList.add("hidden");
+        $("searchResults").innerHTML = "";
+
+        var url = "/api/manuals/search?document_id=" + encodeURIComponent(docId) +
+          "&q=" + encodeURIComponent(query) + "&limit=5";
+
+        fetch(url)
+          .then(function (res) {
+            if (!res.ok) return readError(res).then(function (msg) { throw new Error(msg); });
+            return res.json();
+          })
+          .then(function (data) {
+            renderSearchResults(data);
+            setStatus("searchStatus", "검색 완료 · " + (data.count != null ? data.count : 0) + "건", "ok");
+          })
+          .catch(function (err) {
+            setStatus("searchStatus", "검색 실패: " + (err && err.message ? err.message : err), "error");
+          })
+          .then(function () {
+            btn.disabled = false;
+          });
+      });
+
+      function renderSearchResults(data) {
+        var results = Array.isArray(data.results) ? data.results : [];
+        var meta = $("searchMeta");
+        var list = $("searchResults");
+        list.innerHTML = "";
+
+        meta.textContent = "count: " + (data.count != null ? data.count : results.length) +
+          " · storage: " + (data.storage || "—") +
+          " · query: " + (data.query || "");
+        meta.classList.remove("hidden");
+
+        if (!results.length) {
+          var empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "일치하는 청크가 없습니다.";
+          list.appendChild(empty);
+          return;
+        }
+
+        results.forEach(function (item) {
+          var card = document.createElement("div");
+          card.className = "searchItem";
+
+          var head = document.createElement("div");
+          head.className = "searchItemHead";
+          var score = Number(item.score);
+          head.textContent = "PAGE " + (item.page_number != null ? item.page_number : "?") +
+            " · SCORE " + (isFinite(score) ? score.toFixed(2) : "—");
+
+          var body = document.createElement("div");
+          body.className = "searchItemBody";
+          body.textContent = item.content || "";
+
+          card.appendChild(head);
+          card.appendChild(body);
+          list.appendChild(card);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

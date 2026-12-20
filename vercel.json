@@ -2,10 +2,12 @@
   "version": 2,
   "builds": [
     { "src": "backend/main.py", "use": "@vercel/python" },
-    { "src": "landing/index.html", "use": "@vercel/static" }
+    { "src": "landing/index.html", "use": "@vercel/static" },
+    { "src": "landing/admin.html", "use": "@vercel/static" }
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/backend/main.py" },
+    { "src": "/admin", "dest": "/landing/admin.html" },
     { "src": "/(.*)", "dest": "/landing/index.html" }
   ]
 }
