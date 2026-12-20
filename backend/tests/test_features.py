@@ -476,7 +476,7 @@ class ManualEndpointAuthTests(BaseTest):
         )
         self.assertEqual(denied.status_code, 403)
 
-    def test_parse_manual_requires_admin_or_active_tester(self):
+    def test_parse_manual_free_tier_daily_limit_and_admin_unlimited(self):
         pdf_bytes = _make_pdf(["Nozzle clog troubleshooting at 220C."])
 
         def upload(headers=None):
@@ -486,44 +486,90 @@ class ManualEndpointAuthTests(BaseTest):
                 headers=headers or {},
             )
 
-        # No credentials -> 401.
-        self.assertEqual(upload().status_code, 401)
-        # Wrong admin key -> 403.
-        self.assertEqual(upload({"X-Admin-Key": "wrong"}).status_code, 403)
-        # Inactive device -> 403.
-        self.assertEqual(upload({"X-Device-Id": "dev-unknown"}).status_code, 403)
-        # ADMIN_API_KEY unset: the admin path stays locked.
-        self.assertEqual(upload({"X-Admin-Key": self.ADMIN_KEY}).status_code, 403)
+        # Free-tier IP (no tester code, no admin key): 5 parses/day allowed, 6th -> 429.
+        free_headers = {"X-Forwarded-For": "10.31.0.1"}
+        for i in range(5):
+            r = upload(free_headers)
+            self.assertEqual(r.status_code, 200, (i, r.text))
+            body = r.json()
+            self.assertEqual(body["page_count"], 1)
+            self.assertIn("Nozzle clog troubleshooting", body["manual_context"])
+        self.assertEqual(upload(free_headers).status_code, 429)
 
-        # Valid admin key -> 200.
+        # Another free IP has its own bucket.
+        self.assertEqual(upload({"X-Forwarded-For": "10.31.0.2"}).status_code, 200)
+
+        # Free-tier non-PDF uploads are still rejected with 400.
+        not_pdf = self.client.post(
+            "/api/parse-manual",
+            files={"file": ("notes.txt", b"plain text", "text/plain")},
+            headers={"X-Forwarded-For": "10.31.0.3"},
+        )
+        self.assertEqual(not_pdf.status_code, 400)
+
+        # ADMIN_API_KEY unset: an X-Admin-Key header does not unlock the endpoint,
+        # so the request falls back to the free-tier quota (still parseable -> 200).
+        self.assertEqual(
+            upload({"X-Forwarded-For": "10.31.0.4", "X-Admin-Key": self.ADMIN_KEY}).status_code, 200
+        )
+
+        # Valid admin key: unlimited, even from an IP already at the free limit.
         admin = self._auth_admin()
-        ok_admin = upload(admin)
-        self.assertEqual(ok_admin.status_code, 200, ok_admin.text)
-        body = ok_admin.json()
-        self.assertEqual(body["page_count"], 1)
-        self.assertIn("Nozzle clog troubleshooting", body["manual_context"])
+        admin_headers = {"X-Admin-Key": admin["X-Admin-Key"], "X-Forwarded-For": "10.31.0.1"}
+        for i in range(8):
+            r = upload(admin_headers)
+            self.assertEqual(r.status_code, 200, (i, r.text))
+            self.assertIn("Nozzle clog troubleshooting", r.json()["manual_context"])
 
-        # Active tester device -> 200.
-        tester_headers = self._active_tester_headers("dev-parse-tester")
-        ok_tester = upload(tester_headers)
-        self.assertEqual(ok_tester.status_code, 200, ok_tester.text)
-        self.assertIn("Nozzle clog troubleshooting", ok_tester.json()["manual_context"])
+    def test_parse_manual_active_tester_gets_higher_limit(self):
+        pdf_bytes = _make_pdf(["Nozzle clog troubleshooting at 220C."])
 
-        # Expired tester pass -> 403.
+        def upload(headers):
+            return self.client.post(
+                "/api/parse-manual",
+                files={"file": ("manual.pdf", pdf_bytes, "application/pdf")},
+                headers=headers,
+            )
+
+        testers = self._active_tester_headers("dev-parse-tester")
+        tester_headers = {"X-Device-Id": testers["X-Device-Id"], "X-Forwarded-For": "10.32.0.1"}
+        # Active tester device: 50 parses/day allowed, 51st -> 429.
+        for i in range(50):
+            r = upload(tester_headers)
+            self.assertEqual(r.status_code, 200, (i, r.text))
+            self.assertIn("Nozzle clog troubleshooting", r.json()["manual_context"])
+        self.assertEqual(upload(tester_headers).status_code, 429)
+
+        # Expired tester pass on a fresh IP falls back to the free limit: 5 allowed, 6th -> 429.
         for redemption in snapfix_main._memory_tester_redemptions:
             if redemption["device_id"] == "dev-parse-tester":
                 redemption["expires_at"] = (
                     snapfix_main._now_utc() - timedelta(seconds=5)
                 ).isoformat()
-        self.assertEqual(upload(tester_headers).status_code, 403)
+        expired_headers = {"X-Device-Id": "dev-parse-tester", "X-Forwarded-For": "10.32.0.2"}
+        for i in range(5):
+            self.assertEqual(upload(expired_headers).status_code, 200, i)
+        self.assertEqual(upload(expired_headers).status_code, 429)
 
-        # Authorized request with a non-PDF is still rejected with 400.
-        not_pdf = self.client.post(
-            "/api/parse-manual",
-            files={"file": ("notes.txt", b"plain text", "text/plain")},
-            headers=admin,
+        # Saved-manual DB endpoints stay locked: search rejects even an active tester device,
+        # and index requires the admin key (covered in detail by the tests above).
+        params = {"document_id": "00000000-0000-0000-0000-000000000000", "q": "nozzle"}
+        self.assertEqual(
+            self.client.get(
+                "/api/manuals/search",
+                params=params,
+                headers={"X-Device-Id": "dev-parse-tester", "X-Forwarded-For": "10.32.0.3"},
+            ).status_code,
+            403,
         )
-        self.assertEqual(not_pdf.status_code, 400)
+        self.assertEqual(
+            self.client.get(
+                "/api/manuals/search",
+                params=params,
+                headers={"X-Forwarded-For": "10.32.0.3"},
+            ).status_code,
+            401,
+        )
 
 
 class DiagnosisIntegrationTests(BaseTest):

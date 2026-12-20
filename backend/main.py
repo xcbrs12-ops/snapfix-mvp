@@ -560,8 +560,20 @@ def _extract_manual_context(filename: str, raw: bytes) -> tuple[int, str]:
 
 @app.post("/api/parse-manual")
 async def parse_manual(request: Request, file: UploadFile = File(...)):
-    """Upload a PDF service manual and get page-tagged text for manual-grounded diagnosis."""
-    await _require_admin_or_active_tester(request)
+    """Upload a PDF service manual and get page-tagged text for manual-grounded diagnosis.
+
+    Anyone (including free-tier /app users) may parse their own PDF. The file is
+    only read in memory and never stored or sent to Supabase (the saved-manual
+    DB stays behind /api/manuals/index and /api/manuals/search). Requests are
+    limited per IP: daily_limit free, tester limit for active tester devices,
+    unlimited for a valid X-Admin-Key.
+    """
+    if not _has_valid_admin_key(request):
+        daily_limit = _get_diagnose_daily_limit()
+        device_id = _request_device_id(request)
+        if device_id and await _device_has_active_tester(device_id):
+            daily_limit = _get_tester_daily_limit()
+        _enforce_rate_limit(request, "parse_manual", daily_limit)
     filename = file.filename or ""
     raw = await file.read(MAX_MANUAL_BYTES + 1)
     if not raw:

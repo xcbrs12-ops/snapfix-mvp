@@ -399,6 +399,23 @@
       border-radius: 14px;
       padding: 12px;
     }
+    .manualUpload {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .manualFileRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--fill);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .manualFileRow .photoMetaWrap { flex: 1; }
+    .manualFileRow .btn { flex-shrink: 0; }
     .optionalNote {
       margin: 6px 0 0;
       color: var(--quiet);
@@ -665,6 +682,20 @@
         <p class="small" data-i18n="photoHint">Take a photo with your camera or choose from your library. Large photos are resized automatically before upload.</p>
       </div>
 
+      <div class="field manualUpload">
+        <label for="manualPdfInput" data-i18n="manualUploadLabel">📄 PDF 매뉴얼 / 작업도 첨부 (선택)</label>
+        <input id="manualPdfInput" type="file" accept=".pdf,application/pdf">
+        <div id="manualPdfStatus" class="status hidden" role="status" aria-live="polite"></div>
+        <div id="manualPdfInfo" class="manualFileRow hidden">
+          <div class="photoMetaWrap">
+            <div id="manualPdfName" class="photoMeta"></div>
+            <div id="manualPdfMeta" class="photoMeta"></div>
+          </div>
+          <button id="removeManualBtn" type="button" class="btn ghost small" data-i18n="removeManual">Remove file</button>
+        </div>
+        <p class="small" data-i18n="manualUploadHint">Attach a PDF manual or work sheet and AI will ground the diagnosis in its content. The file is not stored and is used only for this diagnosis.</p>
+      </div>
+
       <div id="step0Status" class="status hidden" role="alert" aria-live="polite"></div>
       <button id="startBtn" type="button" class="btn primary block" data-i18n="startBtn">Get Solution Now</button>
       <button id="askQuestionsBtn" type="button" class="btn ghost block" data-i18n="askQuestionsBtn">Ask 2 follow-up questions first</button>
@@ -837,6 +868,16 @@
           photoInvalid: "Please choose an image file (JPG/PNG).",
           photoDecodeFailed: "Could not read this photo. Please try another image (JPG/PNG).",
           removePhoto: "Remove photo",
+          manualUploadLabel: "📄 PDF manual / work sheet (optional)",
+          manualUploadHint: "Attach a PDF manual or work sheet and AI will ground the diagnosis in its content. The file is not stored and is used only for this diagnosis.",
+          removeManual: "Remove file",
+          manualReading: "Reading PDF…",
+          manualReady: "{pages} page(s) · {chars} chars extracted",
+          manualEmpty: "No extractable text found in this PDF (it may be a scanned image).",
+          manualInvalidType: "Only PDF files (.pdf) can be attached.",
+          manualTooLarge: "File is too large (max 10MB).",
+          manualFailed: "Could not read the PDF.",
+          manualRateLimit: "Daily PDF manual upload limit reached. Try again tomorrow or redeem a tester code.",
           startBtn: "Get Solution Now",
           startBusy: "Finding solution…",
           askQuestionsBtn: "Ask 2 follow-up questions first",
@@ -939,6 +980,16 @@
           photoInvalid: "이미지 파일만 올릴 수 있습니다. JPG/PNG 사진을 선택해 주세요.",
           photoDecodeFailed: "사진을 읽지 못했습니다. 다른 사진(JPG/PNG)으로 다시 시도해 주세요.",
           removePhoto: "사진 삭제",
+          manualUploadLabel: "📄 PDF 매뉴얼 / 작업도 첨부 (선택)",
+          manualUploadHint: "PDF 매뉴얼이나 작업도를 첨부하면 AI가 문서 내용을 근거로 진단합니다. 파일은 저장되지 않고 이 진단에만 사용됩니다.",
+          removeManual: "파일 삭제",
+          manualReading: "PDF 읽는 중…",
+          manualReady: "{pages}페이지 · {chars}자 추출됨",
+          manualEmpty: "PDF에서 텍스트를 찾지 못했습니다(스캔 이미지 PDF일 수 있음).",
+          manualInvalidType: "PDF 파일(.pdf)만 첨부할 수 있습니다.",
+          manualTooLarge: "파일이 너무 큽니다(최대 10MB).",
+          manualFailed: "PDF를 읽지 못했습니다.",
+          manualRateLimit: "오늘 PDF 매뉴얼 첨부 한도에 도달했습니다. 내일 다시 시도하거나 테스터 코드를 등록해 주세요.",
           startBtn: "바로 해결책 받기",
           startBusy: "해결책 찾는 중…",
           askQuestionsBtn: "정밀 질문 2개 먼저 받기",
@@ -1027,6 +1078,9 @@
         step: 0,
         photo: null,
         photoBusy: false,
+        manual: null,
+        manualBusy: false,
+        manualMsg: null,
         step1: null,
         answers: [],
         prescription: null,
@@ -1285,15 +1339,53 @@
         }
       }
 
+      function renderManual() {
+        const status = document.getElementById("manualPdfStatus");
+        const info = document.getElementById("manualPdfInfo");
+        const name = document.getElementById("manualPdfName");
+        const meta = document.getElementById("manualPdfMeta");
+        const input = document.getElementById("manualPdfInput");
+        const removeBtn = document.getElementById("removeManualBtn");
+        if (!status || !info || !input) return;
+        if (state.manualBusy) {
+          status.textContent = t("manualReading");
+          status.className = "status info";
+        } else if (state.manualMsg) {
+          let text = state.manualMsg.key ? t(state.manualMsg.key) : "";
+          if (state.manualMsg.vars && Object.keys(state.manualMsg.vars).length) {
+            text = fmt(text, state.manualMsg.vars);
+          }
+          if (state.manualMsg.raw) text = text ? (text + " (" + state.manualMsg.raw + ")") : state.manualMsg.raw;
+          status.textContent = text;
+          status.className = "status " + (state.manualMsg.kind || "info");
+        } else {
+          status.textContent = "";
+          status.className = "status hidden";
+        }
+        if (state.manual) {
+          name.textContent = state.manual.filename;
+          meta.textContent = state.manual.charCount > 0
+            ? fmt(t("manualReady"), { pages: state.manual.pageCount, chars: state.manual.charCount })
+            : t("manualEmpty");
+          info.classList.remove("hidden");
+        } else {
+          name.textContent = "";
+          meta.textContent = "";
+          info.classList.add("hidden");
+        }
+        input.disabled = state.manualBusy;
+        if (removeBtn) removeBtn.disabled = state.manualBusy;
+      }
+
       function renderBusy() {
         const startBtn = document.getElementById("startBtn");
         const askQuestionsBtn = document.getElementById("askQuestionsBtn");
         const prescribeBtn = document.getElementById("prescribeBtn");
         const redeemBtn = document.getElementById("redeemBtn");
-        startBtn.disabled = state.busy === "step1" || state.busy === "solution" || state.photoBusy;
+        startBtn.disabled = state.busy === "step1" || state.busy === "solution" || state.photoBusy || state.manualBusy;
         startBtn.textContent = state.busy === "solution" ? t("startBusy") : t("startBtn");
         if (askQuestionsBtn) {
-          askQuestionsBtn.disabled = state.busy === "step1" || state.busy === "solution" || state.photoBusy;
+          askQuestionsBtn.disabled = state.busy === "step1" || state.busy === "solution" || state.photoBusy || state.manualBusy;
           askQuestionsBtn.textContent = state.busy === "step1" ? t("askQuestionsBusy") : t("askQuestionsBtn");
         }
         prescribeBtn.disabled = state.busy === "step2";
@@ -1520,6 +1612,7 @@
         renderManualGate();
         renderDeviceId();
         renderPhoto();
+        renderManual();
         renderDetected();
         renderQuestions();
         renderPrescription();
@@ -1644,15 +1737,82 @@
         }
       }
 
+      const MAX_MANUAL_BYTES = 10 * 1024 * 1024;
+
+      async function handleManualPdfFile(inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file || state.manualBusy) return;
+        const fileName = file.name || "";
+        const isPdf = /\.pdf$/i.test(fileName) || (file.type || "").toLowerCase() === "application/pdf";
+        if (!isPdf) {
+          state.manual = null;
+          state.manualMsg = { key: "manualInvalidType", kind: "error" };
+          inputEl.value = "";
+          renderManual();
+          return;
+        }
+        if (Number(file.size) > MAX_MANUAL_BYTES) {
+          state.manual = null;
+          state.manualMsg = { key: "manualTooLarge", kind: "error" };
+          inputEl.value = "";
+          renderManual();
+          return;
+        }
+        state.manualBusy = true;
+        state.manual = null;
+        state.manualMsg = null;
+        renderManual();
+        renderBusy();
+        try {
+          const form = new FormData();
+          form.append("file", file, fileName || "manual.pdf");
+          const headers = { "X-Device-Id": getDeviceId() };
+          const adminKey = (state.adminKey || "").trim();
+          if (adminKey) headers["X-Admin-Key"] = adminKey;
+          const data = await apiFetch("/api/parse-manual", {
+            method: "POST",
+            headers: headers,
+            body: form
+          }, 60000);
+          const ctx = data && typeof data.manual_context === "string" ? data.manual_context : "";
+          state.manual = {
+            filename: (data && data.filename) || fileName || "manual.pdf",
+            pageCount: Number(data && data.page_count) || 0,
+            charCount: Number(data && data.char_count) || ctx.length,
+            manualContext: ctx
+          };
+        } catch (err) {
+          state.manual = null;
+          if (err && err.status === 429) {
+            state.manualMsg = { key: "manualRateLimit", kind: "error" };
+          } else if (err && err.network) {
+            state.manualMsg = { key: "errNetwork", kind: "error" };
+          } else {
+            const raw = err && err.message && !/^HTTP \d+$/.test(err.message) ? err.message : "";
+            state.manualMsg = { key: "manualFailed", kind: "error", raw: raw };
+          }
+          inputEl.value = "";
+        } finally {
+          state.manualBusy = false;
+          renderManual();
+          renderBusy();
+        }
+      }
+
       // ---------- API actions ----------
 
       function collectManualPayload() {
         const out = {};
+        // Direct PDF upload (Step 0) works for everyone, without a tester code.
+        if (state.manual && state.manual.manualContext) {
+          out.manual_context = state.manual.manualContext;
+        }
+        // Tester/admin drawer: query saved DB manuals or paste an excerpt.
         if (!isManualUnlocked()) return out;
         const docId = document.getElementById("manualDocId").value.trim();
         const ctx = document.getElementById("manualContext").value.trim();
         if (docId) out.manual_document_id = docId;
-        if (ctx) out.manual_context = ctx;
+        if (ctx && !out.manual_context) out.manual_context = ctx;
         return out;
       }
 
@@ -1730,7 +1890,7 @@
 
       // Primary 1-tap flow: photo -> POST /api/diagnose/step2 directly (qa_pairs: []).
       async function startSolution() {
-        if (state.busy || state.photoBusy) return;
+        if (state.busy || state.photoBusy || state.manualBusy) return;
         const inputs = readStep0Inputs();
         if (!step0HasInput(inputs)) {
           setError("step0", "errInputRequired", "error");
@@ -1781,7 +1941,7 @@
 
       // Secondary flow: ask 2 follow-up questions first (step1 -> step2).
       async function startDiagnosis() {
-        if (state.busy || state.photoBusy) return;
+        if (state.busy || state.photoBusy || state.manualBusy) return;
         const inputs = readStep0Inputs();
         if (!step0HasInput(inputs)) {
           setError("step0", "errInputRequired", "error");
@@ -1829,7 +1989,7 @@
       }
 
       async function getPrescription() {
-        if (state.busy || !state.step1) return;
+        if (state.busy || state.manualBusy || !state.step1) return;
         const qs = state.step1.questions || [];
         const qaPairs = [];
         for (let i = 0; i < qs.length; i++) {
@@ -1925,6 +2085,9 @@
         state.feedbackBusy = null;
         state.feedbackNote = "";
         state.photo = null;
+        state.manual = null;
+        state.manualBusy = false;
+        state.manualMsg = null;
         state.lastEquipment = "";
         state.lastSymptom = "";
         document.getElementById("equipment").value = "";
@@ -1932,6 +2095,7 @@
         document.getElementById("symptom").value = "";
         document.getElementById("photoInput").value = "";
         document.getElementById("photoLibraryInput").value = "";
+        document.getElementById("manualPdfInput").value = "";
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -2025,6 +2189,18 @@
           photoLibraryInput.value = "";
           clearError();
           renderPhoto();
+        });
+
+        const manualPdfInput = document.getElementById("manualPdfInput");
+        manualPdfInput.addEventListener("change", function () {
+          handleManualPdfFile(manualPdfInput);
+        });
+        document.getElementById("removeManualBtn").addEventListener("click", function () {
+          if (state.manualBusy) return;
+          state.manual = null;
+          state.manualMsg = null;
+          manualPdfInput.value = "";
+          renderManual();
         });
 
         const equipmentInput = document.getElementById("equipment");
