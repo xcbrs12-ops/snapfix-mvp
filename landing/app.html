@@ -631,6 +631,165 @@
       line-height: 1.5;
       color: var(--faint);
     }
+    .btn.checklistBtn {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border-color: transparent;
+    }
+    .clManualTitle {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .clSectionTitle { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+    .clFlowWrap { display: flex; flex-direction: column; }
+    .flowItem { display: flex; align-items: stretch; gap: 12px; }
+    .flowRail {
+      width: 30px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .flowNum {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .flowArrow {
+      position: relative;
+      flex: 1;
+      width: 2px;
+      min-height: 14px;
+      margin: 4px 0;
+      background: var(--line);
+      border-radius: 2px;
+    }
+    .flowArrow::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 7px solid var(--line);
+    }
+    .flowBody { flex: 1; min-width: 0; padding-bottom: 16px; }
+    .flowItem:last-child .flowBody { padding-bottom: 0; }
+    .flowCard {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .flowTitle { font-size: 15px; font-weight: 800; line-height: 1.35; word-break: break-word; }
+    .flowSummary { font-size: 13px; line-height: 1.5; color: var(--quiet); word-break: break-word; }
+    .flowKeyCheck { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 13px; line-height: 1.45; }
+    .flowKeyLabel {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+    .flowKeyText { font-weight: 700; word-break: break-word; }
+    .flowCaution {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .flowCautionBadge { font-size: 11px; font-weight: 800; color: var(--amber); white-space: nowrap; }
+    .flowCautionText { color: var(--amber-text); font-weight: 600; word-break: break-word; }
+    .clProgressBox { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+    .clProgressHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .clProgressText { font-size: 13px; font-weight: 800; }
+    .clProgressPct { font-size: 12px; font-weight: 700; color: var(--quiet); }
+    .clProgressTrack { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+    .clProgressFill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--blue);
+      transition: width 180ms ease-out, background 180ms ease-out;
+    }
+    .clProgressFill.complete { background: var(--green); }
+    .clList { display: flex; flex-direction: column; gap: 8px; }
+    .clItem {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      min-height: 52px;
+      cursor: pointer;
+      transition: opacity 140ms ease-out, border-color 140ms ease-out;
+    }
+    .clItem.done { opacity: .62; border-color: var(--green); }
+    .clCheck {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      margin: 1px 0 0;
+      accent-color: var(--key);
+      cursor: pointer;
+    }
+    .clItem.done .clItemText { text-decoration: line-through; }
+    .clContent { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .clItemHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .clCritical {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--red);
+      background: var(--red-bg);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .clStage {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--quiet);
+      background: var(--fill);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .clItemText { font-size: 14px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+    .clSpec { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.4; }
+    .clSpecLabel { font-weight: 700; color: var(--faint); white-space: nowrap; }
+    .clSpecValue {
+      font-weight: 700;
+      color: var(--quiet);
+      background: var(--fill);
+      border-radius: 8px;
+      padding: 2px 7px;
+      word-break: break-word;
+    }
+    .clActions { display: flex; gap: 10px; }
+    .clActions .btn { flex: 1; }
   </style>
 </head>
 <body>
@@ -695,6 +854,8 @@
         </div>
         <p class="small" data-i18n="manualUploadHint">Attach a PDF manual or work sheet and AI will ground the diagnosis in its content. The file is not stored and is used only for this diagnosis.</p>
       </div>
+
+      <button id="buildChecklistBtn" type="button" class="btn checklistBtn block hidden" data-i18n="buildChecklistBtn">📋 Build Install Flow &amp; Checklist</button>
 
       <div id="step0Status" class="status hidden" role="alert" aria-live="polite"></div>
       <button id="startBtn" type="button" class="btn primary block" data-i18n="startBtn">Get Solution Now</button>
@@ -769,6 +930,44 @@
 
       <div id="step2Status" class="status hidden" role="alert" aria-live="polite"></div>
       <button id="startNewBtn" type="button" class="btn primary block" data-i18n="startNew">New Diagnosis</button>
+    </section>
+
+    <!-- Checklist & Flowchart view -->
+    <section id="checklistView" class="card hidden" aria-labelledby="clViewTitle">
+      <div class="cardHead">
+        <div class="badge green">✓</div>
+        <div>
+          <h2 id="clViewTitle" data-i18n="checklistTitle">Installation Flow &amp; Checklist</h2>
+          <p class="hint" data-i18n="checklistHint">Generated from the attached PDF manual. Follow the stages in order from start to commissioning.</p>
+        </div>
+      </div>
+
+      <div id="clManualTitle" class="clManualTitle"></div>
+
+      <div>
+        <div class="clSectionTitle" data-i18n="checklistFlowTitle">Installation Flowchart</div>
+        <div id="clFlow" class="clFlowWrap"></div>
+      </div>
+
+      <div>
+        <div class="clSectionTitle" data-i18n="checklistListTitle">Field Checklist</div>
+        <div id="clProgress" class="clProgressBox">
+          <div class="clProgressHead">
+            <span id="clProgressText" class="clProgressText"></span>
+            <span id="clProgressPct" class="clProgressPct"></span>
+          </div>
+          <div id="clProgressTrack" class="clProgressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="clProgressFill" class="clProgressFill"></div>
+          </div>
+        </div>
+        <div id="clList" class="clList"></div>
+      </div>
+
+      <p class="small" data-i18n="checklistSavedNote">Check marks are saved in this browser so an accidental refresh won't lose your field progress.</p>
+      <div class="clActions">
+        <button id="clResetBtn" type="button" class="btn ghost" data-i18n="checklistReset">Reset</button>
+        <button id="clBackBtn" type="button" class="btn primary" data-i18n="checklistBack">Back</button>
+      </div>
     </section>
 
     <!-- Optional tester code / manual drawer -->
@@ -879,6 +1078,27 @@
           manualPdfJsUnavailable: "Could not load the PDF reader needed for large files. Check your connection and try again.",
           manualFailed: "Could not read the PDF.",
           manualRateLimit: "Daily PDF manual upload limit reached. Try again tomorrow or redeem a tester code.",
+          buildChecklistBtn: "📋 Build Install Flow & Checklist",
+          buildChecklistBusy: "Building flow & checklist…",
+          errChecklistManualRequired: "Attach a PDF manual or enter a manual document ID first.",
+          errChecklist: "Could not build the flow & checklist. Please try again.",
+          checklistTitle: "Installation Flow & Checklist",
+          checklistHint: "Generated from the attached PDF manual. Follow the stages in order from start to commissioning.",
+          checklistDefaultTitle: "Installation Flow & Checklist",
+          checklistFlowTitle: "Installation Flowchart",
+          checklistListTitle: "Field Checklist",
+          checklistKeyCheck: "Key check",
+          checklistCaution: "Caution",
+          checklistCritical: "CRITICAL",
+          checklistSpecLabel: "Target",
+          checklistProgress: "{done} / {total} done",
+          checklistProgressPct: "{pct}%",
+          checklistAllDone: "All checks complete",
+          checklistReset: "Reset",
+          checklistBack: "Back",
+          checklistFlowEmpty: "No flowchart stages were returned. Try another manual.",
+          checklistEmpty: "No checklist items were returned. Try another manual.",
+          checklistSavedNote: "Check marks are saved in this browser so an accidental refresh won't lose your field progress.",
           startBtn: "Get Solution Now",
           startBusy: "Finding solution…",
           askQuestionsBtn: "Ask 2 follow-up questions first",
@@ -992,6 +1212,27 @@
           manualPdfJsUnavailable: "대용량 PDF를 읽는 데 필요한 PDF 리더를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
           manualFailed: "PDF를 읽지 못했습니다.",
           manualRateLimit: "오늘 PDF 매뉴얼 첨부 한도에 도달했습니다. 내일 다시 시도하거나 테스터 코드를 등록해 주세요.",
+          buildChecklistBtn: "📋 설치 순서도 · 체크리스트 만들기",
+          buildChecklistBusy: "순서도 · 체크리스트 생성 중…",
+          errChecklistManualRequired: "먼저 PDF 매뉴얼을 첨부하거나 매뉴얼 문서 ID를 입력해 주세요.",
+          errChecklist: "순서도 · 체크리스트를 만들지 못했습니다. 다시 시도해 주세요.",
+          checklistTitle: "설치 순서도 · 체크리스트",
+          checklistHint: "첨부한 PDF 매뉴얼에서 생성했습니다. 시작부터 시운전까지 순서대로 진행하세요.",
+          checklistDefaultTitle: "설치 순서도 · 체크리스트",
+          checklistFlowTitle: "설치 순서도",
+          checklistListTitle: "현장 체크리스트",
+          checklistKeyCheck: "핵심 확인",
+          checklistCaution: "주의",
+          checklistCritical: "CRITICAL",
+          checklistSpecLabel: "기준",
+          checklistProgress: "{done} / {total} 완료",
+          checklistProgressPct: "{pct}%",
+          checklistAllDone: "모든 항목 확인 완료",
+          checklistReset: "초기화",
+          checklistBack: "돌아가기",
+          checklistFlowEmpty: "순서도 단계가 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
+          checklistEmpty: "체크리스트 항목이 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
+          checklistSavedNote: "체크 표시는 이 브라우저에 저장되어 실수로 새로고침해도 현장 진행 상황이 유지됩니다.",
           startBtn: "바로 해결책 받기",
           startBusy: "해결책 찾는 중…",
           askQuestionsBtn: "정밀 질문 2개 먼저 받기",
@@ -1075,6 +1316,8 @@
       const MAX_BASE64_CHARS = 3000000;
       const MANUAL_CONTEXT_MAX_CHARS = 24000;
       const MANUAL_SERVER_FALLBACK_MAX_BYTES = 4 * 1024 * 1024;
+      const CHECKLIST_STORAGE_PREFIX = "snapfix_checklist_v1_";
+      const CHECKLIST_LAST_KEY = "snapfix_checklist_last";
       const PDFJS_VERSION = "3.11.174";
       const PDFJS_SCRIPT_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.min.js";
       const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.worker.min.js";
@@ -1090,6 +1333,11 @@
 
       const state = {
         step: 0,
+        view: "diagnosis",
+        manualChecklist: null,
+        checklistKeyBase: "",
+        checklistStorageKey: "",
+        checklistChecked: {},
         photo: null,
         photoBusy: false,
         manual: null,
@@ -1299,9 +1547,13 @@
       }
 
       function renderStepVisibility() {
+        const checklist = state.view === "checklist" && !!state.manualChecklist;
+        const stepper = document.getElementById("stepper");
+        if (stepper) stepper.classList.toggle("hidden", checklist);
         ["step0", "step1", "step2"].forEach(function (id, idx) {
-          document.getElementById(id).classList.toggle("hidden", state.step !== idx);
+          document.getElementById(id).classList.toggle("hidden", checklist || state.step !== idx);
         });
+        document.getElementById("checklistView").classList.toggle("hidden", !checklist);
       }
 
       function renderStatus() {
@@ -1395,6 +1647,7 @@
         }
         input.disabled = state.manualBusy;
         if (removeBtn) removeBtn.disabled = state.manualBusy;
+        renderChecklistEntry();
       }
 
       function renderBusy() {
@@ -1414,6 +1667,7 @@
           redeemBtn.disabled = state.redeemBusy;
           redeemBtn.textContent = state.redeemBusy ? t("redeemBusy") : t("redeemBtn");
         }
+        renderChecklistEntry();
       }
 
       function renderRedeemMsg() {
@@ -1638,6 +1892,8 @@
         renderPrescription();
         renderBusy();
         renderRedeemMsg();
+        renderChecklistEntry();
+        renderChecklist();
         renderError();
       }
 
@@ -2160,6 +2416,329 @@
         return out;
       }
 
+      // ---------- Installation flowchart & interactive checklist ----------
+
+      function strVal(value) {
+        return typeof value === "string" ? value.trim() : "";
+      }
+
+      function hashString(input) {
+        let hash = 5381;
+        const text = String(input || "");
+        for (let i = 0; i < text.length; i++) {
+          hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+        }
+        return hash.toString(36);
+      }
+
+      function checklistStorageKeyFor(base) {
+        return CHECKLIST_STORAGE_PREFIX + hashString(base);
+      }
+
+      function normalizeChecklist(data) {
+        const flowchart = [];
+        if (data && Array.isArray(data.flowchart)) {
+          data.flowchart.forEach(function (stage, idx) {
+            if (!stage || typeof stage !== "object") return;
+            const title = strVal(stage.stage_title);
+            const summary = strVal(stage.summary);
+            if (!title && !summary) return;
+            const stepNum = Number(stage.step_num);
+            flowchart.push({
+              step_num: isFinite(stepNum) && stepNum > 0 ? Math.round(stepNum) : (idx + 1),
+              stage_title: title || ("Step " + (idx + 1)),
+              summary: summary,
+              key_check: strVal(stage.key_check),
+              caution: strVal(stage.caution)
+            });
+          });
+        }
+        const checklist = [];
+        const seenIds = {};
+        if (data && Array.isArray(data.checklist)) {
+          data.checklist.forEach(function (entry, idx) {
+            if (!entry || typeof entry !== "object") return;
+            const item = strVal(entry.item);
+            if (!item) return;
+            let id = strVal(entry.id) || ("c" + (idx + 1));
+            if (seenIds[id]) {
+              let suffix = 2;
+              while (seenIds[id + "_" + suffix]) suffix += 1;
+              id = id + "_" + suffix;
+            }
+            seenIds[id] = true;
+            checklist.push({
+              id: id,
+              stage: strVal(entry.stage),
+              item: item,
+              spec_or_target: strVal(entry.spec_or_target),
+              critical: entry.critical === true
+            });
+          });
+        }
+        return {
+          title: strVal(data && data.title) || t("checklistDefaultTitle"),
+          flowchart: flowchart,
+          checklist: checklist
+        };
+      }
+
+      function loadChecklistRecord(key) {
+        if (!key) return null;
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          return obj && typeof obj === "object" ? obj : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function pruneCheckedToChecklist() {
+        const cl = state.manualChecklist;
+        if (!cl) {
+          state.checklistChecked = {};
+          return;
+        }
+        const valid = {};
+        cl.checklist.forEach(function (item) {
+          if (state.checklistChecked[item.id]) valid[item.id] = true;
+        });
+        state.checklistChecked = valid;
+      }
+
+      function saveChecklistState(markLast) {
+        if (!state.manualChecklist || !state.checklistStorageKey) return;
+        const record = {
+          keyBase: state.checklistKeyBase,
+          title: state.manualChecklist.title,
+          flowchart: state.manualChecklist.flowchart,
+          checklist: state.manualChecklist.checklist,
+          checked: state.checklistChecked,
+          savedAt: Date.now()
+        };
+        try {
+          localStorage.setItem(state.checklistStorageKey, JSON.stringify(record));
+          if (markLast !== false) localStorage.setItem(CHECKLIST_LAST_KEY, state.checklistStorageKey);
+        } catch (e) {}
+      }
+
+      function restoreChecklistFromStorage() {
+        let key = "";
+        let record = null;
+        try {
+          key = localStorage.getItem(CHECKLIST_LAST_KEY) || "";
+          record = loadChecklistRecord(key);
+        } catch (e) {
+          return false;
+        }
+        if (!record || !Array.isArray(record.checklist) || !Array.isArray(record.flowchart)) return false;
+        const restored = normalizeChecklist(record);
+        if (!restored.checklist.length && !restored.flowchart.length) return false;
+        state.manualChecklist = restored;
+        state.checklistKeyBase = typeof record.keyBase === "string" ? record.keyBase : restored.title;
+        state.checklistStorageKey = key;
+        state.checklistChecked = record.checked && typeof record.checked === "object" ? record.checked : {};
+        pruneCheckedToChecklist();
+        state.view = "checklist";
+        return true;
+      }
+
+      function hasManualForChecklist() {
+        if (state.manual && typeof state.manual.manualContext === "string" && state.manual.manualContext.trim()) return true;
+        const docEl = document.getElementById("manualDocId");
+        return !!(docEl && docEl.value.trim());
+      }
+
+      function renderChecklistEntry() {
+        const btn = document.getElementById("buildChecklistBtn");
+        if (!btn) return;
+        btn.classList.toggle("hidden", !hasManualForChecklist());
+        btn.disabled = state.busy === "checklist" || state.manualBusy || state.photoBusy;
+        btn.textContent = state.busy === "checklist" ? t("buildChecklistBusy") : t("buildChecklistBtn");
+      }
+
+      function updateChecklistProgress() {
+        const cl = state.manualChecklist;
+        const items = cl ? cl.checklist : [];
+        const total = items.length;
+        let done = 0;
+        items.forEach(function (item) {
+          if (state.checklistChecked[item.id]) done += 1;
+        });
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const textNode = document.getElementById("clProgressText");
+        const pctNode = document.getElementById("clProgressPct");
+        const fill = document.getElementById("clProgressFill");
+        const track = document.getElementById("clProgressTrack");
+        if (!textNode || !fill || !track) return;
+        let text = fmt(t("checklistProgress"), { done: done, total: total });
+        if (total > 0 && done === total) text = text + " · " + t("checklistAllDone");
+        textNode.textContent = text;
+        if (pctNode) pctNode.textContent = fmt(t("checklistProgressPct"), { pct: pct });
+        fill.style.width = pct + "%";
+        fill.classList.toggle("complete", total > 0 && done === total);
+        track.setAttribute("aria-valuenow", String(pct));
+        track.setAttribute("aria-valuetext", text);
+      }
+
+      function renderChecklist() {
+        const cl = state.manualChecklist;
+        const titleNode = document.getElementById("clManualTitle");
+        const flowWrap = document.getElementById("clFlow");
+        const listWrap = document.getElementById("clList");
+        if (!titleNode || !flowWrap || !listWrap) return;
+        if (!cl) {
+          titleNode.textContent = "";
+          flowWrap.innerHTML = "";
+          listWrap.innerHTML = "";
+          return;
+        }
+        titleNode.textContent = cl.title;
+        flowWrap.innerHTML = "";
+        if (!cl.flowchart.length) {
+          flowWrap.appendChild(el("p", "emptyNote", t("checklistFlowEmpty")));
+        } else {
+          cl.flowchart.forEach(function (stage, idx) {
+            const item = el("div", "flowItem");
+            const rail = el("div", "flowRail");
+            rail.appendChild(el("div", "flowNum", String(stage.step_num)));
+            if (idx < cl.flowchart.length - 1) rail.appendChild(el("div", "flowArrow"));
+            item.appendChild(rail);
+            const body = el("div", "flowBody");
+            const card = el("div", "flowCard");
+            card.appendChild(el("div", "flowTitle", stage.stage_title));
+            if (stage.summary) card.appendChild(el("div", "flowSummary", stage.summary));
+            if (stage.key_check) {
+              const kc = el("div", "flowKeyCheck");
+              kc.appendChild(el("span", "flowKeyLabel", t("checklistKeyCheck")));
+              kc.appendChild(el("span", "flowKeyText", stage.key_check));
+              card.appendChild(kc);
+            }
+            if (stage.caution) {
+              const ca = el("div", "flowCaution");
+              ca.appendChild(el("span", "flowCautionBadge", "⚠ " + t("checklistCaution")));
+              ca.appendChild(el("span", "flowCautionText", stage.caution));
+              card.appendChild(ca);
+            }
+            body.appendChild(card);
+            item.appendChild(body);
+            flowWrap.appendChild(item);
+          });
+        }
+        listWrap.innerHTML = "";
+        if (!cl.checklist.length) {
+          listWrap.appendChild(el("p", "emptyNote", t("checklistEmpty")));
+        } else {
+          cl.checklist.forEach(function (entry) {
+            const checked = !!state.checklistChecked[entry.id];
+            const label = document.createElement("label");
+            label.className = "clItem" + (checked ? " done" : "");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.className = "clCheck";
+            cb.checked = checked;
+            cb.setAttribute("aria-label", entry.item);
+            cb.addEventListener("change", function () {
+              if (cb.checked) state.checklistChecked[entry.id] = true;
+              else delete state.checklistChecked[entry.id];
+              label.classList.toggle("done", cb.checked);
+              saveChecklistState();
+              updateChecklistProgress();
+            });
+            const content = el("div", "clContent");
+            if (entry.critical || entry.stage) {
+              const head = el("div", "clItemHead");
+              if (entry.critical) head.appendChild(el("span", "clCritical", t("checklistCritical")));
+              if (entry.stage) head.appendChild(el("span", "clStage", entry.stage));
+              content.appendChild(head);
+            }
+            content.appendChild(el("div", "clItemText", entry.item));
+            if (entry.spec_or_target) {
+              const spec = el("div", "clSpec");
+              spec.appendChild(el("span", "clSpecLabel", t("checklistSpecLabel")));
+              spec.appendChild(el("span", "clSpecValue mono", entry.spec_or_target));
+              content.appendChild(spec);
+            }
+            label.appendChild(cb);
+            label.appendChild(content);
+            listWrap.appendChild(label);
+          });
+        }
+        updateChecklistProgress();
+      }
+
+      async function buildChecklist() {
+        if (state.busy || state.manualBusy || state.photoBusy) return;
+        const manualPayload = collectManualPayload();
+        const manualContext = manualPayload.manual_context || "";
+        const docEl = document.getElementById("manualDocId");
+        const docId = manualPayload.manual_document_id ||
+          (docEl && isManualUnlocked() ? docEl.value.trim() : "");
+        if (!manualContext && !docId) {
+          setError("step0", "errChecklistManualRequired", "error");
+          return;
+        }
+        const inputs = readStep0Inputs();
+        const payload = {
+          manual_context: manualContext,
+          equipment: inputs.equipmentHint || "",
+          locale: lang
+        };
+        if (docId) payload.manual_document_id = docId;
+        clearError();
+        state.busy = "checklist";
+        renderBusy();
+        try {
+          const data = await apiFetch("/api/manuals/checklist", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Device-Id": getDeviceId()
+            },
+            body: JSON.stringify(payload)
+          }, 90000);
+          bumpUsage();
+          const normalized = normalizeChecklist(data);
+          state.manualChecklist = normalized;
+          state.checklistKeyBase = [
+            normalized.title,
+            state.manual && state.manual.filename ? state.manual.filename : "",
+            docId
+          ].join("|");
+          state.checklistStorageKey = checklistStorageKeyFor(state.checklistKeyBase);
+          const saved = loadChecklistRecord(state.checklistStorageKey);
+          state.checklistChecked =
+            saved && saved.checked && typeof saved.checked === "object" ? saved.checked : {};
+          pruneCheckedToChecklist();
+          state.view = "checklist";
+          saveChecklistState();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          applyErrorSpec("step0", errorSpec(err, "errChecklist"));
+          renderStatus();
+        } finally {
+          state.busy = null;
+          renderBusy();
+        }
+      }
+
+      function resetChecklist() {
+        if (!state.manualChecklist) return;
+        state.checklistChecked = {};
+        saveChecklistState();
+        renderChecklist();
+      }
+
+      function backFromChecklist() {
+        state.view = "diagnosis";
+        try { localStorage.removeItem(CHECKLIST_LAST_KEY); } catch (e) {}
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
       function normalizeStep1(data) {
         const rawQs = data && Array.isArray(data.follow_up_questions) ? data.follow_up_questions : [];
         const questions = [];
@@ -2553,6 +3132,12 @@
           renderManual();
         });
 
+        const manualDocIdInput = document.getElementById("manualDocId");
+        if (manualDocIdInput) manualDocIdInput.addEventListener("input", renderChecklistEntry);
+        document.getElementById("buildChecklistBtn").addEventListener("click", buildChecklist);
+        document.getElementById("clResetBtn").addEventListener("click", resetChecklist);
+        document.getElementById("clBackBtn").addEventListener("click", backFromChecklist);
+
         const equipmentInput = document.getElementById("equipment");
         const symptomInput = document.getElementById("symptom");
         [equipmentInput, document.getElementById("modelSpec"), symptomInput].forEach(function (node) {
@@ -2597,6 +3182,7 @@
           state.adminKey = "";
         }
         document.getElementById("adminKey").value = state.adminKey;
+        restoreChecklistFromStorage();
         bindEvents();
         getDeviceId();
         applyLang(lang);

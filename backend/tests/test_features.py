@@ -1061,5 +1061,181 @@ class PhotoFirstDiagnosisTests(BaseTest):
         self.assertIn(response.status_code, (400, 422), response.text)
 
 
+class ChecklistEndpointTests(BaseTest):
+    SAMPLE_CHECKLIST = {
+        "title": "X1 Carbon Installation Guide",
+        "flowchart": [
+            {
+                "step_num": 1,
+                "stage_title": "Unpack & site prep",
+                "summary": "Place the printer on a level, rigid surface.",
+                "key_check": "Rear clearance at least 100 mm",
+                "caution": None,
+            },
+            {
+                "step_num": 2,
+                "stage_title": "Power & ground",
+                "summary": "Connect AC power and protective earth.",
+                "key_check": "PE ground resistance below 0.1 ohm",
+                "caution": "LOTO before wiring.",
+            },
+        ],
+        "checklist": [
+            {
+                "id": "c1",
+                "stage": "Unpack & site prep",
+                "item": "Verify rear clearance",
+                "spec_or_target": "100 mm",
+                "critical": False,
+            },
+            {
+                "id": "c2",
+                "stage": "Power & ground",
+                "item": "Measure PE ground resistance at RST/RTS",
+                "spec_or_target": "X1 terminal, < 0.1 ohm",
+                "critical": True,
+            },
+        ],
+    }
+
+    def test_checklist_ko_prompt_and_response(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": (
+                        "[Page 3]\nInstall the X1 on a level surface. Torque the M4 screws to 1.2 Nm. "
+                        "Connect RST/RTS to X1 and run esc -> ht."
+                    ),
+                    "equipment": "Bambu Lab X1 Carbon",
+                    "locale": "ko-KR",
+                },
+                headers={"X-Forwarded-For": "10.77.0.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), self.SAMPLE_CHECKLIST)
+        system_prompt = mock_gen.await_args.args[1]
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Language requirement: Korean", system_prompt)
+        self.assertIn("한국어", system_prompt)
+        self.assertIn("flowchart", system_prompt)
+        self.assertIn("checklist", system_prompt)
+        self.assertIn("spec_or_target", system_prompt)
+        self.assertIn("Bambu Lab X1 Carbon", prompt_text)
+        self.assertIn("Torque the M4 screws to 1.2 Nm", prompt_text)
+        self.assertIn("Service manual excerpt", prompt_text)
+
+    def test_checklist_en_prompt_has_no_korean_instruction(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "[Page 2]\nInstall the pump and torque the flange bolts to 25 Nm.",
+                    "locale": "en",
+                },
+                headers={"X-Forwarded-For": "10.77.0.2"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertNotIn("Language requirement", system_prompt)
+        self.assertNotIn("한국어", system_prompt)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("(not provided — infer from the manual)", prompt_text)
+        self.assertIn("torque the flange bolts to 25 Nm", prompt_text)
+
+    def test_checklist_request_defaults_and_locale_normalization(self):
+        default_req = snapfix_main.ManualChecklistRequest(manual_context="x")
+        self.assertEqual(default_req.locale, "en")
+        self.assertEqual(default_req.equipment, "")
+        self.assertIsNone(default_req.manual_document_id)
+        ko_req = snapfix_main.ManualChecklistRequest(manual_context="x", locale="ko-KR")
+        self.assertEqual(ko_req.locale, "ko")
+        fr_req = snapfix_main.ManualChecklistRequest(manual_context="x", locale="fr")
+        self.assertEqual(fr_req.locale, "en")
+        ko_prompt = snapfix_main._checklist_prompt("ko")
+        en_prompt = snapfix_main._checklist_prompt("en")
+        self.assertIn("Language requirement: Korean", ko_prompt)
+        self.assertNotIn("Language requirement", en_prompt)
+
+    def test_checklist_rejects_empty_context_without_document_id(self):
+        response = self.client.post(
+            "/api/manuals/checklist",
+            json={"manual_context": "", "equipment": "X1 Carbon"},
+            headers={"X-Forwarded-For": "10.77.0.3"},
+        )
+        self.assertEqual(response.status_code, 422, response.text)
+        response = self.client.post(
+            "/api/manuals/checklist",
+            json={"manual_context": "   ", "manual_document_id": ""},
+            headers={"X-Forwarded-For": "10.77.0.3"},
+        )
+        self.assertEqual(response.status_code, 422, response.text)
+
+    def test_checklist_uses_manual_document_id(self):
+        doc = self._index_sample_manual()
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "",
+                    "manual_document_id": doc["document_id"],
+                    "equipment": "Bambu Lab X1 Carbon",
+                },
+                headers={"X-Forwarded-For": "10.77.0.4"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("[Page 12]", prompt_text)
+        self.assertIn("Nozzle clog troubleshooting", prompt_text)
+        self.assertIn("Bambu Lab X1 Carbon", prompt_text)
+
+    def test_checklist_missing_document_returns_404(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "",
+                    "manual_document_id": "00000000-0000-0000-0000-000000000000",
+                },
+                headers={"X-Forwarded-For": "10.77.0.5"},
+            )
+        self.assertEqual(response.status_code, 404, response.text)
+        mock_gen.assert_not_awaited()
+
+    def test_checklist_rate_limit_tester_and_admin(self):
+        body = {"manual_context": "[Page 1]\nInstall the unit on a level floor.", "equipment": "X1 Carbon"}
+        # Free IP: daily_limit (5) * STEP2_LIMIT_MULTIPLIER (3) = 15 allowed; 16th -> 429.
+        free_headers = {"X-Forwarded-For": "10.77.1.1"}
+        for i in range(15):
+            r = self.client.post("/api/manuals/checklist", json=body, headers=free_headers)
+            self.assertEqual(r.status_code, 503, (i, r.text))
+        r = self.client.post("/api/manuals/checklist", json=body, headers=free_headers)
+        self.assertEqual(r.status_code, 429, r.text)
+
+        # A valid admin key bypasses the rate limit even from the exhausted IP.
+        admin_headers = self._auth_admin()
+        r = self.client.post(
+            "/api/manuals/checklist", json=body, headers={**admin_headers, "X-Forwarded-For": "10.77.1.1"}
+        )
+        self.assertEqual(r.status_code, 503, r.text)
+
+        # Tester device: tester_daily_limit (50) * 3 = 150, so the exhausted free IP is no longer limited.
+        tester_headers = self._active_tester_headers("device-checklist-limit")
+        r = self.client.post(
+            "/api/manuals/checklist",
+            json=body,
+            headers={**tester_headers, "X-Forwarded-For": "10.77.1.1"},
+        )
+        self.assertEqual(r.status_code, 503, r.text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

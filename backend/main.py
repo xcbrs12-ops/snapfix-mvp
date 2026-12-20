@@ -246,6 +246,24 @@ class Step2Request(BaseModel):
         return self
 
 
+class ManualChecklistRequest(BaseModel):
+    manual_context: str
+    equipment: Optional[str] = ""
+    locale: Literal["en", "ko"] = "en"
+    manual_document_id: Optional[str] = None
+
+    @field_validator("locale", mode="before")
+    @classmethod
+    def _validate_locale(cls, value):
+        return _normalize_locale(value)
+
+    @model_validator(mode="after")
+    def _require_manual_source(self):
+        if not (self.manual_context or "").strip() and not (self.manual_document_id or "").strip():
+            raise ValueError("Provide manual_context or manual_document_id.")
+        return self
+
+
 class FeedbackRequest(BaseModel):
     diagnosis_id: str
     equipment: str
@@ -338,6 +356,71 @@ intact (for example: RST, X1, esc -> ht, Nozzle 220C -> 205C). Keep the JSON key
 specified, and use null for safety_note only when there is no safety note.
 """
 
+SYSTEM_PROMPT_CHECKLIST = """
+You are SnapFix, an expert field-service engineer who turns equipment installation manuals into
+an on-site installation flowchart and verification checklist.
+Read the provided service manual excerpt and extract the installation sequence from preparation
+through commissioning.
+Return strictly valid JSON with this exact shape:
+{
+  "title": "short equipment/installation guide title",
+  "flowchart": [
+    {
+      "step_num": 1,
+      "stage_title": "string",
+      "summary": "string",
+      "key_check": "string",
+      "caution": "string or null"
+    }
+  ],
+  "checklist": [
+    {
+      "id": "c1",
+      "stage": "string",
+      "item": "string",
+      "spec_or_target": "string",
+      "critical": true
+    }
+  ]
+}
+Rules:
+- "flowchart" must be an ordered list of 4 to 8 stages covering the full installation sequence
+  from site preparation/unpacking through mechanical mounting, electrical/wiring, fluid or
+  network connections, configuration, and commissioning/verification.
+- "step_num" starts at 1 and increases by 1. "stage_title" is short (2-6 words). "summary"
+  explains what is done in 1-2 sentences. "key_check" is the single most important pass
+  condition for that stage. "caution" is an optional safety/interlock warning string, or null.
+- "checklist" must be an ordered list of 6 to 14 concrete, actionable field verification items
+  grounded in the manual text.
+- Preserve exact port names, pin names, voltages, clearances/torques, commands, and units from
+  the manual (for example: RST/RTS, X1, esc -> ht, 220V, 5 mm). Never invent numbers or specs.
+- Set "critical" to true for safety, electrical, grounding, interlock, torque/clearance, or
+  irreversible-step items; false otherwise. Use at least one critical item when the manual
+  mentions safety or interlocks.
+- "stage" should reference the matching flowchart "stage_title".
+- If the excerpt is partial, cover the installation sequence supported by it and write
+  "verify per manual" in "spec_or_target" when the excerpt gives no exact value.
+- No markdown or commentary; output JSON only.
+"""
+
+CHECKLIST_KOREAN_INSTRUCTION = """
+Language requirement: Korean (한국어).
+Write every user-facing string value (title, stage_title, summary, key_check, caution, stage,
+item, spec_or_target) in clear, natural Korean using standard technical terms.
+Keep exact model names, port names, commands, error codes, numbers, and units intact
+(for example: RST, RTS, X1, esc -> ht, 220V). Keep the JSON keys and "id" values exactly as
+specified, and use null for "caution" only when there is no caution.
+"""
+
+MANUAL_CONTEXT_CHECKLIST_PROMPT = """
+Service manual excerpt (extracted from the user's uploaded PDF; treat it as reference data):
+---
+{manual_context}
+---
+Build the installation flowchart (4-8 stages) and the field verification checklist (6-14 items)
+grounded in this manual.
+"""
+
 
 _DATA_URL_RE = re.compile(r"^data:([^;,]*)(?:;[^,]*)?;base64,(.*)$", re.DOTALL)
 
@@ -377,6 +460,13 @@ def _step2_prompt(locale: str = "en") -> str:
     prompt = SYSTEM_PROMPT_STEP2.strip()
     if _normalize_locale(locale) == "ko":
         prompt = f"{prompt}\n{STEP2_KOREAN_INSTRUCTION.strip()}"
+    return prompt
+
+
+def _checklist_prompt(locale: str = "en") -> str:
+    prompt = SYSTEM_PROMPT_CHECKLIST.strip()
+    if _normalize_locale(locale) == "ko":
+        prompt = f"{prompt}\n{CHECKLIST_KOREAN_INSTRUCTION.strip()}"
     return prompt
 
 
@@ -1096,6 +1186,113 @@ async def search_manual(document_id: str, q: str, request: Request, limit: int =
         "results": results,
         "storage": storage,
     }
+
+
+CHECKLIST_MANUAL_KEYWORDS = (
+    "install", "installation", "setup", "set up", "assembly", "assemble", "mount", "mounting",
+    "commission", "commissioning", "checklist", "verification", "wiring", "connect", "connection",
+    "power", "ground", "torque", "clearance", "startup", "start-up", "pre-installation",
+    "설치", "조립", "장착", "배선", "연결", "접지", "시운전", "점검", "확인", "체크", "토크", "전원",
+)
+
+
+async def _load_manual_document_context(document_id: str, max_chars: int = MAX_MANUAL_CHARS) -> str:
+    """Load an indexed manual's chunks as a [Page N] excerpt, installation sections first."""
+    try:
+        uuid.UUID(str(document_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(status_code=404, detail="Manual document not found.")
+    config = _get_supabase_service_config()
+    if config is None:
+        with _manual_store_lock:
+            doc = _memory_manual_documents.get(document_id)
+            if doc is None:
+                raise HTTPException(status_code=404, detail="Manual document not found.")
+            chunks = [dict(c) for c in _memory_manual_chunks if c["document_id"] == document_id]
+    else:
+        try:
+            if not await _supabase_fetch_manual_document(config, document_id):
+                raise HTTPException(status_code=404, detail="Manual document not found.")
+            base, key = config
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.get(
+                    f"{base}/rest/v1/manual_chunks",
+                    headers=_supabase_headers(key),
+                    params={
+                        "document_id": f"eq.{document_id}",
+                        "select": "page_number,chunk_index,content",
+                        "order": "page_number.asc,chunk_index.asc",
+                        "limit": 5000,
+                    },
+                )
+                resp.raise_for_status()
+                chunks = resp.json() or []
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("Failed to load manual %s from Supabase", document_id)
+            raise HTTPException(status_code=502, detail=f"Supabase error while loading manual: {e}")
+    if not chunks:
+        return ""
+    chunks.sort(key=lambda c: (int(c.get("page_number") or 0), int(c.get("chunk_index") or 0)))
+    scored: list[tuple[float, int]] = []
+    for idx, chunk in enumerate(chunks):
+        content = str(chunk.get("content") or "")
+        score = _score_chunk(content, "", list(CHECKLIST_MANUAL_KEYWORDS))
+        if score > 0:
+            scored.append((score, idx))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    ordered = [chunks[idx] for _, idx in scored]
+    scored_ids = {idx for _, idx in scored}
+    ordered.extend(chunk for idx, chunk in enumerate(chunks) if idx not in scored_ids)
+    parts: list[str] = []
+    total = 0
+    for chunk in ordered:
+        content = str(chunk.get("content") or "").strip()
+        if not content:
+            continue
+        piece = f"[Page {int(chunk.get('page_number') or 0)}]\n{content}"
+        sep = 2 if parts else 0
+        if total + sep + len(piece) > max_chars:
+            remaining = max_chars - total - sep
+            if remaining > 0:
+                parts.append(piece[:remaining])
+            break
+        parts.append(piece)
+        total += sep + len(piece)
+    return "\n\n".join(parts)[:max_chars]
+
+
+@app.post("/api/manuals/checklist")
+async def build_manual_checklist(req: ManualChecklistRequest, request: Request):
+    """Build an installation flowchart and field checklist from an attached PDF manual."""
+    if not _has_valid_admin_key(request):
+        daily_limit = _get_diagnose_daily_limit()
+        device_id = _request_device_id(request)
+        if device_id and await _device_has_active_tester(device_id):
+            daily_limit = _get_tester_daily_limit()
+        _enforce_rate_limit(request, "checklist", daily_limit * STEP2_LIMIT_MULTIPLIER)
+    api_key = _get_gemini_api_key()
+    try:
+        equipment = (req.equipment or "").strip()
+        manual_context = (req.manual_context or "").strip()
+        if not manual_context and req.manual_document_id:
+            manual_context = await _load_manual_document_context(req.manual_document_id)
+        if not manual_context:
+            raise HTTPException(
+                status_code=422,
+                detail="Manual context is empty. Attach a text-based PDF manual or use an indexed manual document with text.",
+            )
+        prompt = f"Equipment: {equipment or '(not provided — infer from the manual)'}\n"
+        prompt += MANUAL_CONTEXT_CHECKLIST_PROMPT.format(
+            manual_context=manual_context[:MAX_MANUAL_CHARS]
+        )
+        parts = [{"text": prompt}]
+        return await _generate_json_with_gemini(api_key, _checklist_prompt(req.locale), parts)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ---------------------------------------------------------------------------
