@@ -14,15 +14,17 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { diagnoseStep1, getTesterStatus, redeemTesterCode } from "../lib/api";
 import type { Mode, Step1Response, TesterStatus } from "../lib/api";
+import { useLocale } from "../lib/i18n";
 
-function formatExpiry(iso?: string | null): string {
+function formatExpiryDate(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} 만료`;
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function HomeScreen() {
+  const { locale, t } = useLocale();
   const [mode, setMode] = useState<Mode>("maker");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageB64, setImageB64] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     let alive = true;
-    getTesterStatus()
+    getTesterStatus(locale)
       .then((status) => {
         if (alive) setTesterStatus(status);
       })
@@ -50,7 +52,7 @@ export default function HomeScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [locale]);
 
   const openTesterModal = () => {
     setTesterError(null);
@@ -72,7 +74,7 @@ export default function HomeScreen() {
     setTesterError(null);
     setTesterMessage(null);
     try {
-      const result = await redeemTesterCode(code);
+      const result = await redeemTesterCode(code, undefined, locale);
       setTesterStatus({
         active: true,
         plan: result.plan,
@@ -81,9 +83,9 @@ export default function HomeScreen() {
         code: result.code,
       });
       setCodeInput("");
-      setTesterMessage(`${result.days_remaining}일 테스터 패스가 활성화되었습니다.`);
+      setTesterMessage(t("home.testerActivated", { days: result.days_remaining }));
     } catch (e: any) {
-      setTesterError(e?.message || "테스터 코드 등록에 실패했습니다.");
+      setTesterError(e?.message || t("home.testerRedeemFailed"));
     } finally {
       setRedeeming(false);
     }
@@ -108,18 +110,20 @@ export default function HomeScreen() {
     setLoading(true);
     setError(null);
     try {
-      const data = await diagnoseStep1({ mode, image_base64: imageB64 });
+      const data = await diagnoseStep1({ mode, image_base64: imageB64, locale });
       setStep1(data);
       router.push({
         pathname: "/follow-up",
         params: { mode, step1: JSON.stringify(data) },
       });
     } catch (e: any) {
-      setError(e?.message || "1차 진단에 실패했습니다. 다시 시도해 주세요.");
+      setError(e?.message || t("home.step1Failed"));
     } finally {
       setLoading(false);
     }
   };
+
+  const expiryDate = formatExpiryDate(testerStatus?.expires_at);
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
@@ -136,12 +140,12 @@ export default function HomeScreen() {
               numberOfLines={1}
             >
               {testerStatus?.active
-                ? `Tester Pass · ${testerStatus.days_remaining}일 남음`
-                : "Enter Tester Code"}
+                ? t("home.testerActive", { days: testerStatus.days_remaining })
+                : t("home.testerCode")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.logsBtn} onPress={() => router.push("/logs")}>
-            <Text style={styles.logsBtnTxt}>내 장비 DB</Text>
+            <Text style={styles.logsBtnTxt}>{t("home.logsBtn")}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -151,7 +155,7 @@ export default function HomeScreen() {
           onPress={() => setMode("maker")}
         >
           <Text style={[styles.segTxt, mode === "maker" && styles.segTxtActive]}>
-            3D 프린팅·메이커
+            {t("home.modeMaker")}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -159,14 +163,14 @@ export default function HomeScreen() {
           onPress={() => setMode("field")}
         >
           <Text style={[styles.segTxt, mode === "field" && styles.segTxtActive]}>
-            현장 설비·기계
+            {t("home.modeField")}
           </Text>
         </TouchableOpacity>
       </View>
 
       <TouchableOpacity style={styles.uploadBtn} onPress={pickImage}>
         <Text style={styles.uploadTxt}>
-          {imageUri ? "사진 다시 고르기" : "고장·실패 사진 올리기"}
+          {imageUri ? t("home.uploadAgain") : t("home.upload")}
         </Text>
       </TouchableOpacity>
 
@@ -181,7 +185,7 @@ export default function HomeScreen() {
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.primaryTxt}>AI 1차 진단 시작</Text>
+            <Text style={styles.primaryTxt}>{t("home.startDiagnosis")}</Text>
           )}
         </TouchableOpacity>
       )}
@@ -201,7 +205,7 @@ export default function HomeScreen() {
               })
             }
           >
-            <Text style={styles.linkTxt}>역추적 질문 다시 보기</Text>
+            <Text style={styles.linkTxt}>{t("home.viewQuestions")}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -214,26 +218,23 @@ export default function HomeScreen() {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>30-Day Tester Pass</Text>
+            <Text style={styles.modalTitle}>{t("home.testerModalTitle")}</Text>
             {testerStatus?.active ? (
               <View style={styles.testerActiveBox}>
                 <Text style={styles.testerActiveTitle}>
-                  테스터 패스 활성 · {testerStatus.days_remaining}일 남음
+                  {t("home.testerActiveTitle", { days: testerStatus.days_remaining })}
                 </Text>
                 <Text style={styles.testerActiveSub}>
-                  {formatExpiry(testerStatus.expires_at) || "만료일 정보 없음"}
+                  {expiryDate ? t("home.expiresOn", { date: expiryDate }) : t("home.noExpiry")}
                   {testerStatus.code ? ` · ${testerStatus.code}` : ""}
                 </Text>
               </View>
             ) : (
-              <Text style={styles.modalSub}>
-                관리자에게 받은 SNAP-XXXX-XXXX 코드를 입력하면 30일 동안 테스터 한도로 진단을
-                사용할 수 있어요.
-              </Text>
+              <Text style={styles.modalSub}>{t("home.testerModalSub")}</Text>
             )}
 
             <Text style={styles.modalLabel}>
-              {testerStatus?.active ? "새 코드 등록" : "테스터 코드"}
+              {testerStatus?.active ? t("home.registerNewCode") : t("home.testerCodeLabel")}
             </Text>
             <TextInput
               style={styles.codeInput}
@@ -258,7 +259,7 @@ export default function HomeScreen() {
                 disabled={redeeming}
                 activeOpacity={0.85}
               >
-                <Text style={styles.modalCancelTxt}>닫기</Text>
+                <Text style={styles.modalCancelTxt}>{t("home.close")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
@@ -272,7 +273,7 @@ export default function HomeScreen() {
                 {redeeming ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.modalRedeemTxt}>코드 등록</Text>
+                  <Text style={styles.modalRedeemTxt}>{t("home.redeem")}</Text>
                 )}
               </TouchableOpacity>
             </View>

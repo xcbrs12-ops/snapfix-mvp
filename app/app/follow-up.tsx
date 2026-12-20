@@ -10,6 +10,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { diagnoseStep2 } from "../lib/api";
 import type { FollowUpQuestion, Mode, Step1Response } from "../lib/api";
+import { useLocale } from "../lib/i18n";
 
 type Params = { mode?: string; step1?: string };
 
@@ -25,6 +26,7 @@ function parseStep1(raw?: string): Step1Response | null {
 }
 
 export default function FollowUpScreen() {
+  const { locale, t } = useLocale();
   const params = useLocalSearchParams<Params>();
   const mode: Mode = params.mode === "field" ? "field" : "maker";
   const step1 = useMemo(() => parseStep1(params.step1), [params.step1]);
@@ -61,6 +63,7 @@ export default function FollowUpScreen() {
         equipment: step1.equipment_detected || "",
         symptom_summary: step1.symptom_summary || "",
         qa_pairs,
+        locale,
       });
       router.push({
         pathname: "/prescription",
@@ -72,7 +75,7 @@ export default function FollowUpScreen() {
         },
       });
     } catch (e: any) {
-      setError(e?.message || "2차 진단에 실패했습니다. 다시 시도해 주세요.");
+      setError(e?.message || t("followUp.failed"));
     } finally {
       setLoading(false);
     }
@@ -81,12 +84,10 @@ export default function FollowUpScreen() {
   if (!step1) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyTitle}>진단 정보가 없습니다</Text>
-        <Text style={styles.emptySub}>
-          첫 화면에서 사진을 올리고 AI 1차 진단을 먼저 실행해 주세요.
-        </Text>
+        <Text style={styles.emptyTitle}>{t("followUp.emptyTitle")}</Text>
+        <Text style={styles.emptySub}>{t("followUp.emptySub")}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace("/")}>
-          <Text style={styles.primaryTxt}>처음으로</Text>
+          <Text style={styles.primaryTxt}>{t("common.goHome")}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -95,22 +96,24 @@ export default function FollowUpScreen() {
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.summaryCard}>
-        <Text style={styles.badge}>AI 1차 진단</Text>
-        <Text style={styles.equipment}>{step1.equipment_detected || "장비 미상"}</Text>
+        <Text style={styles.badge}>{t("followUp.badge")}</Text>
+        <Text style={styles.equipment}>
+          {step1.equipment_detected || t("common.unknownEquipment")}
+        </Text>
         {!!step1.symptom_summary && <Text style={styles.symptom}>{step1.symptom_summary}</Text>}
       </View>
 
       <View>
-        <Text style={styles.sectionTitle}>역추적 질문 {questions.length}개</Text>
-        <Text style={styles.sectionSub}>
-          가장 가능성 높은 원인을 좁히기 위해 두 가지만 확인할게요.
-        </Text>
+        <Text style={styles.sectionTitle}>{t("followUp.sectionTitle", { n: questions.length })}</Text>
+        <Text style={styles.sectionSub}>{t("followUp.sectionSub")}</Text>
       </View>
 
       {questions.map((q, idx) => {
         const key = q.id || `q${idx + 1}`;
         const options = (
-          Array.isArray(q.options) && q.options.length > 0 ? q.options : ["예", "아니오"]
+          Array.isArray(q.options) && q.options.length > 0
+            ? q.options
+            : [t("followUp.optionYes"), t("followUp.optionNo")]
         ).slice(0, 2);
         return (
           <View key={key} style={styles.questionCard}>
@@ -148,7 +151,7 @@ export default function FollowUpScreen() {
         {loading ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.primaryTxt}>답변 제출 · 처방 카드 받기</Text>
+          <Text style={styles.primaryTxt}>{t("followUp.submit")}</Text>
         )}
       </TouchableOpacity>
     </ScrollView>

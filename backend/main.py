@@ -17,7 +17,7 @@ from typing import Literal, Optional
 import httpx
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pypdf import PdfReader
 
 try:  # backend/ 디렉터리에서 실행할 때 (uvicorn main:app)
@@ -180,6 +180,13 @@ async def _generate_json_with_gemini(api_key: str, system_prompt: str, parts: li
     return json.loads(text)
 
 
+def _normalize_locale(value) -> str:
+    """Normalize a client locale hint to the supported 'ko' / 'en' values."""
+    if isinstance(value, str) and value.strip().lower().startswith("ko"):
+        return "ko"
+    return "en"
+
+
 class Step1Request(BaseModel):
     mode: Literal["maker", "field"]
     image_base64: str
@@ -188,6 +195,12 @@ class Step1Request(BaseModel):
     manual_context: Optional[str] = None
     manual_document_id: Optional[str] = None
     symptom_summary: Optional[str] = None
+    locale: Literal["en", "ko"] = "en"
+
+    @field_validator("locale", mode="before")
+    @classmethod
+    def _validate_locale(cls, value):
+        return _normalize_locale(value)
 
 
 class Step2Request(BaseModel):
@@ -197,6 +210,12 @@ class Step2Request(BaseModel):
     qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
     manual_context: Optional[str] = None
     manual_document_id: Optional[str] = None
+    locale: Literal["en", "ko"] = "en"
+
+    @field_validator("locale", mode="before")
+    @classmethod
+    def _validate_locale(cls, value):
+        return _normalize_locale(value)
 
 
 class FeedbackRequest(BaseModel):
@@ -265,6 +284,37 @@ labels, voltages, dimensions, and procedures, and enforce any safety interlocks,
 (lockout/tagout), and cryogen warnings before suggesting any action.
 """
 
+STEP1_KOREAN_INSTRUCTION = """
+Language requirement: Korean (한국어).
+Write every user-facing string value (equipment_detected, symptom_summary, and each
+follow_up_questions question and option) in clear, natural Korean using standard technical terms.
+Keep exact model names, port names, commands, error codes, numbers, and units intact
+(for example: RST, X1, esc -> ht, 220C). Keep the JSON keys exactly as specified.
+"""
+
+STEP2_KOREAN_INSTRUCTION = """
+Language requirement: Korean (한국어).
+Write every user-facing string value (root_cause, each action label and instruction, and
+safety_note) in clear, natural Korean using standard technical terms.
+Keep exact model names, port names, commands, error codes, parameter names, values, and units
+intact (for example: RST, X1, esc -> ht, Nozzle 220C -> 205C). Keep the JSON keys exactly as
+specified, and use null for safety_note only when there is no safety note.
+"""
+
+
+def _step1_prompt(locale: str = "en") -> str:
+    prompt = SYSTEM_PROMPT_STEP1.strip()
+    if _normalize_locale(locale) == "ko":
+        prompt = f"{prompt}\n{STEP1_KOREAN_INSTRUCTION.strip()}"
+    return prompt
+
+
+def _step2_prompt(locale: str = "en") -> str:
+    prompt = SYSTEM_PROMPT_STEP2.strip()
+    if _normalize_locale(locale) == "ko":
+        prompt = f"{prompt}\n{STEP2_KOREAN_INSTRUCTION.strip()}"
+    return prompt
+
 
 @app.post("/api/diagnose/step1")
 async def diagnose_step1(req: Step1Request, request: Request):
@@ -300,7 +350,7 @@ async def diagnose_step1(req: Step1Request, request: Request):
                 }
             },
         ]
-        return await _generate_json_with_gemini(api_key, SYSTEM_PROMPT_STEP1, parts)
+        return await _generate_json_with_gemini(api_key, _step1_prompt(req.locale), parts)
     except HTTPException:
         raise
     except Exception as e:
@@ -334,7 +384,7 @@ async def diagnose_step2(req: Step2Request, request: Request):
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
             )
         parts = [{"text": prompt}]
-        prescription = await _generate_json_with_gemini(api_key, SYSTEM_PROMPT_STEP2, parts)
+        prescription = await _generate_json_with_gemini(api_key, _step2_prompt(req.locale), parts)
         # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
         prescription.setdefault("diagnosis_id", str(uuid.uuid4()))
         return prescription

@@ -14,6 +14,7 @@ snapfix-mvp/
 │   │   ├── prescription.tsx  # 처방 액션 카드 & 해결 여부 피드백 → /api/feedback
 │   │   └── logs.tsx          # 내 장비 해결 DB (저장된 장비 프로필·진단 기록/해결 상태)
 │   ├── lib/api.ts            # 백엔드 API 클라이언트
+│   ├── lib/i18n.ts           # 한국어/영어(ko/en) UI 문구·로케일 전환 (AsyncStorage 저장)
 │   ├── lib/local-logs.ts     # 기기 로컬 장비 프로필·진단 기록 저장소 (AsyncStorage)
 │   ├── app.json              # Expo 설정
 │   ├── babel.config.js
@@ -33,8 +34,8 @@ snapfix-mvp/
 
 ## 핵심 흐름
 1. `POST /api/parse-slicer` (선택): `.gcode` 또는 `.3mf` 파일을 업로드하면 슬라이서 설정 JSON을 추출해 반환
-2. `POST /api/diagnose/step1`: 사진(base64) + 모드(`maker` | `field`) + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성
-3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환
+2. `POST /api/diagnose/step1`: 사진(base64) + 모드(`maker` | `field`) + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성 (`locale: "ko" | "en"`, 기본 `en`)
+3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환 (`locale: "ko"`이면 모든 사용자 노출 문구를 한국어로 생성)
 4. `POST /api/feedback`: `diagnosis_id`, `equipment`, `solved: true | false`, `note` 저장 → 동일 장비/증상 정확도 개선 DB 축적
 5. `POST /api/manuals/index`: 어드민 전용(`X-Admin-Key` == `ADMIN_API_KEY`). 대형 매뉴얼 인덱싱 (JSON `{equipment, title, pages[]}` 또는 multipart PDF 업로드). 페이지를 ~1,500자 청크로 분할 저장
 6. `GET /api/manuals/search`: `document_id`, `q`, `limit=5`로 상위 매칭 청크 검색. 어드민(`X-Admin-Key`) 또는 활성 테스터 기기(`X-Device-Id`)만 허용 (`/api/diagnose/step1`, `/step2`에 `manual_document_id`를 넘기면 자동으로 top 5 청크를 `manual_context`로 주입)

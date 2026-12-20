@@ -664,5 +664,125 @@ class DiagnosisIntegrationTests(BaseTest):
             self.assertEqual(r.status_code, 503, (i, r.text))
 
 
+class LocaleSwitchTests(BaseTest):
+    def test_requests_accept_locale_and_normalize(self):
+        default_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA")
+        self.assertEqual(default_step1.locale, "en")
+        default_step2 = snapfix_main.Step2Request(
+            mode="maker", equipment="X1", symptom_summary="clog", qa_pairs=[]
+        )
+        self.assertEqual(default_step2.locale, "en")
+
+        ko_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA", locale="ko")
+        self.assertEqual(ko_step1.locale, "ko")
+        ko_step2 = snapfix_main.Step2Request(
+            mode="maker", equipment="X1", symptom_summary="clog", qa_pairs=[], locale="ko-KR"
+        )
+        self.assertEqual(ko_step2.locale, "ko")
+        # Unsupported locales fall back to English instead of failing the diagnosis.
+        fr_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA", locale="fr")
+        self.assertEqual(fr_step1.locale, "en")
+
+    def test_prompt_builders_reflect_locale(self):
+        ko_step1 = snapfix_main._step1_prompt("ko")
+        en_step1 = snapfix_main._step1_prompt("en")
+        self.assertIn("Language requirement: Korean", ko_step1)
+        self.assertIn("한국어", ko_step1)
+        self.assertIn("follow_up_questions", ko_step1)
+        self.assertNotIn("Language requirement", en_step1)
+
+        ko_step2 = snapfix_main._step2_prompt("ko")
+        en_step2 = snapfix_main._step2_prompt("en")
+        self.assertIn("Language requirement: Korean", ko_step2)
+        self.assertIn("한국어", ko_step2)
+        self.assertIn("root_cause", ko_step2)
+        self.assertIn("safety_note", ko_step2)
+        self.assertNotIn("Language requirement", en_step2)
+
+    def test_locale_ko_is_passed_to_gemini_system_prompt(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_step1 = AsyncMock(
+            return_value={
+                "equipment_detected": "Bambu Lab X1",
+                "symptom_summary": "노즐 막힘",
+                "follow_up_questions": [],
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_step1):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={"mode": "maker", "image_base64": "AAAA", "locale": "ko"},
+                headers={"X-Forwarded-For": "10.40.0.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        system_prompt = mock_step1.await_args.args[1]
+        self.assertIn("Language requirement: Korean", system_prompt)
+        self.assertIn("한국어", system_prompt)
+
+        mock_step2 = AsyncMock(
+            return_value={"confidence_pct": 90, "root_cause": "노즐 막힘", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_step2):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "maker",
+                    "equipment": "Bambu Lab X1",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [],
+                    "locale": "ko",
+                },
+                headers={"X-Forwarded-For": "10.40.0.2"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        system_prompt = mock_step2.await_args.args[1]
+        self.assertIn("Language requirement: Korean", system_prompt)
+        self.assertIn("한국어", system_prompt)
+
+    def test_locale_en_keeps_english_system_prompt(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_step2 = AsyncMock(
+            return_value={"confidence_pct": 90, "root_cause": "clog", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_step2):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "maker",
+                    "equipment": "Bambu Lab X1",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [],
+                    "locale": "en",
+                },
+                headers={"X-Forwarded-For": "10.40.0.3"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        system_prompt = mock_step2.await_args.args[1]
+        self.assertNotIn("한국어", system_prompt)
+        self.assertNotIn("Language requirement", system_prompt)
+
+    def test_unknown_locale_normalizes_to_english(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 90, "root_cause": "clog", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "maker",
+                    "equipment": "Bambu Lab X1",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [],
+                    "locale": "ja",
+                },
+                headers={"X-Forwarded-For": "10.40.0.4"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertNotIn("한국어", system_prompt)
+        self.assertNotIn("Language requirement", system_prompt)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

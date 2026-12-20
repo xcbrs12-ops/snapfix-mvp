@@ -16,18 +16,20 @@ import {
 } from "../lib/local-logs";
 import type { DiagnosisLog, EquipmentProfile, FixStatus } from "../lib/local-logs";
 import type { Mode } from "../lib/api";
+import { useLocale } from "../lib/i18n";
+import type { MessageKey } from "../lib/i18n";
 
 type Filter = "all" | Mode;
 
-const STATUS_META: Record<FixStatus, { label: string; color: string; bg: string }> = {
-  solved: { label: "해결됨", color: "#0E9F6E", bg: "#E6F6F0" },
-  unsolved: { label: "아직 안 됨", color: "#B45309", bg: "#FFF4E0" },
-  pending: { label: "피드백 전", color: "#6B7078", bg: "#F1F3F5" },
+const STATUS_META: Record<FixStatus, { labelKey: MessageKey; color: string; bg: string }> = {
+  solved: { labelKey: "logs.statusSolved", color: "#0E9F6E", bg: "#E6F6F0" },
+  unsolved: { labelKey: "logs.statusUnsolved", color: "#B45309", bg: "#FFF4E0" },
+  pending: { labelKey: "logs.statusPending", color: "#6B7078", bg: "#F1F3F5" },
 };
 
-const MODE_LABEL: Record<Mode, string> = {
-  maker: "3D 프린팅·메이커",
-  field: "현장 설비·기계",
+const MODE_LABEL_KEY: Record<Mode, MessageKey> = {
+  maker: "logs.modeMakerLong",
+  field: "logs.modeFieldLong",
 };
 
 function confidenceColor(pct: number): string {
@@ -47,6 +49,7 @@ function formatDate(iso?: string): string {
 }
 
 export default function LogsScreen() {
+  const { t } = useLocale();
   const [profiles, setProfiles] = useState<EquipmentProfile[]>([]);
   const [logs, setLogs] = useState<DiagnosisLog[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -119,24 +122,22 @@ export default function LogsScreen() {
       }
     >
       <View>
-        <Text style={styles.title}>내 장비 해결 DB</Text>
-        <Text style={styles.subtitle}>
-          저장된 장비 프로필과 지난 진단·해결 기록을 한눈에 봅니다.
-        </Text>
+        <Text style={styles.title}>{t("logs.title")}</Text>
+        <Text style={styles.subtitle}>{t("logs.subtitle")}</Text>
       </View>
 
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
           <Text style={styles.statValue}>{filteredProfiles.length}</Text>
-          <Text style={styles.statLabel}>저장된 장비</Text>
+          <Text style={styles.statLabel}>{t("logs.statEquipment")}</Text>
         </View>
         <View style={styles.statCard}>
           <Text style={styles.statValue}>{filteredLogs.length}</Text>
-          <Text style={styles.statLabel}>진단 기록</Text>
+          <Text style={styles.statLabel}>{t("logs.statDiagnoses")}</Text>
         </View>
         <View style={styles.statCard}>
           <Text style={styles.statValue}>{solveRate === null ? "-" : `${solveRate}%`}</Text>
-          <Text style={styles.statLabel}>해결률</Text>
+          <Text style={styles.statLabel}>{t("logs.statRate")}</Text>
         </View>
       </View>
 
@@ -145,33 +146,37 @@ export default function LogsScreen() {
           style={[styles.segBtn, filter === "all" && styles.segActive]}
           onPress={() => setFilter("all")}
         >
-          <Text style={[styles.segTxt, filter === "all" && styles.segTxtActive]}>전체</Text>
+          <Text style={[styles.segTxt, filter === "all" && styles.segTxtActive]}>
+            {t("logs.filterAll")}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.segBtn, filter === "maker" && styles.segActive]}
           onPress={() => setFilter("maker")}
         >
-          <Text style={[styles.segTxt, filter === "maker" && styles.segTxtActive]}>메이커</Text>
+          <Text style={[styles.segTxt, filter === "maker" && styles.segTxtActive]}>
+            {t("logs.filterMaker")}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.segBtn, filter === "field" && styles.segActive]}
           onPress={() => setFilter("field")}
         >
-          <Text style={[styles.segTxt, filter === "field" && styles.segTxtActive]}>현장</Text>
+          <Text style={[styles.segTxt, filter === "field" && styles.segTxtActive]}>
+            {t("logs.filterField")}
+          </Text>
         </TouchableOpacity>
       </View>
 
       <View>
-        <Text style={styles.sectionTitle}>저장된 장비 프로필 {filteredProfiles.length}대</Text>
-        <Text style={styles.sectionSub}>진단할 때 확인된 장비가 자동으로 쌓입니다.</Text>
+        <Text style={styles.sectionTitle}>{t("logs.profilesTitle", { n: filteredProfiles.length })}</Text>
+        <Text style={styles.sectionSub}>{t("logs.profilesSub")}</Text>
       </View>
 
       {filteredProfiles.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTxt}>
-            {profiles.length === 0
-              ? "아직 저장된 장비가 없습니다. 사진으로 진단하면 장비 프로필이 자동 저장됩니다."
-              : "선택한 모드에 저장된 장비가 없습니다."}
+            {profiles.length === 0 ? t("logs.profilesEmpty") : t("logs.profilesEmptyFiltered")}
           </Text>
         </View>
       ) : (
@@ -183,11 +188,14 @@ export default function LogsScreen() {
               <View style={styles.profileHead}>
                 <View style={styles.modeBadge}>
                   <Text style={styles.modeBadgeTxt}>
-                    {profile.mode === "maker" ? "메이커" : "현장"}
+                    {profile.mode === "maker" ? t("logs.modeMaker") : t("logs.modeField")}
                   </Text>
                 </View>
                 <Text style={styles.profileMeta}>
-                  진단 {profileLogs.length}건 · 해결 {profileSolved}건
+                  {t("logs.profileMeta", {
+                    diagnoses: profileLogs.length,
+                    solved: profileSolved,
+                  })}
                 </Text>
               </View>
               <Text style={styles.profileName}>{profile.name}</Text>
@@ -195,7 +203,7 @@ export default function LogsScreen() {
                 <Text style={styles.profileSpec}>{profile.material_or_spec}</Text>
               )}
               <Text style={styles.profileDate}>
-                최근 업데이트 {formatDate(profile.updated_at)}
+                {t("logs.lastUpdated", { date: formatDate(profile.updated_at) })}
               </Text>
             </View>
           );
@@ -203,16 +211,14 @@ export default function LogsScreen() {
       )}
 
       <View style={styles.sectionGap}>
-        <Text style={styles.sectionTitle}>진단 기록 {filteredLogs.length}건</Text>
-        <Text style={styles.sectionSub}>카드를 누르면 처방 내용과 메모를 펼쳐 봅니다.</Text>
+        <Text style={styles.sectionTitle}>{t("logs.recordsTitle", { n: filteredLogs.length })}</Text>
+        <Text style={styles.sectionSub}>{t("logs.recordsSub")}</Text>
       </View>
 
       {filteredLogs.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTxt}>
-            {logs.length === 0
-              ? "아직 진단 기록이 없습니다. 첫 사진을 올려 진단을 시작해 보세요."
-              : "선택한 모드의 진단 기록이 없습니다."}
+            {logs.length === 0 ? t("logs.recordsEmpty") : t("logs.recordsEmptyFiltered")}
           </Text>
           {logs.length === 0 && (
             <TouchableOpacity
@@ -220,7 +226,7 @@ export default function LogsScreen() {
               onPress={() => router.push("/")}
               activeOpacity={0.85}
             >
-              <Text style={styles.primaryTxt}>새 진단 시작</Text>
+              <Text style={styles.primaryTxt}>{t("logs.startNew")}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -243,11 +249,15 @@ export default function LogsScreen() {
               >
                 <View style={styles.logHead}>
                   <View style={[styles.statusBadge, { backgroundColor: meta.bg }]}>
-                    <Text style={[styles.statusTxt, { color: meta.color }]}>{meta.label}</Text>
+                    <Text style={[styles.statusTxt, { color: meta.color }]}>
+                      {t(meta.labelKey)}
+                    </Text>
                   </View>
                   <Text style={styles.logDate}>{formatDate(log.created_at)}</Text>
                 </View>
-                <Text style={styles.logEquipment}>{log.equipment_name || "장비 미상"}</Text>
+                <Text style={styles.logEquipment}>
+                  {log.equipment_name || t("common.unknownEquipment")}
+                </Text>
                 {!!log.symptom_summary && (
                   <Text style={styles.logSymptom}>{log.symptom_summary}</Text>
                 )}
@@ -255,27 +265,31 @@ export default function LogsScreen() {
                   <View
                     style={[styles.confidenceBadge, { backgroundColor: confidenceColor(confidence) }]}
                   >
-                    <Text style={styles.confidenceTxt}>확신도 {confidence}%</Text>
+                    <Text style={styles.confidenceTxt}>
+                      {t("logs.confidence", { n: confidence })}
+                    </Text>
                   </View>
-                  <Text style={styles.logMode}>{MODE_LABEL[log.mode]}</Text>
+                  <Text style={styles.logMode}>{t(MODE_LABEL_KEY[log.mode])}</Text>
                 </View>
                 {!expanded && !!log.root_cause && (
                   <Text style={styles.logRootCause} numberOfLines={2}>
-                    원인: {log.root_cause}
+                    {t("logs.causePrefix", { cause: log.root_cause })}
                   </Text>
                 )}
               </TouchableOpacity>
 
               {expanded && (
                 <View style={styles.detail}>
-                  <Text style={styles.detailLabel}>추정 원인</Text>
+                  <Text style={styles.detailLabel}>{t("logs.rootCauseLabel")}</Text>
                   <Text style={styles.detailTxt}>
-                    {log.root_cause || "원인을 특정하지 못했습니다."}
+                    {log.root_cause || t("logs.rootCauseUnknown")}
                   </Text>
 
                   {actions.length > 0 && (
                     <>
-                      <Text style={styles.detailLabel}>처방 {actions.length}개</Text>
+                      <Text style={styles.detailLabel}>
+                        {t("logs.actionsLabel", { n: actions.length })}
+                      </Text>
                       {actions.map((action, idx) => (
                         <Text key={`${log.id}-${idx}`} style={styles.detailAction}>
                           {idx + 1}. {action.label} — {action.instruction}
@@ -286,13 +300,13 @@ export default function LogsScreen() {
 
                   {!!log.prescription?.safety_note && (
                     <Text style={styles.safetyNote}>
-                      주의: {log.prescription.safety_note}
+                      {t("logs.safetyPrefix", { note: log.prescription.safety_note })}
                     </Text>
                   )}
 
                   {!!log.note && (
                     <>
-                      <Text style={styles.detailLabel}>내 메모</Text>
+                      <Text style={styles.detailLabel}>{t("logs.myNote")}</Text>
                       <Text style={styles.detailTxt}>{log.note}</Text>
                     </>
                   )}
@@ -312,12 +326,12 @@ export default function LogsScreen() {
                         })
                       }
                     >
-                      <Text style={styles.linkTxt}>처방 카드 다시 보기</Text>
+                      <Text style={styles.linkTxt}>{t("logs.viewCard")}</Text>
                     </TouchableOpacity>
                   )}
 
                   <TouchableOpacity style={styles.deleteBtn} onPress={() => removeLog(log.id)}>
-                    <Text style={styles.deleteTxt}>이 기록 삭제</Text>
+                    <Text style={styles.deleteTxt}>{t("logs.delete")}</Text>
                   </TouchableOpacity>
                 </View>
               )}

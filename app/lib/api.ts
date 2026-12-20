@@ -1,4 +1,5 @@
 import { getDeviceId } from "./device";
+import type { Locale } from "./i18n";
 
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -27,6 +28,7 @@ export interface Step2RequestPayload {
   symptom_summary: string;
   qa_pairs: QAPair[];
   manual_document_id?: string;
+  locale?: Locale;
 }
 
 export interface TesterStatus {
@@ -68,9 +70,12 @@ export interface FeedbackPayload {
   note?: string | null;
 }
 
-async function parseJsonOrThrow<T>(res: Response): Promise<T> {
+async function parseJsonOrThrow<T>(res: Response, locale: Locale = "en"): Promise<T> {
   if (!res.ok) {
-    let message = `요청이 실패했습니다 (HTTP ${res.status})`;
+    let message =
+      locale === "ko"
+        ? `요청이 실패했습니다 (HTTP ${res.status})`
+        : `Request failed (HTTP ${res.status})`;
     try {
       const body: any = await res.json();
       if (body && body.detail) {
@@ -90,6 +95,7 @@ export async function diagnoseStep1(params: {
   equipment_hint?: string;
   slicer_settings?: Record<string, unknown>;
   manual_document_id?: string;
+  locale?: Locale;
 }): Promise<Step1Response> {
   const deviceId = await getDeviceId();
   const res = await fetch(`${API_BASE}/api/diagnose/step1`, {
@@ -97,7 +103,7 @@ export async function diagnoseStep1(params: {
     headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
     body: JSON.stringify(params),
   });
-  return parseJsonOrThrow<Step1Response>(res);
+  return parseJsonOrThrow<Step1Response>(res, params.locale ?? "en");
 }
 
 export async function diagnoseStep2(payload: Step2RequestPayload): Promise<Step2Response> {
@@ -107,13 +113,14 @@ export async function diagnoseStep2(payload: Step2RequestPayload): Promise<Step2
     headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
     body: JSON.stringify(payload),
   });
-  return parseJsonOrThrow<Step2Response>(res);
+  return parseJsonOrThrow<Step2Response>(res, payload.locale ?? "en");
 }
 
 /** Redeem a 30-day tester code for this device (`POST /api/codes/redeem`). */
 export async function redeemTesterCode(
   code: string,
-  email?: string
+  email?: string,
+  locale: Locale = "en"
 ): Promise<TesterRedeemResponse> {
   const deviceId = await getDeviceId();
   const trimmedEmail = email ? email.trim() : "";
@@ -126,39 +133,43 @@ export async function redeemTesterCode(
       email: trimmedEmail ? trimmedEmail : null,
     }),
   });
-  return parseJsonOrThrow<TesterRedeemResponse>(res);
+  return parseJsonOrThrow<TesterRedeemResponse>(res, locale);
 }
 
 /** Check whether this device currently has an active tester pass (`GET /api/codes/status`). */
-export async function getTesterStatus(): Promise<TesterStatus> {
+export async function getTesterStatus(locale: Locale = "en"): Promise<TesterStatus> {
   const deviceId = await getDeviceId();
   const res = await fetch(
     `${API_BASE}/api/codes/status?device_id=${encodeURIComponent(deviceId)}`,
     { method: "GET" }
   );
-  return parseJsonOrThrow<TesterStatus>(res);
+  return parseJsonOrThrow<TesterStatus>(res, locale);
 }
 
 export async function submitFeedback(
-  payload: FeedbackPayload
+  payload: FeedbackPayload,
+  locale: Locale = "en"
 ): Promise<{ ok: boolean; persisted?: boolean; id?: string | null }> {
   const res = await fetch(`${API_BASE}/api/feedback`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  return parseJsonOrThrow(res);
+  return parseJsonOrThrow(res, locale);
 }
 
 /**
  * Upload a slicer .gcode / .3mf file and get the extracted settings JSON.
  * `file` is a React Native document-picker style asset ({ uri, name, mimeType }).
  */
-export async function parseSlicerFile(file: {
-  uri: string;
-  name: string;
-  mimeType?: string;
-}): Promise<Record<string, unknown>> {
+export async function parseSlicerFile(
+  file: {
+    uri: string;
+    name: string;
+    mimeType?: string;
+  },
+  locale: Locale = "en"
+): Promise<Record<string, unknown>> {
   const form = new FormData();
   form.append(
     "file",
@@ -172,5 +183,5 @@ export async function parseSlicerFile(file: {
     method: "POST",
     body: form,
   });
-  return parseJsonOrThrow<Record<string, unknown>>(res);
+  return parseJsonOrThrow<Record<string, unknown>>(res, locale);
 }

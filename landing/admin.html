@@ -49,8 +49,40 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       padding: 4px 2px;
+    }
+    .topRight {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .langSwitch {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--fill);
+    }
+    .langSwitch button {
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--quiet);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      min-height: 28px;
+      cursor: pointer;
+      transition: background 140ms ease-out, color 140ms ease-out;
+    }
+    .langSwitch button.active {
+      background: var(--key);
+      color: var(--on-key);
     }
     .brand {
       font-size: 21px;
@@ -394,10 +426,16 @@
   <div class="wrap">
     <header class="topbar">
       <div>
-        <div class="brand">SnapFix <span class="brand-sub">Admin Console</span></div>
-        <div class="tagline">테스터 코드 발급 · 서비스 매뉴얼 인덱싱</div>
+        <div class="brand">SnapFix <span class="brand-sub" data-i18n="brandSub">Admin Console</span></div>
+        <div class="tagline" data-i18n="tagline">테스터 코드 발급 · 서비스 매뉴얼 인덱싱</div>
       </div>
-      <a class="homeLink" href="/">Landing →</a>
+      <div class="topRight">
+        <div class="langSwitch" role="group" aria-label="Language / 언어">
+          <button type="button" data-lang="ko">한국어</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <a class="homeLink" href="/" data-i18n="homeLink">Landing →</a>
+      </div>
     </header>
 
     <!-- =========================================================
@@ -407,15 +445,15 @@
       <div class="cardHead">
         <div class="badge">A</div>
         <div>
-          <h2 id="secA-title">30-Day Tester Code Issuer</h2>
-          <p class="hint">30일 테스터 패스 코드를 한 번에 발급합니다. 발급된 코드는 앱 헤더의 “Enter Tester Code”에서 등록합니다.</p>
+          <h2 id="secA-title" data-i18n="secATitle">30-Day Tester Code Issuer</h2>
+          <p class="hint" data-i18n="secAHint">30일 테스터 패스 코드를 한 번에 발급합니다. 발급된 코드는 앱 헤더의 “Enter Tester Code”에서 등록합니다.</p>
         </div>
       </div>
 
       <div class="field">
-        <label for="adminKey">ADMIN_API_KEY <span class="small">— 이 탭의 sessionStorage에만 저장됩니다</span></label>
+        <label for="adminKey">ADMIN_API_KEY <span class="small" data-i18n="adminKeyNote">— 이 탭의 sessionStorage에만 저장됩니다</span></label>
         <div class="inlineRow">
-          <input id="adminKey" type="password" placeholder="X-Admin-Key 값" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <input id="adminKey" type="password" placeholder="X-Admin-Key 값" data-i18n-placeholder="adminKeyPlaceholder" autocomplete="off" autocapitalize="off" spellcheck="false">
           <button id="toggleKey" class="btn ghost" type="button">보기</button>
         </div>
       </div>
@@ -441,18 +479,18 @@
 
       <div class="field">
         <label for="note">note</label>
-        <input id="note" type="text" placeholder="MRI 1차 테스터" maxlength="200">
+        <input id="note" type="text" placeholder="MRI 1차 테스터" data-i18n-placeholder="notePlaceholder" maxlength="200">
       </div>
 
       <div class="actionRow">
-        <button id="issueBtn" class="btn primary" type="button">Generate Codes</button>
+        <button id="issueBtn" class="btn primary" type="button" data-i18n="issueBtn">Generate Codes</button>
         <span id="issueStatus" class="status"></span>
       </div>
 
       <div id="issueResult" class="result hidden">
         <div class="resultHead">
           <div id="issueMeta" class="meta"></div>
-          <button id="copyAllBtn" class="btn small" type="button">Copy All</button>
+          <button id="copyAllBtn" class="btn small" type="button" data-i18n="copyAll">Copy All</button>
         </div>
         <ul id="codeList" class="codeList"></ul>
       </div>
@@ -460,8 +498,8 @@
       <!-- Quick Test Redeem / Check Status -->
       <div class="subCard">
         <div>
-          <h3>Test Redeem / Check Status</h3>
-          <p class="hint">발급한 코드를 테스트 기기 ID로 등록해 보거나, 해당 기기의 현재 테스터 상태를 조회합니다.</p>
+          <h3 data-i18n="redeemH3">Test Redeem / Check Status</h3>
+          <p class="hint" data-i18n="redeemHint">발급한 코드를 테스트 기기 ID로 등록해 보거나, 해당 기기의 현재 테스터 상태를 조회합니다.</p>
         </div>
 
         <div class="grid2">
@@ -476,13 +514,13 @@
         </div>
 
         <div class="field">
-          <label for="testEmail">email <span class="small">(선택)</span></label>
+          <label for="testEmail">email <span class="small" data-i18n="optional">(선택)</span></label>
           <input id="testEmail" type="email" placeholder="tester@example.com" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="actionRow">
-          <button id="redeemBtn" class="btn" type="button">Test Redeem</button>
-          <button id="statusBtn" class="btn ghost" type="button">Check Status</button>
+          <button id="redeemBtn" class="btn" type="button" data-i18n="redeemBtn">Test Redeem</button>
+          <button id="statusBtn" class="btn ghost" type="button" data-i18n="statusBtn">Check Status</button>
           <span id="testStatus" class="status"></span>
         </div>
 
@@ -497,29 +535,29 @@
       <div class="cardHead">
         <div class="badge blue">B</div>
         <div>
-          <h2 id="secB-title">Service Manual PDF Indexer</h2>
-          <p class="hint">서비스 매뉴얼 PDF를 업로드해 페이지별 청크로 인덱싱합니다. 인덱싱된 document_id는 진단 요청의 manual_document_id로 사용됩니다.</p>
+          <h2 id="secB-title" data-i18n="secBTitle">Service Manual PDF Indexer</h2>
+          <p class="hint" data-i18n="secBHint">서비스 매뉴얼 PDF를 업로드해 페이지별 청크로 인덱싱합니다. 인덱싱된 document_id는 진단 요청의 manual_document_id로 사용됩니다.</p>
         </div>
       </div>
 
       <div class="grid2">
         <div class="field">
           <label for="manualEquipment">equipment</label>
-          <input id="manualEquipment" type="text" placeholder="MRI Scanner" autocomplete="off" spellcheck="false">
+          <input id="manualEquipment" type="text" placeholder="MRI Scanner" data-i18n-placeholder="manualEquipmentPlaceholder" autocomplete="off" spellcheck="false">
         </div>
         <div class="field">
           <label for="manualTitle">title</label>
-          <input id="manualTitle" type="text" placeholder="Service Manual v2.1" autocomplete="off" spellcheck="false">
+          <input id="manualTitle" type="text" placeholder="Service Manual v2.1" data-i18n-placeholder="manualTitlePlaceholder" autocomplete="off" spellcheck="false">
         </div>
       </div>
 
       <div class="field">
-        <label for="manualFile">PDF file</label>
+        <label for="manualFile" data-i18n="manualFileLabel">PDF file</label>
         <input id="manualFile" type="file" accept=".pdf,application/pdf">
       </div>
 
       <div class="actionRow">
-        <button id="indexBtn" class="btn primary" type="button">Index Manual</button>
+        <button id="indexBtn" class="btn primary" type="button" data-i18n="indexBtn">Index Manual</button>
         <span id="indexStatus" class="status"></span>
       </div>
 
@@ -527,7 +565,7 @@
         <div class="tile">
           <div class="k">document_id</div>
           <div class="v mono" id="docIdVal">—</div>
-          <button id="copyDocIdBtn" class="btn small ghost copyBtn" type="button">Copy</button>
+          <button id="copyDocIdBtn" class="btn small ghost copyBtn" type="button" data-i18n="copy">Copy</button>
         </div>
         <div class="tile">
           <div class="k">total_pages</div>
@@ -546,23 +584,23 @@
       <!-- Quick search test -->
       <div class="subCard">
         <div>
-          <h3>Quick Search Test</h3>
-          <p class="hint">인덱싱한 매뉴얼에서 키워드로 청크를 검색해 봅니다.</p>
+          <h3 data-i18n="searchH3">Quick Search Test</h3>
+          <p class="hint" data-i18n="searchHint">인덱싱한 매뉴얼에서 키워드로 청크를 검색해 봅니다.</p>
         </div>
 
         <div class="grid2">
           <div class="field">
             <label for="searchDocId">document_id</label>
-            <input id="searchDocId" type="text" placeholder="인덱싱 후 자동 입력됩니다" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="searchDocId" type="text" placeholder="인덱싱 후 자동 입력됩니다" data-i18n-placeholder="searchDocIdPlaceholder" autocomplete="off" autocapitalize="off" spellcheck="false">
           </div>
           <div class="field">
             <label for="searchQuery">q</label>
-            <input id="searchQuery" type="text" placeholder="예: cryogen valve" autocomplete="off" spellcheck="false">
+            <input id="searchQuery" type="text" placeholder="예: cryogen valve" data-i18n-placeholder="searchQueryPlaceholder" autocomplete="off" spellcheck="false">
           </div>
         </div>
 
         <div class="actionRow">
-          <button id="searchBtn" class="btn" type="button">Search</button>
+          <button id="searchBtn" class="btn" type="button" data-i18n="searchBtn">Search</button>
           <span id="searchStatus" class="status"></span>
         </div>
 
@@ -578,6 +616,193 @@
 
       var $ = function (id) { return document.getElementById(id); };
       var ADMIN_KEY_STORAGE = "snapfix_admin_api_key";
+      var LANG_STORAGE_KEY = "snapfix_lang";
+      var SUPPORTED_LANGS = ["ko", "en"];
+      var I18N = {
+        en: {
+          pageTitle: "SnapFix — Admin Console",
+          brandSub: "Admin Console",
+          tagline: "Tester code issuance · Service manual indexing",
+          homeLink: "Landing →",
+          showKey: "Show",
+          hideKey: "Hide",
+          secATitle: "30-Day Tester Code Issuer",
+          secAHint: "Issue 30-day tester pass codes in bulk. Redeem issued codes from “Enter Tester Code” in the app header.",
+          adminKeyNote: "— stored only in this tab's sessionStorage",
+          adminKeyPlaceholder: "X-Admin-Key value",
+          notePlaceholder: "MRI first tester",
+          issueBtn: "Generate Codes",
+          copyAll: "Copy All",
+          redeemH3: "Test Redeem / Check Status",
+          redeemHint: "Redeem an issued code with a test device ID, or check that device's current tester status.",
+          optional: "(optional)",
+          redeemBtn: "Test Redeem",
+          statusBtn: "Check Status",
+          secBTitle: "Service Manual PDF Indexer",
+          secBHint: "Upload a service manual PDF to index it into page-tagged chunks. The indexed document_id is used as manual_document_id in diagnosis requests.",
+          manualEquipmentPlaceholder: "MRI Scanner",
+          manualTitlePlaceholder: "Service Manual v2.1",
+          manualFileLabel: "PDF file",
+          indexBtn: "Index Manual",
+          copy: "Copy",
+          searchH3: "Quick Search Test",
+          searchHint: "Search chunks in the indexed manual by keyword.",
+          searchDocIdPlaceholder: "Auto-filled after indexing",
+          searchQueryPlaceholder: "e.g. cryogen valve",
+          searchBtn: "Search",
+          copied: "Copied ✓",
+          copyFailed: "Copy failed",
+          needAdminKey: "Enter ADMIN_API_KEY.",
+          issuing: "Issuing...",
+          issuedOne: "1 code issued.",
+          issuedMany: "{count} codes issued.",
+          issueFailed: "Issue failed: ",
+          dayOne: "{n} day",
+          daysMany: "{n} days",
+          maxUsesOne: "max 1 use",
+          maxUsesMany: "max {n} uses",
+          needCode: "Enter a code to test.",
+          needDeviceId: "Enter device_id.",
+          redeeming: "Redeeming...",
+          redeemValid: "Valid · {n} days left",
+          redeemValidOne: "Valid · 1 day left",
+          checkResponse: "Check the response.",
+          redeemFailed: "Redeem failed: ",
+          checking: "Checking...",
+          statusActive: "Active · {n} days left",
+          statusActiveOne: "Active · 1 day left",
+          statusInactive: "Inactive (no active tester pass)",
+          statusFailed: "Status check failed: ",
+          needPdf: "Choose a PDF file to index.",
+          indexingFile: "Uploading & indexing... ({name})",
+          indexedOk: "Indexed · {pages} pages / {chunks} chunks",
+          indexFailed: "Indexing failed: ",
+          needDocId: "Enter document_id.",
+          needQuery: "Enter a search query (q).",
+          searching: "Searching...",
+          searchDoneOne: "Search complete · 1 result",
+          searchDone: "Search complete · {n} results",
+          searchFailed: "Search failed: ",
+          noChunks: "No matching chunks."
+        },
+        ko: {
+          pageTitle: "SnapFix — 관리자 콘솔",
+          brandSub: "관리자 콘솔",
+          tagline: "테스터 코드 발급 · 서비스 매뉴얼 인덱싱",
+          homeLink: "랜딩 →",
+          showKey: "보기",
+          hideKey: "숨기기",
+          secATitle: "30일 테스터 코드 발급",
+          secAHint: "30일 테스터 패스 코드를 한 번에 발급합니다. 발급된 코드는 앱 헤더의 “Enter Tester Code”에서 등록합니다.",
+          adminKeyNote: "— 이 탭의 sessionStorage에만 저장됩니다",
+          adminKeyPlaceholder: "X-Admin-Key 값",
+          notePlaceholder: "MRI 1차 테스터",
+          issueBtn: "코드 발급",
+          copyAll: "전체 복사",
+          redeemH3: "테스트 등록 / 상태 조회",
+          redeemHint: "발급한 코드를 테스트 기기 ID로 등록해 보거나, 해당 기기의 현재 테스터 상태를 조회합니다.",
+          optional: "(선택)",
+          redeemBtn: "테스트 등록",
+          statusBtn: "상태 조회",
+          secBTitle: "서비스 매뉴얼 PDF 인덱서",
+          secBHint: "서비스 매뉴얼 PDF를 업로드해 페이지별 청크로 인덱싱합니다. 인덱싱된 document_id는 진단 요청의 manual_document_id로 사용됩니다.",
+          manualEquipmentPlaceholder: "MRI 스캐너",
+          manualTitlePlaceholder: "서비스 매뉴얼 v2.1",
+          manualFileLabel: "PDF 파일",
+          indexBtn: "매뉴얼 인덱싱",
+          copy: "복사",
+          searchH3: "빠른 검색 테스트",
+          searchHint: "인덱싱한 매뉴얼에서 키워드로 청크를 검색해 봅니다.",
+          searchDocIdPlaceholder: "인덱싱 후 자동 입력됩니다",
+          searchQueryPlaceholder: "예: cryogen valve",
+          searchBtn: "검색",
+          copied: "복사됨 ✓",
+          copyFailed: "복사 실패",
+          needAdminKey: "ADMIN_API_KEY를 입력해 주세요.",
+          issuing: "발급 중...",
+          issuedOne: "1개 코드가 발급되었습니다.",
+          issuedMany: "{count}개 코드가 발급되었습니다.",
+          issueFailed: "발급 실패: ",
+          dayOne: "{n}일",
+          daysMany: "{n}일",
+          maxUsesOne: "최대 1회 사용",
+          maxUsesMany: "최대 {n}회 사용",
+          needCode: "테스트할 code를 입력해 주세요.",
+          needDeviceId: "device_id를 입력해 주세요.",
+          redeeming: "등록 중...",
+          redeemValid: "유효 · {n}일 남음",
+          redeemValidOne: "유효 · 1일 남음",
+          checkResponse: "응답을 확인해 주세요.",
+          redeemFailed: "등록 실패: ",
+          checking: "조회 중...",
+          statusActive: "활성 · {n}일 남음",
+          statusActiveOne: "활성 · 1일 남음",
+          statusInactive: "비활성 (등록된 테스터 패스 없음)",
+          statusFailed: "조회 실패: ",
+          needPdf: "인덱싱할 PDF 파일을 선택해 주세요.",
+          indexingFile: "업로드 및 인덱싱 중... ({name})",
+          indexedOk: "인덱싱 완료 · {pages}페이지 / {chunks}청크",
+          indexFailed: "인덱싱 실패: ",
+          needDocId: "document_id를 입력해 주세요.",
+          needQuery: "검색어(q)를 입력해 주세요.",
+          searching: "검색 중...",
+          searchDoneOne: "검색 완료 · 1건",
+          searchDone: "검색 완료 · {n}건",
+          searchFailed: "검색 실패: ",
+          noChunks: "일치하는 청크가 없습니다."
+        }
+      };
+
+      function detectLang() {
+        try {
+          var fromQuery = (new URLSearchParams(window.location.search).get("lang") || "").toLowerCase();
+          if (SUPPORTED_LANGS.indexOf(fromQuery) !== -1) return fromQuery;
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem(LANG_STORAGE_KEY);
+          if (SUPPORTED_LANGS.indexOf(saved) !== -1) return saved;
+        } catch (e) {}
+        return (navigator.language || "").toLowerCase().indexOf("ko") === 0 ? "ko" : "en";
+      }
+
+      var lang = detectLang();
+
+      function T(key, params) {
+        var dict = I18N[lang] || I18N.en;
+        var text = dict[key] != null ? dict[key] : (I18N.en[key] != null ? I18N.en[key] : key);
+        if (params) {
+          Object.keys(params).forEach(function (name) {
+            text = text.replace("{" + name + "}", params[name]);
+          });
+        }
+        return text;
+      }
+
+      function applyLang(next) {
+        lang = next;
+        try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+        document.documentElement.lang = lang;
+        document.title = T("pageTitle");
+        var nodes = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].textContent = T(nodes[i].getAttribute("data-i18n"));
+          nodes[i].removeAttribute("data-orig");
+        }
+        var placeholders = document.querySelectorAll("[data-i18n-placeholder]");
+        for (var j = 0; j < placeholders.length; j++) {
+          placeholders[j].setAttribute("placeholder", T(placeholders[j].getAttribute("data-i18n-placeholder")));
+        }
+        var langBtns = document.querySelectorAll(".langSwitch button");
+        for (var k = 0; k < langBtns.length; k++) {
+          var active = langBtns[k].getAttribute("data-lang") === lang;
+          langBtns[k].classList.toggle("active", active);
+          langBtns[k].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        var toggleBtn = $("toggleKey");
+        if (toggleBtn && typeof adminKeyInput !== "undefined" && adminKeyInput) {
+          toggleBtn.textContent = adminKeyInput.type === "password" ? T("showKey") : T("hideKey");
+        }
+      }
 
       // ---------------------------------------------------------------
       // Helpers
@@ -655,10 +880,10 @@
           btn.setAttribute("data-orig", orig);
         }
         copyText(text).then(function (ok) {
-          btn.textContent = ok ? "Copied ✓" : "복사 실패";
+          btn.textContent = ok ? T("copied") : T("copyFailed");
           if (btn._copyTimer) clearTimeout(btn._copyTimer);
           btn._copyTimer = setTimeout(function () {
-            btn.textContent = orig;
+            btn.textContent = btn.getAttribute("data-i18n") ? T(btn.getAttribute("data-i18n")) : orig;
           }, 1400);
         });
       }
@@ -688,7 +913,7 @@
         var btn = $("toggleKey");
         var isPassword = adminKeyInput.type === "password";
         adminKeyInput.type = isPassword ? "text" : "password";
-        btn.textContent = isPassword ? "숨기기" : "보기";
+        btn.textContent = isPassword ? T("hideKey") : T("showKey");
       });
 
       // ---------------------------------------------------------------
@@ -699,7 +924,7 @@
       $("issueBtn").addEventListener("click", function () {
         var adminKey = adminKeyInput.value.trim();
         if (!adminKey) {
-          setStatus("issueStatus", "ADMIN_API_KEY를 입력해 주세요.", "error");
+          setStatus("issueStatus", T("needAdminKey"), "error");
           adminKeyInput.focus();
           return;
         }
@@ -714,7 +939,7 @@
 
         var btn = $("issueBtn");
         btn.disabled = true;
-        setStatus("issueStatus", "발급 중...", "pending");
+        setStatus("issueStatus", T("issuing"), "pending");
 
         fetch("/api/codes/issue", {
           method: "POST",
@@ -731,9 +956,10 @@
           .then(function (data) {
             lastCodes = Array.isArray(data.codes) ? data.codes : [];
             renderIssued(data);
+            var issuedCount = data.count != null ? data.count : lastCodes.length;
             setStatus(
               "issueStatus",
-              (data.count != null ? data.count : lastCodes.length) + "개 코드가 발급되었습니다.",
+              T(issuedCount === 1 ? "issuedOne" : "issuedMany", { count: issuedCount }),
               "ok"
             );
             if (lastCodes.length && !$("testCode").value.trim()) {
@@ -741,7 +967,7 @@
             }
           })
           .catch(function (err) {
-            setStatus("issueStatus", "발급 실패: " + (err && err.message ? err.message : err), "error");
+            setStatus("issueStatus", T("issueFailed") + (err && err.message ? err.message : err), "error");
           })
           .then(function () {
             btn.disabled = false;
@@ -763,7 +989,8 @@
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn small ghost";
-          btn.textContent = "Copy";
+          btn.setAttribute("data-i18n", "copy");
+          btn.textContent = T("copy");
           btn.addEventListener("click", function () {
             copyWithFeedback(btn, code);
           });
@@ -775,8 +1002,12 @@
 
         var metaParts = [];
         if (data.count != null) metaParts.push("count: " + data.count);
-        if (data.duration_days != null) metaParts.push(data.duration_days + "일");
-        if (data.max_uses != null) metaParts.push("최대 " + data.max_uses + "회 사용");
+        if (data.duration_days != null) {
+          metaParts.push(T(data.duration_days === 1 ? "dayOne" : "daysMany", { n: data.duration_days }));
+        }
+        if (data.max_uses != null) {
+          metaParts.push(T(data.max_uses === 1 ? "maxUsesOne" : "maxUsesMany", { n: data.max_uses }));
+        }
         if (data.storage) metaParts.push("storage: " + data.storage);
         if (data.note) metaParts.push("note: " + data.note);
         $("issueMeta").textContent = metaParts.join(" · ");
@@ -799,12 +1030,12 @@
         var email = $("testEmail").value.trim();
 
         if (!code) {
-          setStatus("testStatus", "테스트할 code를 입력해 주세요.", "error");
+          setStatus("testStatus", T("needCode"), "error");
           $("testCode").focus();
           return;
         }
         if (!deviceId) {
-          setStatus("testStatus", "device_id를 입력해 주세요.", "error");
+          setStatus("testStatus", T("needDeviceId"), "error");
           $("testDeviceId").focus();
           return;
         }
@@ -812,7 +1043,7 @@
         var btn = $("redeemBtn");
         btn.disabled = true;
         hideEl("testOutput");
-        setStatus("testStatus", "등록 중...", "pending");
+        setStatus("testStatus", T("redeeming"), "pending");
 
         var body = { code: code, device_id: deviceId };
         if (email) body.email = email;
@@ -829,13 +1060,17 @@
           .then(function (data) {
             showJson("testOutput", data);
             if (data && data.valid) {
-              setStatus("testStatus", "유효 · " + data.days_remaining + "일 남음", "ok");
+              setStatus(
+                "testStatus",
+                T(data.days_remaining === 1 ? "redeemValidOne" : "redeemValid", { n: data.days_remaining }),
+                "ok"
+              );
             } else {
-              setStatus("testStatus", "응답을 확인해 주세요.", "ok");
+              setStatus("testStatus", T("checkResponse"), "ok");
             }
           })
           .catch(function (err) {
-            setStatus("testStatus", "등록 실패: " + (err && err.message ? err.message : err), "error");
+            setStatus("testStatus", T("redeemFailed") + (err && err.message ? err.message : err), "error");
           })
           .then(function () {
             btn.disabled = false;
@@ -845,7 +1080,7 @@
       $("statusBtn").addEventListener("click", function () {
         var deviceId = $("testDeviceId").value.trim();
         if (!deviceId) {
-          setStatus("testStatus", "device_id를 입력해 주세요.", "error");
+          setStatus("testStatus", T("needDeviceId"), "error");
           $("testDeviceId").focus();
           return;
         }
@@ -853,7 +1088,7 @@
         var btn = $("statusBtn");
         btn.disabled = true;
         hideEl("testOutput");
-        setStatus("testStatus", "조회 중...", "pending");
+        setStatus("testStatus", T("checking"), "pending");
 
         fetch("/api/codes/status?device_id=" + encodeURIComponent(deviceId))
           .then(function (res) {
@@ -863,13 +1098,17 @@
           .then(function (data) {
             showJson("testOutput", data);
             if (data && data.active) {
-              setStatus("testStatus", "활성 · " + data.days_remaining + "일 남음", "ok");
+              setStatus(
+                "testStatus",
+                T(data.days_remaining === 1 ? "statusActiveOne" : "statusActive", { n: data.days_remaining }),
+                "ok"
+              );
             } else {
-              setStatus("testStatus", "비활성 (등록된 테스터 패스 없음)", "");
+              setStatus("testStatus", T("statusInactive"), "");
             }
           })
           .catch(function (err) {
-            setStatus("testStatus", "조회 실패: " + (err && err.message ? err.message : err), "error");
+            setStatus("testStatus", T("statusFailed") + (err && err.message ? err.message : err), "error");
           })
           .then(function () {
             btn.disabled = false;
@@ -882,14 +1121,14 @@
       $("indexBtn").addEventListener("click", function () {
         var adminKey = adminKeyInput.value.trim();
         if (!adminKey) {
-          setStatus("indexStatus", "ADMIN_API_KEY를 입력해 주세요.", "error");
+          setStatus("indexStatus", T("needAdminKey"), "error");
           adminKeyInput.focus();
           return;
         }
         var fileInput = $("manualFile");
         var file = fileInput.files && fileInput.files[0];
         if (!file) {
-          setStatus("indexStatus", "인덱싱할 PDF 파일을 선택해 주세요.", "error");
+          setStatus("indexStatus", T("needPdf"), "error");
           fileInput.focus();
           return;
         }
@@ -901,7 +1140,7 @@
 
         var btn = $("indexBtn");
         btn.disabled = true;
-        setStatus("indexStatus", "업로드 및 인덱싱 중... (" + file.name + ")", "pending");
+        setStatus("indexStatus", T("indexingFile", { name: file.name }), "pending");
 
         fetch("/api/manuals/index", {
           method: "POST",
@@ -916,10 +1155,14 @@
           })
           .then(function (data) {
             renderIndexResult(data);
-            setStatus("indexStatus", "인덱싱 완료 · " + data.total_pages + "페이지 / " + data.chunks_indexed + "청크", "ok");
+            setStatus(
+              "indexStatus",
+              T("indexedOk", { pages: data.total_pages, chunks: data.chunks_indexed }),
+              "ok"
+            );
           })
           .catch(function (err) {
-            setStatus("indexStatus", "인덱싱 실패: " + (err && err.message ? err.message : err), "error");
+            setStatus("indexStatus", T("indexFailed") + (err && err.message ? err.message : err), "error");
           })
           .then(function () {
             btn.disabled = false;
@@ -950,7 +1193,7 @@
       $("searchBtn").addEventListener("click", function () {
         var adminKey = adminKeyInput.value.trim();
         if (!adminKey) {
-          setStatus("searchStatus", "ADMIN_API_KEY를 입력해 주세요.", "error");
+          setStatus("searchStatus", T("needAdminKey"), "error");
           adminKeyInput.focus();
           return;
         }
@@ -958,19 +1201,19 @@
         var query = $("searchQuery").value.trim();
 
         if (!docId) {
-          setStatus("searchStatus", "document_id를 입력해 주세요.", "error");
+          setStatus("searchStatus", T("needDocId"), "error");
           $("searchDocId").focus();
           return;
         }
         if (!query) {
-          setStatus("searchStatus", "검색어(q)를 입력해 주세요.", "error");
+          setStatus("searchStatus", T("needQuery"), "error");
           $("searchQuery").focus();
           return;
         }
 
         var btn = $("searchBtn");
         btn.disabled = true;
-        setStatus("searchStatus", "검색 중...", "pending");
+        setStatus("searchStatus", T("searching"), "pending");
         $("searchMeta").classList.add("hidden");
         $("searchResults").innerHTML = "";
 
@@ -988,10 +1231,15 @@
           })
           .then(function (data) {
             renderSearchResults(data);
-            setStatus("searchStatus", "검색 완료 · " + (data.count != null ? data.count : 0) + "건", "ok");
+            var resultCount = data.count != null ? data.count : 0;
+            setStatus(
+              "searchStatus",
+              T(resultCount === 1 ? "searchDoneOne" : "searchDone", { n: resultCount }),
+              "ok"
+            );
           })
           .catch(function (err) {
-            setStatus("searchStatus", "검색 실패: " + (err && err.message ? err.message : err), "error");
+            setStatus("searchStatus", T("searchFailed") + (err && err.message ? err.message : err), "error");
           })
           .then(function () {
             btn.disabled = false;
@@ -1012,7 +1260,7 @@
         if (!results.length) {
           var empty = document.createElement("div");
           empty.className = "empty";
-          empty.textContent = "일치하는 청크가 없습니다.";
+          empty.textContent = T("noChunks");
           list.appendChild(empty);
           return;
         }
@@ -1036,6 +1284,16 @@
           list.appendChild(card);
         });
       }
+
+      var langButtons = document.querySelectorAll(".langSwitch button");
+      for (var lb = 0; lb < langButtons.length; lb++) {
+        (function (btn) {
+          btn.addEventListener("click", function () {
+            applyLang(btn.getAttribute("data-lang"));
+          });
+        })(langButtons[lb]);
+      }
+      applyLang(lang);
     })();
   </script>
 </body>

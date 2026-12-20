@@ -53,7 +53,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 4px 2px;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .brand {
       font-size: 20px;
@@ -67,6 +73,32 @@
       border-radius: 999px;
       background: var(--green-bg);
       color: var(--green);
+      white-space: nowrap;
+    }
+    .langSwitch {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--fill);
+    }
+    .langSwitch button {
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--quiet);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      min-height: 28px;
+      cursor: pointer;
+      transition: background 140ms ease-out, color 140ms ease-out;
+    }
+    .langSwitch button.active {
+      background: var(--key);
+      color: var(--on-key);
     }
     .card {
       background: var(--card);
@@ -217,97 +249,213 @@
   <div class="wrap">
     <div class="nav">
       <div class="brand">SnapFix</div>
-      <div class="pill">Early Access</div>
+      <div class="nav-right">
+        <div class="langSwitch" role="group" aria-label="Language / 언어">
+          <button type="button" data-lang="ko">한국어</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <div class="pill" data-i18n="earlyAccess">Early Access</div>
+      </div>
     </div>
 
     <div class="card hero">
-      <h1>One photo.<br>Exact fix. Zero guesswork.</h1>
-      <p>Stop digging through forums for 3D print failures or machine faults. SnapFix traces the root cause with 2 quick checks and gives you the exact settings or part specs to fix it.</p>
+      <h1><span data-i18n="heroTitle1">One photo.</span><br><span data-i18n="heroTitle2">Exact fix. Zero guesswork.</span></h1>
+      <p data-i18n="heroBody">Stop digging through forums for 3D print failures or machine faults. SnapFix traces the root cause with 2 quick checks and gives you the exact settings or part specs to fix it.</p>
       <div class="seg" role="tablist">
-        <button id="m-maker" class="active" type="button">For 3D Makers</button>
-        <button id="m-field" type="button">For Field Engineers</button>
+        <button id="m-maker" class="active" type="button" data-i18n="modeMaker">For 3D Makers</button>
+        <button id="m-field" type="button" data-i18n="modeField">For Field Engineers</button>
       </div>
       <div id="mode-copy" class="grid"></div>
     </div>
 
     <div class="card">
-      <div style="font-size:18px;font-weight:700;">Simple global pricing</div>
+      <div style="font-size:18px;font-weight:700;" data-i18n="pricingTitle">Simple global pricing</div>
       <div class="price-grid">
         <div class="price-card">
-          <div style="font-size:13px;font-weight:700;">Free</div>
+          <div style="font-size:13px;font-weight:700;" data-i18n="planFree">Free</div>
           <div class="price-num">$0</div>
-          <div class="d">3 diagnoses / month. Share a fix card to unlock +2 bonus scans.</div>
+          <div class="d" data-i18n="freeDesc">3 diagnoses / month. Share a fix card to unlock +2 bonus scans.</div>
         </div>
         <div class="price-card featured">
-          <div style="font-size:13px;font-weight:700;">Maker Pro</div>
-          <div class="price-num">$12<span style="font-size:13px;font-weight:500;">/mo</span></div>
-          <div class="d">Unlimited photo scans + .3mf &amp; .gcode slicer analysis + printer memory.</div>
+          <div style="font-size:13px;font-weight:700;" data-i18n="planMaker">Maker Pro</div>
+          <div class="price-num">$12<span style="font-size:13px;font-weight:500;" data-i18n="perMonth">/mo</span></div>
+          <div class="d" data-i18n="makerDesc">Unlimited photo scans + .3mf &amp; .gcode slicer analysis + printer memory.</div>
         </div>
         <div class="price-card">
-          <div style="font-size:13px;font-weight:700;">Field Tech</div>
-          <div class="price-num">$29<span style="font-size:13px;font-weight:500;">/mo</span></div>
-          <div class="d">Hands-free voice checks, manual RAG, and instant client PDF reports.</div>
+          <div style="font-size:13px;font-weight:700;" data-i18n="planField">Field Tech</div>
+          <div class="price-num">$29<span style="font-size:13px;font-weight:500;" data-i18n="perMonth">/mo</span></div>
+          <div class="d" data-i18n="fieldDesc">Hands-free voice checks, manual RAG, and instant client PDF reports.</div>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div style="font-size:18px;font-weight:700;">Join the waitlist</div>
-      <p style="margin:0;font-size:14px;color:var(--quiet);">Get early access + 1 month of Maker Pro free when we launch.</p>
+      <div style="font-size:18px;font-weight:700;" data-i18n="waitlistTitle">Join the waitlist</div>
+      <p style="margin:0;font-size:14px;color:var(--quiet);" data-i18n="waitlistSub">Get early access + 1 month of Maker Pro free when we launch.</p>
       <form id="waitlist-form" class="form-row">
-        <input id="email" type="email" placeholder="you@example.com" required>
-        <button class="btn" type="submit">Request Access</button>
+        <input id="email" type="email" placeholder="you@example.com" data-i18n-placeholder="emailPlaceholder" required>
+        <button class="btn" type="submit" data-i18n="requestAccess">Request Access</button>
       </form>
-      <div id="status" class="status">You're on the list! We'll send your invite soon.</div>
+      <div id="status" class="status" data-i18n="waitlistDone">You're on the list! We'll send your invite soon.</div>
     </div>
   </div>
 
   <script>
-    const COPY = {
-      maker: [
-        { k: "01 · SNAP & PARSE", v: "Photo + .3mf / .gcode", d: "Reads stringing, warping, or layer shifts alongside your exact slicer temperatures and speeds." },
-        { k: "02 · 2-STEP CHECK", v: "No generic advice", d: "Asks 2 fast yes/no questions to separate wet filament from mechanical or bed issues." },
-        { k: "03 · EXACT PATCH", v: "Numbers you can type", d: "Tells you: Nozzle 220°C → 205°C, Retraction 0.8mm → 1.4mm, plus a fix-log that learns your rig." }
-      ],
-      field: [
-        { k: "01 · SNAP & IDENTIFY", v: "Nameplate & fault photo", d: "Recognizes equipment, error codes, and wiring panels in seconds on site." },
-        { k: "02 · GUIDED TRACE", v: "Tool-exact next step", d: "Walks you through 24VAC or continuity checks one measurement at a time with safety calls." },
-        { k: "03 · PART & REPORT", v: "Specs + PDF sign-off", d: "Outputs likely causes, replacement part specs, and a clean service report." }
-      ]
+    const I18N = {
+      en: {
+        pageTitle: "SnapFix — Physical AI Debugger",
+        earlyAccess: "Early Access",
+        heroTitle1: "One photo.",
+        heroTitle2: "Exact fix. Zero guesswork.",
+        heroBody: "Stop digging through forums for 3D print failures or machine faults. SnapFix traces the root cause with 2 quick checks and gives you the exact settings or part specs to fix it.",
+        modeMaker: "For 3D Makers",
+        modeField: "For Field Engineers",
+        pricingTitle: "Simple global pricing",
+        planFree: "Free",
+        planMaker: "Maker Pro",
+        planField: "Field Tech",
+        perMonth: "/mo",
+        freeDesc: "3 diagnoses / month. Share a fix card to unlock +2 bonus scans.",
+        makerDesc: "Unlimited photo scans + .3mf & .gcode slicer analysis + printer memory.",
+        fieldDesc: "Hands-free voice checks, manual RAG, and instant client PDF reports.",
+        waitlistTitle: "Join the waitlist",
+        waitlistSub: "Get early access + 1 month of Maker Pro free when we launch.",
+        emailPlaceholder: "you@example.com",
+        requestAccess: "Request Access",
+        waitlistDone: "You're on the list! We'll send your invite soon.",
+        modes: {
+          maker: [
+            { k: "01 · SNAP & PARSE", v: "Photo + .3mf / .gcode", d: "Reads stringing, warping, or layer shifts alongside your exact slicer temperatures and speeds." },
+            { k: "02 · 2-STEP CHECK", v: "No generic advice", d: "Asks 2 fast yes/no questions to separate wet filament from mechanical or bed issues." },
+            { k: "03 · EXACT PATCH", v: "Numbers you can type", d: "Tells you: Nozzle 220°C → 205°C, Retraction 0.8mm → 1.4mm, plus a fix-log that learns your rig." }
+          ],
+          field: [
+            { k: "01 · SNAP & IDENTIFY", v: "Nameplate & fault photo", d: "Recognizes equipment, error codes, and wiring panels in seconds on site." },
+            { k: "02 · GUIDED TRACE", v: "Tool-exact next step", d: "Walks you through 24VAC or continuity checks one measurement at a time with safety calls." },
+            { k: "03 · PART & REPORT", v: "Specs + PDF sign-off", d: "Outputs likely causes, replacement part specs, and a clean service report." }
+          ]
+        }
+      },
+      ko: {
+        pageTitle: "SnapFix — 물리적 AI 디버거",
+        earlyAccess: "얼리 액세스",
+        heroTitle1: "사진 한 장.",
+        heroTitle2: "정확한 해결책. 추측은 끝.",
+        heroBody: "3D 프린팅 실패나 설비 고장을 두고 포럼을 뒤질 필요 없습니다. SnapFix가 간단한 확인 질문 2개로 원인을 역추적해, 바로 적용할 설정값이나 부품 스펙을 알려 드립니다.",
+        modeMaker: "3D 메이커용",
+        modeField: "현장 엔지니어용",
+        pricingTitle: "간단한 글로벌 요금제",
+        planFree: "무료",
+        planMaker: "Maker Pro",
+        planField: "Field Tech",
+        perMonth: "/월",
+        freeDesc: "월 3회 진단. 해결 카드를 공유하면 추가 스캔 2회를 드립니다.",
+        makerDesc: "무제한 사진 스캔 + .3mf · .gcode 슬라이서 분석 + 프린터 학습 기록.",
+        fieldDesc: "음성으로 하는 핸즈프리 점검, 매뉴얼 RAG, 즉석 고객용 PDF 리포트.",
+        waitlistTitle: "웨이트리스트 신청",
+        waitlistSub: "출시와 동시에 얼리 액세스와 Maker Pro 1개월 무료 이용권을 드립니다.",
+        emailPlaceholder: "you@example.com",
+        requestAccess: "액세스 신청",
+        waitlistDone: "신청이 완료되었습니다! 곧 초대 링크를 보내드릴게요.",
+        modes: {
+          maker: [
+            { k: "01 · 촬영 & 분석", v: "사진 + .3mf / .gcode", d: "필라멘트 늘어짐, 휨, 레이어 어긋남을 실제 슬라이서 온도·속도 값과 함께 읽어냅니다." },
+            { k: "02 · 2단계 확인", v: "뻔한 조언은 없습니다", d: "빠른 예/아니오 질문 2개로 필라멘트 흡습 문제와 기계·베드 문제를 구분합니다." },
+            { k: "03 · 정확한 해결", v: "바로 입력할 수 있는 수치", d: "노즐 220°C → 205°C, 리트랙션 0.8mm → 1.4mm처럼 정확한 값을 알려 주고, 내 장비에 맞춰 학습하는 수리 기록까지 남깁니다." }
+          ],
+          field: [
+            { k: "01 · 촬영 & 식별", v: "명판·고장 부위 사진", d: "현장에서 장비, 에러 코드, 배선반을 몇 초 만에 인식합니다." },
+            { k: "02 · 단계별 추적", v: "도구에 맞는 다음 단계", d: "24VAC나 연속성 확인을 한 번에 한 측정씩 안내하며, 안전 확인 사항을 함께 알려 줍니다." },
+            { k: "03 · 부품 & 리포트", v: "스펙 + PDF 서명", d: "유력한 원인, 교체 부품 스펙, 깔끔한 서비스 리포트를 출력합니다." }
+          ]
+        }
+      }
     };
 
+    const LANG_STORAGE_KEY = "snapfix_lang";
+    const SUPPORTED = ["ko", "en"];
+
+    function detectLang() {
+      try {
+        const fromQuery = (new URLSearchParams(window.location.search).get("lang") || "").toLowerCase();
+        if (SUPPORTED.includes(fromQuery)) return fromQuery;
+      } catch (e) {}
+      try {
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        if (SUPPORTED.includes(saved)) return saved;
+      } catch (e) {}
+      return (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
+    }
+
+    let lang = detectLang();
+    let activeMode = "maker";
+    let waitlistDone = false;
+
+    function t(key) {
+      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    }
+
     function renderMode(m) {
+      activeMode = m;
       const wrap = document.getElementById("mode-copy");
       wrap.innerHTML = "";
-      COPY[m].forEach((c) => {
+      I18N[lang].modes[m].forEach((c) => {
         const div = document.createElement("div");
         div.className = "tile";
         div.innerHTML = `<div class="k">${c.k}</div><div class="v">${c.v}</div><div class="d">${c.d}</div>`;
         wrap.appendChild(div);
       });
+      document.getElementById("m-maker").classList.toggle("active", m === "maker");
+      document.getElementById("m-field").classList.toggle("active", m === "field");
     }
 
-    document.getElementById("m-maker").onclick = () => {
-      document.getElementById("m-maker").classList.add("active");
-      document.getElementById("m-field").classList.remove("active");
-      renderMode("maker");
-    };
-    document.getElementById("m-field").onclick = () => {
-      document.getElementById("m-field").classList.add("active");
-      document.getElementById("m-maker").classList.remove("active");
-      renderMode("field");
-    };
+    function applyLang(next) {
+      lang = next;
+      try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+      document.documentElement.lang = lang;
+      document.title = t("pageTitle");
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+      });
+      document.querySelectorAll(".langSwitch button").forEach((btn) => {
+        const active = btn.getAttribute("data-lang") === lang;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      renderMode(activeMode);
+      if (waitlistDone) {
+        document.getElementById("status").textContent = t("waitlistDone");
+      }
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.history.replaceState({}, "", url);
+      } catch (e) {}
+    }
+
+    document.getElementById("m-maker").onclick = () => renderMode("maker");
+    document.getElementById("m-field").onclick = () => renderMode("field");
+
+    document.querySelectorAll(".langSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang")));
+    });
 
     document.getElementById("waitlist-form").onsubmit = (e) => {
       e.preventDefault();
       const email = document.getElementById("email").value.trim();
       if (!email) return;
       localStorage.setItem("waitlist_" + Date.now(), email);
-      document.getElementById("status").style.display = "block";
+      waitlistDone = true;
+      const status = document.getElementById("status");
+      status.textContent = t("waitlistDone");
+      status.style.display = "block";
       document.getElementById("email").value = "";
     };
 
-    renderMode("maker");
+    applyLang(lang);
   </script>
 </body>
 </html>

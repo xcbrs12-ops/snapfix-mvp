@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { submitFeedback } from "../lib/api";
 import type { Mode, Step2Response } from "../lib/api";
+import { useLocale } from "../lib/i18n";
 import { saveDiagnosisLog } from "../lib/local-logs";
 
 type Params = { result?: string; equipment?: string; mode?: string; symptom?: string };
@@ -33,6 +34,7 @@ function confidenceColor(pct: number): string {
 }
 
 export default function PrescriptionScreen() {
+  const { locale, t } = useLocale();
   const params = useLocalSearchParams<Params>();
   const result = useMemo(() => parseResult(params.result), [params.result]);
   const equipment = params.equipment || "";
@@ -64,12 +66,10 @@ export default function PrescriptionScreen() {
   if (!result) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyTitle}>처방 정보가 없습니다</Text>
-        <Text style={styles.emptySub}>
-          역추적 질문에 답하면 처방 카드가 만들어집니다. 처음부터 다시 진행해 주세요.
-        </Text>
+        <Text style={styles.emptyTitle}>{t("rx.emptyTitle")}</Text>
+        <Text style={styles.emptySub}>{t("rx.emptySub")}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace("/")}>
-          <Text style={styles.primaryTxt}>처음으로</Text>
+          <Text style={styles.primaryTxt}>{t("common.goHome")}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -84,12 +84,15 @@ export default function PrescriptionScreen() {
     setSubmitting(solved);
     setError(null);
     try {
-      await submitFeedback({
-        diagnosis_id: diagnosisId,
-        equipment,
-        solved,
-        note: note.trim() ? note.trim() : null,
-      });
+      await submitFeedback(
+        {
+          diagnosis_id: diagnosisId,
+          equipment,
+          solved,
+          note: note.trim() ? note.trim() : null,
+        },
+        locale
+      );
       await saveDiagnosisLog({
         id: diagnosisId,
         equipment,
@@ -101,7 +104,7 @@ export default function PrescriptionScreen() {
       });
       setFeedbackDone(solved);
     } catch (e: any) {
-      setError(e?.message || "피드백 전송에 실패했습니다. 다시 시도해 주세요.");
+      setError(e?.message || t("rx.feedbackFailed"));
     } finally {
       setSubmitting(null);
     }
@@ -112,17 +115,19 @@ export default function PrescriptionScreen() {
       <View style={styles.heroCard}>
         <View style={styles.badgeRow}>
           <View style={[styles.confidenceBadge, { backgroundColor: confidenceColor(confidence) }]}>
-            <Text style={styles.confidenceTxt}>확신도 {confidence}%</Text>
+            <Text style={styles.confidenceTxt}>{t("rx.confidence", { n: confidence })}</Text>
           </View>
           {!!equipment && <Text style={styles.equipmentTxt}>{equipment}</Text>}
         </View>
-        <Text style={styles.rootCauseLabel}>추정 원인</Text>
-        <Text style={styles.rootCauseTxt}>{result.root_cause || "원인을 특정하지 못했습니다."}</Text>
+        <Text style={styles.rootCauseLabel}>{t("rx.rootCauseLabel")}</Text>
+        <Text style={styles.rootCauseTxt}>
+          {result.root_cause || t("rx.rootCauseUnknown")}
+        </Text>
       </View>
 
       <View>
-        <Text style={styles.sectionTitle}>바로 실행할 처방 {actions.length}개</Text>
-        <Text style={styles.sectionSub}>위에서부터 순서대로 적용해 보세요.</Text>
+        <Text style={styles.sectionTitle}>{t("rx.actionsTitle", { n: actions.length })}</Text>
+        <Text style={styles.sectionSub}>{t("rx.actionsSub")}</Text>
       </View>
 
       {actions.map((action, idx) => (
@@ -139,21 +144,19 @@ export default function PrescriptionScreen() {
 
       {!!result.safety_note && (
         <View style={styles.safetyCard}>
-          <Text style={styles.safetyTitle}>안전 주의사항</Text>
+          <Text style={styles.safetyTitle}>{t("rx.safetyTitle")}</Text>
           <Text style={styles.safetyTxt}>{result.safety_note}</Text>
         </View>
       )}
 
       <View style={styles.feedbackCard}>
-        <Text style={styles.feedbackTitle}>이 처방으로 해결됐나요?</Text>
+        <Text style={styles.feedbackTitle}>{t("rx.feedbackTitle")}</Text>
         {feedbackDone === null ? (
           <>
-            <Text style={styles.feedbackSub}>
-              결과를 남겨 주시면 같은 장비·증상의 다음 진단 정확도가 올라갑니다.
-            </Text>
+            <Text style={styles.feedbackSub}>{t("rx.feedbackSub")}</Text>
             <TextInput
               style={styles.noteInput}
-              placeholder="추가 메모 (선택) — 예: 노즐 205℃로 낮추니 해결"
+              placeholder={t("rx.notePlaceholder")}
               placeholderTextColor="#9AA0A8"
               value={note}
               onChangeText={setNote}
@@ -170,7 +173,7 @@ export default function PrescriptionScreen() {
                 {submitting === true ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.solvedBtnTxt}>해결됨</Text>
+                  <Text style={styles.solvedBtnTxt}>{t("rx.solved")}</Text>
                 )}
               </TouchableOpacity>
               <TouchableOpacity
@@ -182,7 +185,7 @@ export default function PrescriptionScreen() {
                 {submitting === false ? (
                   <ActivityIndicator color="#111214" />
                 ) : (
-                  <Text style={styles.unsolvedBtnTxt}>아직 안 됨</Text>
+                  <Text style={styles.unsolvedBtnTxt}>{t("rx.unsolved")}</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -190,12 +193,10 @@ export default function PrescriptionScreen() {
         ) : (
           <View style={styles.thanksBox}>
             <Text style={styles.thanksTitle}>
-              {feedbackDone ? "해결되어 다행이에요!" : "피드백 감사합니다"}
+              {feedbackDone ? t("rx.thanksSolvedTitle") : t("rx.thanksTitle")}
             </Text>
             <Text style={styles.thanksSub}>
-              {feedbackDone
-                ? "이 결과는 같은 장비의 다음 진단에 반영됩니다."
-                : "다른 처방이 필요하면 사진을 다시 올려 새로 진단해 보세요."}
+              {feedbackDone ? t("rx.thanksSolvedSub") : t("rx.thanksUnsolvedSub")}
             </Text>
           </View>
         )}
@@ -203,7 +204,7 @@ export default function PrescriptionScreen() {
       </View>
 
       <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace("/")}>
-        <Text style={styles.primaryTxt}>새 진단 시작</Text>
+        <Text style={styles.primaryTxt}>{t("rx.startNew")}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
