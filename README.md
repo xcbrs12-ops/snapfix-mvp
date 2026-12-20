@@ -39,7 +39,7 @@ snapfix-mvp/
 
 | 변수 | 사용처 | 설명 |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | backend | `/api/diagnose/step1`, `/api/diagnose/step2` 호출에 필요 |
+| `GEMINI_API_KEY` | backend | `/api/diagnose/step1`, `/api/diagnose/step2` 호출에 필요 (Google Gemini API) |
 | `SUPABASE_URL`, `SUPABASE_KEY` | backend | 설정 시 `/api/feedback`이 `feedback_logs` 테이블에 저장. 미설정 시 서버 로그로만 기록 |
 | `EXPO_PUBLIC_API_URL` | app | 앱이 호출할 백엔드 주소 (기본값 `http://localhost:8000`) |
 

@@ -30,15 +30,35 @@ app.add_middleware(
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50MB
 
 
-def _get_openai_client():
-    """Create the OpenAI client lazily so the API can boot without a key
-    (e.g. for /api/parse-slicer and /api/feedback)."""
-    api_key = os.environ.get("OPENAI_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=503, detail="OPENAI_API_KEY is not configured.")
-    from openai import OpenAI
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_API_URL = (
+    f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+)
 
-    return OpenAI(api_key=api_key)
+
+def _get_gemini_api_key() -> str:
+    """Read the Gemini API key lazily so the API can boot without a key
+    (e.g. for /api/parse-slicer and /api/feedback)."""
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured.")
+    return api_key
+
+
+async def _generate_json_with_gemini(api_key: str, system_prompt: str, parts: list[dict]) -> dict:
+    """Call Gemini generateContent with JSON output mode and parse the JSON reply."""
+    url = f"{GEMINI_API_URL}?key={api_key}"
+    payload = {
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        resp = await client.post(url, json=payload)
+        resp.raise_for_status()
+        data = resp.json()
+    text = data["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(text)
 
 
 class Step1Request(BaseModel):
@@ -95,30 +115,22 @@ Return strictly valid JSON:
 
 @app.post("/api/diagnose/step1")
 async def diagnose_step1(req: Step1Request):
-    client = _get_openai_client()
+    api_key = _get_gemini_api_key()
     try:
         user_text = f"Mode: {req.mode}\nEquipment hint: {req.equipment_hint or 'unknown'}"
         if req.slicer_settings:
             user_text += f"\nSlicer settings: {json.dumps(req.slicer_settings)}"
 
-        resp = client.chat.completions.create(
-            model="gpt-4o",
-            response_format={"type": "json_object"},
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT_STEP1},
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": user_text},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/jpeg;base64,{req.image_base64}"},
-                        },
-                    ],
-                },
-            ],
-        )
-        return json.loads(resp.choices[0].message.content)
+        parts = [
+            {"text": user_text},
+            {
+                "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": req.image_base64,
+                }
+            },
+        ]
+        return await _generate_json_with_gemini(api_key, SYSTEM_PROMPT_STEP1, parts)
     except HTTPException:
         raise
     except Exception as e:
@@ -127,7 +139,7 @@ async def diagnose_step1(req: Step1Request):
 
 @app.post("/api/diagnose/step2")
 async def diagnose_step2(req: Step2Request):
-    client = _get_openai_client()
+    api_key = _get_gemini_api_key()
     try:
         prompt = (
             f"Mode: {req.mode}\n"
@@ -135,15 +147,8 @@ async def diagnose_step2(req: Step2Request):
             f"Symptom: {req.symptom_summary}\n"
             f"Follow-up answers: {json.dumps(req.qa_pairs, ensure_ascii=False)}"
         )
-        resp = client.chat.completions.create(
-            model="gpt-4o",
-            response_format={"type": "json_object"},
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT_STEP2},
-                {"role": "user", "content": prompt},
-            ],
-        )
-        prescription = json.loads(resp.choices[0].message.content)
+        parts = [{"text": prompt}]
+        prescription = await _generate_json_with_gemini(api_key, SYSTEM_PROMPT_STEP2, parts)
         # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
         prescription.setdefault("diagnosis_id", str(uuid.uuid4()))
         return prescription
