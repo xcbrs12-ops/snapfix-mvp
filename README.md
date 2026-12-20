@@ -36,8 +36,9 @@ snapfix-mvp/
 2. `POST /api/diagnose/step1`: 사진(base64) + 모드(`maker` | `field`) + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성
 3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환
 4. `POST /api/feedback`: `diagnosis_id`, `equipment`, `solved: true | false`, `note` 저장 → 동일 장비/증상 정확도 개선 DB 축적
-5. `POST /api/manuals/index`: 대형 매뉴얼 인덱싱 (JSON `{equipment, title, pages[]}` 또는 multipart PDF 업로드). 페이지를 ~1,500자 청크로 분할 저장
-6. `GET /api/manuals/search`: `document_id`, `q`, `limit=5`로 상위 매칭 청크 검색 (`/api/diagnose/step1`, `/step2`에 `manual_document_id`를 넘기면 자동으로 top 5 청크를 `manual_context`로 주입)
+5. `POST /api/manuals/index`: 어드민 전용(`X-Admin-Key` == `ADMIN_API_KEY`). 대형 매뉴얼 인덱싱 (JSON `{equipment, title, pages[]}` 또는 multipart PDF 업로드). 페이지를 ~1,500자 청크로 분할 저장
+6. `GET /api/manuals/search`: `document_id`, `q`, `limit=5`로 상위 매칭 청크 검색. 어드민(`X-Admin-Key`) 또는 활성 테스터 기기(`X-Device-Id`)만 허용 (`/api/diagnose/step1`, `/step2`에 `manual_document_id`를 넘기면 자동으로 top 5 청크를 `manual_context`로 주입)
+   - `POST /api/parse-manual`도 동일하게 어드민(`X-Admin-Key`) 또는 활성 테스터 기기(`X-Device-Id`)만 허용
 7. `POST /api/codes/issue`: 어드민(`X-Admin-Key` == `ADMIN_API_KEY`)이 30일 테스터 초대 코드 발급 (`SNAP-XXXX-XXXX`)
 8. `POST /api/codes/redeem`: 테스터 코드 등록(`code`, `device_id`, 선택 `email`) → `plan: "tester_30d"`, 만료일/잔여일 반환
 9. `GET /api/codes/status?device_id=...`: 기기의 활성 테스터 플랜 여부 확인. 활성 테스터 기기(`X-Device-Id`)는 일일 진단 한도가 50회(`TESTER_DAILY_LIMIT`)로 상향됨
@@ -50,7 +51,7 @@ snapfix-mvp/
 | `DIAGNOSE_DAILY_LIMIT` | backend | IP당 24시간 무료 진단 한도 (기본값 `5`, `/api/diagnose/step1` 기준 카운트). `step2`는 같은 값의 3배까지 허용. 초과 시 HTTP 429 |
 | `SUPABASE_URL`, `SUPABASE_KEY` | backend | 설정 시 `/api/feedback`이 `feedback_logs` 테이블에 저장. 미설정 시 서버 로그로만 기록 |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | backend | 둘 다 설정 시 매뉴얼 인덱싱/검색과 테스터 코드가 Supabase REST(`manual_documents`, `manual_chunks`, `tester_codes`, `tester_redemptions`)에 저장됨. 미설정 시 인메모리 저장소(`storage: "memory"`)로 동작 |
-| `ADMIN_API_KEY` | backend | `/api/codes/issue`의 `X-Admin-Key` 헤더와 일치해야 함. 미설정 시 503을 반환해 코드 발급을 차단 |
+| `ADMIN_API_KEY` | backend | `/api/codes/issue`, `/api/manuals/index`의 `X-Admin-Key` 헤더와 일치해야 하며, `/api/manuals/search`·`/api/parse-manual`은 유효한 `X-Admin-Key` 또는 활성 테스터 기기(`X-Device-Id`)여야 함. 미설정 시 `/api/codes/issue`·`/api/manuals/index`는 503을 반환해 차단 |
 | `TESTER_DAILY_LIMIT` | backend | 활성 테스터 코드를 등록한 기기(`X-Device-Id` 헤더)의 일일 진단 한도 (기본값 `50`, `step2`는 3배) |
 | `EXPO_PUBLIC_API_URL` | app | 앱이 호출할 백엔드 주소 (기본값 `http://localhost:8000`) |
 

@@ -414,8 +414,9 @@ def _extract_manual_context(filename: str, raw: bytes) -> tuple[int, str]:
 
 
 @app.post("/api/parse-manual")
-async def parse_manual(file: UploadFile = File(...)):
+async def parse_manual(request: Request, file: UploadFile = File(...)):
     """Upload a PDF service manual and get page-tagged text for manual-grounded diagnosis."""
+    await _require_admin_or_active_tester(request)
     filename = file.filename or ""
     raw = await file.read(MAX_MANUAL_BYTES + 1)
     if not raw:
@@ -803,6 +804,7 @@ async def _retrieve_manual_context(document_id: str, query: str, limit: int = 5)
 @app.post("/api/manuals/index")
 async def index_manual(request: Request):
     """Index a large manual: JSON {equipment, title, pages[]} or multipart PDF upload."""
+    _require_admin_key(request)
     content_type = (request.headers.get("content-type") or "").lower()
     pages: list[tuple[int, str]] = []
     if content_type.startswith("multipart/form-data"):
@@ -924,7 +926,8 @@ async def index_manual(request: Request):
 
 
 @app.get("/api/manuals/search")
-async def search_manual(document_id: str, q: str, limit: int = 5):
+async def search_manual(document_id: str, q: str, request: Request, limit: int = 5):
+    await _require_admin_or_active_tester(request)
     query = (q or "").strip()
     if not query:
         raise HTTPException(status_code=400, detail="Query parameter 'q' must not be empty.")
@@ -963,6 +966,32 @@ def _require_admin_key(request: Request) -> None:
     provided = (request.headers.get("x-admin-key") or "").strip()
     if not provided or not hmac.compare_digest(provided, expected):
         raise HTTPException(status_code=401, detail="Invalid or missing X-Admin-Key")
+
+
+def _has_valid_admin_key(request: Request) -> bool:
+    expected = os.environ.get("ADMIN_API_KEY", "").strip()
+    if not expected:
+        return False
+    provided = (request.headers.get("x-admin-key") or "").strip()
+    return bool(provided) and hmac.compare_digest(provided, expected)
+
+
+async def _require_admin_or_active_tester(request: Request) -> None:
+    """Allow either a valid X-Admin-Key or a device with an active tester pass."""
+    if _has_valid_admin_key(request):
+        return
+    device_id = _request_device_id(request)
+    if device_id and await _device_has_active_tester(device_id):
+        return
+    if (request.headers.get("x-admin-key") or "").strip() or device_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid X-Admin-Key and no active tester pass for this device",
+        )
+    raise HTTPException(
+        status_code=401,
+        detail="Requires a valid X-Admin-Key or an active tester pass (X-Device-Id)",
+    )
 
 
 def _generate_tester_code(prefix: str) -> str:

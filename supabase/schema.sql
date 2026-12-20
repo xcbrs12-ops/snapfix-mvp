@@ -101,7 +101,10 @@ as $$
   limit greatest(1, least(coalesce(p_limit, 5), 50));
 $$;
 
-grant execute on function public.search_manual_chunks(uuid, text, int) to anon, authenticated;
+-- Only the backend's service_role key may run manual search; clients never call this RPC directly.
+-- PostgreSQL grants EXECUTE to PUBLIC by default, so revoke PUBLIC as well as anon/authenticated.
+revoke all on function public.search_manual_chunks(uuid, text, int) from public, anon, authenticated;
+grant execute on function public.search_manual_chunks(uuid, text, int) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 30-day free tester invite codes

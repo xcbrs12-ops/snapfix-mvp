@@ -89,6 +89,8 @@ def _make_pdf(pages):
 
 
 class BaseTest(unittest.TestCase):
+    ADMIN_KEY = "test-admin-key"
+
     def setUp(self):
         self.client = TestClient(snapfix_main.app)
         self._saved_env = {key: os.environ.get(key) for key in ENV_KEYS}
@@ -102,9 +104,20 @@ class BaseTest(unittest.TestCase):
             else:
                 os.environ[key] = value
 
+    def _auth_admin(self):
+        os.environ["ADMIN_API_KEY"] = self.ADMIN_KEY
+        return {"X-Admin-Key": self.ADMIN_KEY}
+
+    def _active_tester_headers(self, device_id="dev-tester"):
+        code = self._issue_one()
+        redeem = self.client.post("/api/codes/redeem", json={"code": code, "device_id": device_id})
+        self.assertEqual(redeem.status_code, 200, redeem.text)
+        return {"X-Device-Id": device_id}
+
     def _index_sample_manual(self):
         response = self.client.post(
             "/api/manuals/index",
+            headers=self._auth_admin(),
             json={
                 "equipment": "Bambu Lab X1 Carbon",
                 "title": "X1C Service Manual",
@@ -121,12 +134,10 @@ class BaseTest(unittest.TestCase):
         return response.json()
 
     def _issue_one(self, **overrides):
-        os.environ["ADMIN_API_KEY"] = "test-admin-key"
+        headers = self._auth_admin()
         payload = {"count": 1, "duration_days": 30, "max_uses": 1, "prefix": "SNAP", "note": "test"}
         payload.update(overrides)
-        response = self.client.post(
-            "/api/codes/issue", json=payload, headers={"X-Admin-Key": "test-admin-key"}
-        )
+        response = self.client.post("/api/codes/issue", json=payload, headers=headers)
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["codes"][0]
 
@@ -142,8 +153,11 @@ class ManualIndexSearchTests(BaseTest):
         # Page 12 is ~3000 chars, so it must be split into multiple ~1500-char chunks.
         self.assertGreaterEqual(body["chunks_indexed"], 3)
 
+        admin = {"X-Admin-Key": self.ADMIN_KEY}
         search = self.client.get(
-            "/api/manuals/search", params={"document_id": doc_id, "q": "nozzle clog", "limit": 5}
+            "/api/manuals/search",
+            params={"document_id": doc_id, "q": "nozzle clog", "limit": 5},
+            headers=admin,
         )
         self.assertEqual(search.status_code, 200, search.text)
         search_body = search.json()
@@ -157,42 +171,60 @@ class ManualIndexSearchTests(BaseTest):
 
         # Limit is respected and non-matching queries return nothing.
         limited = self.client.get(
-            "/api/manuals/search", params={"document_id": doc_id, "q": "nozzle", "limit": 1}
+            "/api/manuals/search",
+            params={"document_id": doc_id, "q": "nozzle", "limit": 1},
+            headers=admin,
         )
         self.assertEqual(len(limited.json()["results"]), 1)
         none = self.client.get(
-            "/api/manuals/search", params={"document_id": doc_id, "q": "zzzz-not-there"}
+            "/api/manuals/search",
+            params={"document_id": doc_id, "q": "zzzz-not-there"},
+            headers=admin,
         )
         self.assertEqual(none.status_code, 200)
         self.assertEqual(none.json()["count"], 0)
 
         # Korean / partial keyword fallback (ILIKE-style substring search).
-        ko = self.client.get("/api/manuals/search", params={"document_id": doc_id, "q": "PTFE tube"})
+        ko = self.client.get(
+            "/api/manuals/search", params={"document_id": doc_id, "q": "PTFE tube"}, headers=admin
+        )
         self.assertEqual(ko.status_code, 200)
         self.assertGreater(ko.json()["count"], 0)
 
     def test_search_validation(self):
         body = self._index_sample_manual()
-        empty_q = self.client.get("/api/manuals/search", params={"document_id": body["document_id"], "q": "  "})
+        admin = {"X-Admin-Key": self.ADMIN_KEY}
+        empty_q = self.client.get(
+            "/api/manuals/search", params={"document_id": body["document_id"], "q": "  "}, headers=admin
+        )
         self.assertEqual(empty_q.status_code, 400)
         missing_doc = self.client.get(
             "/api/manuals/search",
             params={"document_id": "00000000-0000-0000-0000-000000000000", "q": "nozzle"},
+            headers=admin,
         )
         self.assertEqual(missing_doc.status_code, 404)
-        bad_uuid = self.client.get("/api/manuals/search", params={"document_id": "not-a-uuid", "q": "nozzle"})
+        bad_uuid = self.client.get(
+            "/api/manuals/search", params={"document_id": "not-a-uuid", "q": "nozzle"}, headers=admin
+        )
         self.assertEqual(bad_uuid.status_code, 404)
 
     def test_index_validation(self):
-        no_pages = self.client.post("/api/manuals/index", json={"equipment": "X", "title": "T", "pages": []})
+        admin = self._auth_admin()
+        no_pages = self.client.post(
+            "/api/manuals/index", json={"equipment": "X", "title": "T", "pages": []}, headers=admin
+        )
         self.assertEqual(no_pages.status_code, 400)
         no_equipment = self.client.post(
-            "/api/manuals/index", json={"title": "T", "pages": [{"page_number": 1, "content": "text"}]}
+            "/api/manuals/index",
+            json={"title": "T", "pages": [{"page_number": 1, "content": "text"}]},
+            headers=admin,
         )
         self.assertEqual(no_equipment.status_code, 400)
         blank = self.client.post(
             "/api/manuals/index",
             json={"equipment": "X", "title": "T", "pages": [{"page_number": 1, "content": "   "}]},
+            headers=admin,
         )
         self.assertEqual(blank.status_code, 400)
 
@@ -203,10 +235,12 @@ class ManualIndexSearchTests(BaseTest):
                 "Second page: nozzle clog troubleshooting at 220C.",
             ]
         )
+        admin = self._auth_admin()
         response = self.client.post(
             "/api/manuals/index",
             data={"equipment": "Ultimaker S5", "title": "S5 Service Manual"},
             files={"file": ("s5_manual.pdf", pdf_bytes, "application/pdf")},
+            headers=admin,
         )
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
@@ -215,7 +249,9 @@ class ManualIndexSearchTests(BaseTest):
         self.assertEqual(body["storage"], "memory")
 
         search = self.client.get(
-            "/api/manuals/search", params={"document_id": body["document_id"], "q": "nozzle clog"}
+            "/api/manuals/search",
+            params={"document_id": body["document_id"], "q": "nozzle clog"},
+            headers=admin,
         )
         self.assertEqual(search.status_code, 200, search.text)
         results = search.json()["results"]
@@ -226,6 +262,7 @@ class ManualIndexSearchTests(BaseTest):
             "/api/manuals/index",
             data={"equipment": "X", "title": "T"},
             files={"file": ("notes.txt", b"plain text", "text/plain")},
+            headers=admin,
         )
         self.assertEqual(not_pdf.status_code, 400)
 
@@ -358,6 +395,135 @@ class TesterCodeTests(BaseTest):
         self.assertEqual(blank_device.status_code, 400)
         missing_param = self.client.get("/api/codes/status")
         self.assertEqual(missing_param.status_code, 422)
+
+
+class ManualEndpointAuthTests(BaseTest):
+    def test_index_requires_admin_key_only(self):
+        payload = {
+            "equipment": "X",
+            "title": "T",
+            "pages": [{"page_number": 1, "content": "sample manual text"}],
+        }
+        # ADMIN_API_KEY unset -> 503, matching /api/codes/issue.
+        unconfigured = self.client.post("/api/manuals/index", json=payload)
+        self.assertEqual(unconfigured.status_code, 503)
+
+        os.environ["ADMIN_API_KEY"] = self.ADMIN_KEY
+        # Missing or wrong admin key -> 401.
+        self.assertEqual(self.client.post("/api/manuals/index", json=payload).status_code, 401)
+        wrong = self.client.post("/api/manuals/index", json=payload, headers={"X-Admin-Key": "wrong"})
+        self.assertEqual(wrong.status_code, 401)
+        # An active tester device alone is not enough to index manuals.
+        tester_headers = self._active_tester_headers("dev-index-tester")
+        tester = self.client.post("/api/manuals/index", json=payload, headers=tester_headers)
+        self.assertEqual(tester.status_code, 401)
+        # Valid admin key -> 200.
+        ok = self.client.post("/api/manuals/index", json=payload, headers={"X-Admin-Key": self.ADMIN_KEY})
+        self.assertEqual(ok.status_code, 200, ok.text)
+        self.assertEqual(ok.json()["chunks_indexed"], 1)
+
+    def test_search_requires_admin_or_active_tester(self):
+        doc_id = self._index_sample_manual()["document_id"]
+        params = {"document_id": doc_id, "q": "nozzle clog"}
+
+        # No credentials -> 401.
+        self.assertEqual(self.client.get("/api/manuals/search", params=params).status_code, 401)
+        # Wrong admin key -> 403.
+        wrong = self.client.get("/api/manuals/search", params=params, headers={"X-Admin-Key": "wrong"})
+        self.assertEqual(wrong.status_code, 403)
+        # Unknown / inactive device -> 403.
+        unknown = self.client.get("/api/manuals/search", params=params, headers={"X-Device-Id": "dev-unknown"})
+        self.assertEqual(unknown.status_code, 403)
+
+        # Valid admin key -> 200.
+        ok_admin = self.client.get(
+            "/api/manuals/search", params=params, headers={"X-Admin-Key": self.ADMIN_KEY}
+        )
+        self.assertEqual(ok_admin.status_code, 200, ok_admin.text)
+        self.assertGreater(ok_admin.json()["count"], 0)
+
+        # Active tester device -> 200.
+        tester_headers = self._active_tester_headers("dev-search-tester")
+        ok_tester = self.client.get("/api/manuals/search", params=params, headers=tester_headers)
+        self.assertEqual(ok_tester.status_code, 200, ok_tester.text)
+        self.assertGreater(ok_tester.json()["count"], 0)
+
+        # Expired tester pass -> 403.
+        for redemption in snapfix_main._memory_tester_redemptions:
+            if redemption["device_id"] == "dev-search-tester":
+                redemption["expires_at"] = (
+                    snapfix_main._now_utc() - timedelta(seconds=5)
+                ).isoformat()
+        expired = self.client.get("/api/manuals/search", params=params, headers=tester_headers)
+        self.assertEqual(expired.status_code, 403)
+
+    def test_search_tester_works_without_admin_key_configured(self):
+        doc_id = self._index_sample_manual()["document_id"]
+        tester_headers = self._active_tester_headers("dev-search-tester-2")
+        os.environ.pop("ADMIN_API_KEY", None)
+        ok = self.client.get(
+            "/api/manuals/search",
+            params={"document_id": doc_id, "q": "nozzle clog"},
+            headers=tester_headers,
+        )
+        self.assertEqual(ok.status_code, 200, ok.text)
+        self.assertGreater(ok.json()["count"], 0)
+        # Without ADMIN_API_KEY configured, an admin-header value cannot unlock the endpoint.
+        denied = self.client.get(
+            "/api/manuals/search",
+            params={"document_id": doc_id, "q": "nozzle clog"},
+            headers={"X-Admin-Key": self.ADMIN_KEY},
+        )
+        self.assertEqual(denied.status_code, 403)
+
+    def test_parse_manual_requires_admin_or_active_tester(self):
+        pdf_bytes = _make_pdf(["Nozzle clog troubleshooting at 220C."])
+
+        def upload(headers=None):
+            return self.client.post(
+                "/api/parse-manual",
+                files={"file": ("manual.pdf", pdf_bytes, "application/pdf")},
+                headers=headers or {},
+            )
+
+        # No credentials -> 401.
+        self.assertEqual(upload().status_code, 401)
+        # Wrong admin key -> 403.
+        self.assertEqual(upload({"X-Admin-Key": "wrong"}).status_code, 403)
+        # Inactive device -> 403.
+        self.assertEqual(upload({"X-Device-Id": "dev-unknown"}).status_code, 403)
+        # ADMIN_API_KEY unset: the admin path stays locked.
+        self.assertEqual(upload({"X-Admin-Key": self.ADMIN_KEY}).status_code, 403)
+
+        # Valid admin key -> 200.
+        admin = self._auth_admin()
+        ok_admin = upload(admin)
+        self.assertEqual(ok_admin.status_code, 200, ok_admin.text)
+        body = ok_admin.json()
+        self.assertEqual(body["page_count"], 1)
+        self.assertIn("Nozzle clog troubleshooting", body["manual_context"])
+
+        # Active tester device -> 200.
+        tester_headers = self._active_tester_headers("dev-parse-tester")
+        ok_tester = upload(tester_headers)
+        self.assertEqual(ok_tester.status_code, 200, ok_tester.text)
+        self.assertIn("Nozzle clog troubleshooting", ok_tester.json()["manual_context"])
+
+        # Expired tester pass -> 403.
+        for redemption in snapfix_main._memory_tester_redemptions:
+            if redemption["device_id"] == "dev-parse-tester":
+                redemption["expires_at"] = (
+                    snapfix_main._now_utc() - timedelta(seconds=5)
+                ).isoformat()
+        self.assertEqual(upload(tester_headers).status_code, 403)
+
+        # Authorized request with a non-PDF is still rejected with 400.
+        not_pdf = self.client.post(
+            "/api/parse-manual",
+            files={"file": ("notes.txt", b"plain text", "text/plain")},
+            headers=admin,
+        )
+        self.assertEqual(not_pdf.status_code, 400)
 
 
 class DiagnosisIntegrationTests(BaseTest):

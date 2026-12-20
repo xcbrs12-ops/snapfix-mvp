@@ -880,6 +880,12 @@
       // Section B — Manual PDF index
       // ---------------------------------------------------------------
       $("indexBtn").addEventListener("click", function () {
+        var adminKey = adminKeyInput.value.trim();
+        if (!adminKey) {
+          setStatus("indexStatus", "ADMIN_API_KEY를 입력해 주세요.", "error");
+          adminKeyInput.focus();
+          return;
+        }
         var fileInput = $("manualFile");
         var file = fileInput.files && fileInput.files[0];
         if (!file) {
@@ -899,6 +905,9 @@
 
         fetch("/api/manuals/index", {
           method: "POST",
+          headers: {
+            "X-Admin-Key": adminKey
+          },
           body: form
         })
           .then(function (res) {
@@ -939,6 +948,12 @@
       // Section B — Quick search test
       // ---------------------------------------------------------------
       $("searchBtn").addEventListener("click", function () {
+        var adminKey = adminKeyInput.value.trim();
+        if (!adminKey) {
+          setStatus("searchStatus", "ADMIN_API_KEY를 입력해 주세요.", "error");
+          adminKeyInput.focus();
+          return;
+        }
         var docId = $("searchDocId").value.trim();
         var query = $("searchQuery").value.trim();
 
@@ -962,7 +977,11 @@
         var url = "/api/manuals/search?document_id=" + encodeURIComponent(docId) +
           "&q=" + encodeURIComponent(query) + "&limit=5";
 
-        fetch(url)
+        fetch(url, {
+          headers: {
+            "X-Admin-Key": adminKey
+          }
+        })
           .then(function (res) {
             if (!res.ok) return readError(res).then(function (msg) { throw new Error(msg); });
             return res.json();
