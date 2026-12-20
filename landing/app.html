@@ -1258,7 +1258,8 @@
           checklistFlowEmpty: "No flowchart stages were returned. Try another manual.",
           checklistEmpty: "No checklist items were returned. Try another manual.",
           checklistSavedNote: "Check marks are saved in this browser so an accidental refresh won't lose your field progress.",
-          checklistLocaleHint: "The language changed. To view this checklist in the new language, please select the PDF again.",
+          checklistLocaleTranslating: "Translating the checklist into the new language…",
+          checklistLocaleTranslateFailed: "Could not switch the checklist to the new language. Please try again.",
           checklistLocaleReloading: "Rebuilding the checklist in the new language…",
           checklistLocaleRebuildFailed: "Could not rebuild the checklist in the new language. Please try again.",
           pdfPageBtn: "📄 View p.{page}",
@@ -1416,7 +1417,8 @@
           checklistFlowEmpty: "순서도 단계가 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistEmpty: "체크리스트 항목이 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistSavedNote: "체크 표시는 이 브라우저에 저장되어 실수로 새로고침해도 현장 진행 상황이 유지됩니다.",
-          checklistLocaleHint: "언어가 바뀌었어요. 이 언어로 다시 보려면 PDF를 다시 선택해 주세요.",
+          checklistLocaleTranslating: "새 언어로 체크리스트를 번역하는 중…",
+          checklistLocaleTranslateFailed: "체크리스트를 새 언어로 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.",
           checklistLocaleReloading: "새 언어로 체크리스트를 다시 만드는 중…",
           checklistLocaleRebuildFailed: "새 언어로 체크리스트를 다시 만들지 못했습니다. 잠시 후 다시 시도해 주세요.",
           pdfPageBtn: "📄 p.{page} 원문 보기",
@@ -1568,6 +1570,10 @@
         feedbackBusy: null,
         feedbackNote: "",
         checklistNotice: null,
+        manualChecklistCache: {},
+        checklistLocaleBusy: false,
+        checklistLocaleRequestKey: "",
+        checklistLocaleToken: 0,
         busy: null,
         error: null,
         redeemBusy: false,
@@ -2843,9 +2849,34 @@
         return state.view === "checklist" && !!state.manualChecklist;
       }
 
-      function checklistManualPayloadAvailable() {
-        const payload = collectManualPayload();
-        return !!(payload.manual_context || payload.manual_document_id);
+      function checklistCacheHash(cl) {
+        const sig = {
+          key: state.checklistStorageKey || state.checklistKeyBase || "",
+          f: (cl.flowchart || []).map(function (stage) {
+            return [stage.step_num, stage.page_number];
+          }),
+          c: (cl.checklist || []).map(function (entry) {
+            return [entry.id, entry.critical, entry.page_number];
+          })
+        };
+        return hashString(JSON.stringify(sig));
+      }
+
+      function cloneChecklist(cl) {
+        return {
+          title: cl.title,
+          flowchart: (cl.flowchart || []).map(function (stage) { return Object.assign({}, stage); }),
+          checklist: (cl.checklist || []).map(function (entry) { return Object.assign({}, entry); }),
+          locale: cl.locale || ""
+        };
+      }
+
+      function applyTranslatedChecklist(next) {
+        state.manualChecklist = next;
+        pruneCheckedToChecklist();
+        saveChecklistState();
+        state.checklistNotice = null;
+        renderChecklist();
       }
 
       function renderChecklistLocaleNotice() {
@@ -2854,7 +2885,9 @@
         let key = "";
         let kind = "info";
         if (checklistViewVisible()) {
-          if (state.busy === "checklist") {
+          if (state.checklistLocaleBusy && state.manualChecklist && state.manualChecklist.locale !== lang) {
+            key = "checklistLocaleTranslating";
+          } else if (state.busy === "checklist") {
             key = "checklistLocaleReloading";
           } else if (state.checklistNotice && state.checklistNotice.key) {
             key = state.checklistNotice.key;
@@ -2879,13 +2912,70 @@
           renderChecklist();
           return;
         }
-        if (checklistManualPayloadAvailable() && !state.busy && !state.manualBusy && !state.photoBusy) {
-          state.checklistNotice = null;
-          buildChecklist();
+        const targetLang = lang;
+        const hash = checklistCacheHash(cl);
+        const cacheKey = hash + ":" + targetLang;
+        const cached = state.manualChecklistCache[cacheKey];
+        if (cached) {
+          if (state.checklistNotice && state.checklistNotice.localeSync) state.checklistNotice = null;
+          applyTranslatedChecklist(cloneChecklist(cached));
           return;
         }
-        state.checklistNotice = { key: "checklistLocaleHint", kind: "info", localeSync: true };
+        if (state.checklistLocaleBusy && state.checklistLocaleRequestKey === cacheKey) {
+          renderChecklist();
+          return;
+        }
+        const token = (state.checklistLocaleToken || 0) + 1;
+        state.checklistLocaleToken = token;
+        state.checklistLocaleBusy = true;
+        state.checklistLocaleRequestKey = cacheKey;
+        state.checklistNotice = null;
+        if (SUPPORTED.includes(cl.locale)) {
+          state.manualChecklistCache[hash + ":" + cl.locale] = cloneChecklist(cl);
+        }
+        const source = cloneChecklist(cl);
+        const headers = {
+          "Content-Type": "application/json",
+          "X-Device-Id": getDeviceId()
+        };
+        const adminKey = (state.adminKey || "").trim();
+        if (adminKey) headers["X-Admin-Key"] = adminKey;
         renderChecklist();
+        apiFetch("/api/manuals/translate-checklist", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({
+            checklist_data: {
+              title: source.title,
+              flowchart: source.flowchart,
+              checklist: source.checklist
+            },
+            target_locale: targetLang
+          })
+        }, 60000).then(function (data) {
+          if (token !== state.checklistLocaleToken) return;
+          const translated = normalizeChecklist(data, (data && data.target_locale) || targetLang);
+          if (!translated.checklist.length && !translated.flowchart.length) {
+            throw new Error("empty");
+          }
+          state.manualChecklistCache[cacheKey] = cloneChecklist(translated);
+          if (lang === targetLang) {
+            if (state.checklistNotice && state.checklistNotice.localeSync) state.checklistNotice = null;
+            applyTranslatedChecklist(translated);
+          }
+        }).catch(function () {
+          if (token !== state.checklistLocaleToken) return;
+          if (lang === targetLang) {
+            state.checklistNotice = { key: "checklistLocaleTranslateFailed", kind: "error", localeSync: true };
+            renderChecklist();
+          }
+        }).then(function () {
+          if (token === state.checklistLocaleToken) {
+            state.checklistLocaleBusy = false;
+            state.checklistLocaleRequestKey = "";
+            renderChecklistLocaleNotice();
+          }
+        });
       }
 
       function renderChecklistEntry() {

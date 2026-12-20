@@ -1640,6 +1640,329 @@ class ManualTranslatePageTests(BaseTest):
         self.assertEqual(r.status_code, 503, r.text)
 
 
+class TranslateChecklistEndpointTests(BaseTest):
+    SAMPLE_SOURCE = {
+        "title": "X1 Carbon Installation Guide",
+        "flowchart": [
+            {
+                "step_num": 1,
+                "stage_title": "Unpack & site prep",
+                "summary": "Place the printer on a level, rigid surface.",
+                "key_check": "Rear clearance at least 100 mm",
+                "caution": None,
+                "page_number": 3,
+            },
+            {
+                "step_num": 2,
+                "stage_title": "Power & ground",
+                "summary": "Connect AC power and protective earth.",
+                "key_check": "PE ground resistance below 0.1 ohm",
+                "caution": "LOTO before wiring.",
+                "page_number": 4,
+            },
+        ],
+        "checklist": [
+            {
+                "id": "c1",
+                "stage": "Unpack & site prep",
+                "item": "Verify rear clearance",
+                "spec_or_target": "100 mm",
+                "critical": False,
+                "page_number": 3,
+            },
+            {
+                "id": "c2",
+                "stage": "Power & ground",
+                "item": "Measure PE ground resistance at RST/RTS",
+                "spec_or_target": "X1 terminal, < 0.1 ohm",
+                "critical": True,
+                "page_number": 4,
+            },
+        ],
+    }
+
+    def test_translate_checklist_ko_and_en_preserves_metadata(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        # Model deliberately alters step_num/id/critical/page_number and adds a caution
+        # where the source has null; the endpoint must keep the source metadata 1:1.
+        ko_reply = {
+            "title": "X1 Carbon 설치 안내서",
+            "flowchart": [
+                {
+                    "step_num": 99,
+                    "stage_title": "개봉 및 설치 장소 준비",
+                    "summary": "프린터를 평평하고 단단한 바닥에 놓습니다.",
+                    "key_check": "뒤쪽 이격 최소 100 mm",
+                    "caution": "모델이 추가한 경고",
+                    "page_number": 99,
+                },
+                {
+                    "step_num": 98,
+                    "stage_title": "전원 및 접지",
+                    "summary": "AC 전원과 보호 접지를 연결합니다.",
+                    "key_check": "PE 접지 저항 0.1 ohm 미만",
+                    "caution": "배선 전 LOTO 실시.",
+                    "page_number": 98,
+                },
+            ],
+            "checklist": [
+                {
+                    "id": "zz9",
+                    "stage": "개봉 및 설치 장소 준비",
+                    "item": "뒤쪽 이격 확인",
+                    "spec_or_target": "100 mm",
+                    "critical": True,
+                    "page_number": 99,
+                },
+                {
+                    "id": "zz8",
+                    "stage": "전원 및 접지",
+                    "item": "RST/RTS에서 PE 접지 저항 측정",
+                    "spec_or_target": "X1 단자, < 0.1 ohm",
+                    "critical": False,
+                    "page_number": 98,
+                },
+            ],
+        }
+        mock_gen = AsyncMock(return_value=ko_reply)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            ko_resp = self.client.post(
+                "/api/manuals/translate-checklist",
+                json={"checklist_data": self.SAMPLE_SOURCE, "target_locale": "ko-KR"},
+                headers={"X-Forwarded-For": "10.99.0.1"},
+            )
+        self.assertEqual(ko_resp.status_code, 200, ko_resp.text)
+        ko_data = ko_resp.json()
+        self.assertEqual(ko_data["target_locale"], "ko")
+        self.assertEqual(ko_data["title"], "X1 Carbon 설치 안내서")
+        self.assertEqual(len(ko_data["flowchart"]), 2)
+        self.assertEqual([s["step_num"] for s in ko_data["flowchart"]], [1, 2])
+        self.assertEqual([s["page_number"] for s in ko_data["flowchart"]], [3, 4])
+        self.assertEqual(ko_data["flowchart"][0]["stage_title"], "개봉 및 설치 장소 준비")
+        self.assertEqual(ko_data["flowchart"][0]["summary"], "프린터를 평평하고 단단한 바닥에 놓습니다.")
+        self.assertEqual(ko_data["flowchart"][0]["key_check"], "뒤쪽 이격 최소 100 mm")
+        self.assertIsNone(ko_data["flowchart"][0]["caution"])
+        self.assertEqual(ko_data["flowchart"][1]["caution"], "배선 전 LOTO 실시.")
+        self.assertEqual([c["id"] for c in ko_data["checklist"]], ["c1", "c2"])
+        self.assertEqual([c["critical"] for c in ko_data["checklist"]], [False, True])
+        self.assertEqual([c["page_number"] for c in ko_data["checklist"]], [3, 4])
+        self.assertEqual(ko_data["checklist"][0]["item"], "뒤쪽 이격 확인")
+        self.assertEqual(ko_data["checklist"][1]["item"], "RST/RTS에서 PE 접지 저항 측정")
+
+        ko_system = mock_gen.await_args.args[1]
+        ko_prompt = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Target language: Korean", ko_system)
+        self.assertIn("한국어", ko_system)
+        self.assertIn("step_num", ko_system)
+        self.assertIn("critical", ko_system)
+        self.assertIn("page_number", ko_system)
+        self.assertIn("spec_or_target", ko_system)
+        self.assertIn("X1 Carbon Installation Guide", ko_prompt)
+        self.assertIn("Place the printer on a level, rigid surface.", ko_prompt)
+
+        # English direction: the model reorders items but keeps step_num/id keys.
+        en_reply = {
+            "title": "X1 Carbon Install Guide",
+            "flowchart": [
+                {
+                    "step_num": 2,
+                    "stage_title": "Power and ground",
+                    "summary": "Connect AC power and PE.",
+                    "key_check": "PE ground below 0.1 ohm",
+                    "caution": "Apply LOTO before wiring.",
+                    "page_number": 4,
+                },
+                {
+                    "step_num": 1,
+                    "stage_title": "Unpack and site prep",
+                    "summary": "Place the printer on a level surface.",
+                    "key_check": "Rear clearance at least 100 mm",
+                    "caution": None,
+                    "page_number": 3,
+                },
+            ],
+            "checklist": [
+                {
+                    "id": "c2",
+                    "stage": "Power and ground",
+                    "item": "Measure PE ground resistance at RST/RTS",
+                    "spec_or_target": "X1 terminal, < 0.1 ohm",
+                    "critical": True,
+                    "page_number": 4,
+                },
+                {
+                    "id": "c1",
+                    "stage": "Unpack and site prep",
+                    "item": "Verify rear clearance",
+                    "spec_or_target": "100 mm",
+                    "critical": False,
+                    "page_number": 3,
+                },
+            ],
+        }
+        ko_source = {
+            "title": "X1 Carbon 설치 안내서",
+            "flowchart": [
+                {
+                    "step_num": 1,
+                    "stage_title": "개봉 및 설치 장소 준비",
+                    "summary": "프린터를 평평한 바닥에 놓습니다.",
+                    "key_check": "뒤쪽 이격 최소 100 mm",
+                    "caution": None,
+                    "page_number": 3,
+                },
+                {
+                    "step_num": 2,
+                    "stage_title": "전원 및 접지",
+                    "summary": "AC 전원과 보호 접지를 연결합니다.",
+                    "key_check": "PE 접지 저항 0.1 ohm 미만",
+                    "caution": "배선 전 LOTO 실시.",
+                    "page_number": 4,
+                },
+            ],
+            "checklist": [
+                {
+                    "id": "c1",
+                    "stage": "개봉 및 설치 장소 준비",
+                    "item": "뒤쪽 이격 확인",
+                    "spec_or_target": "100 mm",
+                    "critical": False,
+                    "page_number": 3,
+                },
+                {
+                    "id": "c2",
+                    "stage": "전원 및 접지",
+                    "item": "RST/RTS에서 PE 접지 저항 측정",
+                    "spec_or_target": "X1 단자, < 0.1 ohm",
+                    "critical": True,
+                    "page_number": 4,
+                },
+            ],
+        }
+        mock_gen_en = AsyncMock(return_value=en_reply)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_en):
+            en_resp = self.client.post(
+                "/api/manuals/translate-checklist",
+                json={"checklist_data": ko_source, "target_locale": "en"},
+                headers={"X-Forwarded-For": "10.99.0.2"},
+            )
+        self.assertEqual(en_resp.status_code, 200, en_resp.text)
+        en_data = en_resp.json()
+        self.assertEqual(en_data["target_locale"], "en")
+        self.assertEqual([s["step_num"] for s in en_data["flowchart"]], [1, 2])
+        self.assertEqual(en_data["flowchart"][0]["stage_title"], "Unpack and site prep")
+        self.assertEqual(en_data["flowchart"][0]["summary"], "Place the printer on a level surface.")
+        self.assertEqual(en_data["flowchart"][0]["page_number"], 3)
+        self.assertIsNone(en_data["flowchart"][0]["caution"])
+        self.assertEqual(en_data["flowchart"][1]["stage_title"], "Power and ground")
+        self.assertEqual(en_data["flowchart"][1]["caution"], "Apply LOTO before wiring.")
+        self.assertEqual([c["id"] for c in en_data["checklist"]], ["c1", "c2"])
+        self.assertEqual(en_data["checklist"][0]["item"], "Verify rear clearance")
+        self.assertEqual(en_data["checklist"][1]["item"], "Measure PE ground resistance at RST/RTS")
+        self.assertEqual([c["critical"] for c in en_data["checklist"]], [False, True])
+        en_system = mock_gen_en.await_args.args[1]
+        self.assertIn("Target language: English", en_system)
+        self.assertNotIn("한국어", en_system)
+        self.assertIn("개봉 및 설치 장소 준비", mock_gen_en.await_args.args[2][0]["text"])
+
+    def test_translate_checklist_falls_back_when_model_omits_fields(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        partial = {
+            "title": "  ",
+            "flowchart": [
+                {
+                    "step_num": 1,
+                    "stage_title": "개봉",
+                    "summary": "",
+                    "key_check": None,
+                    "caution": None,
+                    "page_number": 3,
+                }
+            ],
+            "checklist": [],
+        }
+        mock_gen = AsyncMock(return_value=partial)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/manuals/translate-checklist",
+                json={"checklist_data": self.SAMPLE_SOURCE, "target_locale": "ko"},
+                headers={"X-Forwarded-For": "10.99.0.3"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        data = resp.json()
+        self.assertEqual(data["title"], self.SAMPLE_SOURCE["title"])
+        self.assertEqual(len(data["flowchart"]), 2)
+        self.assertEqual(data["flowchart"][0]["stage_title"], "개봉")
+        self.assertEqual(
+            data["flowchart"][0]["summary"], "Place the printer on a level, rigid surface."
+        )
+        self.assertEqual(
+            data["flowchart"][0]["key_check"], "Rear clearance at least 100 mm"
+        )
+        self.assertEqual(data["flowchart"][1]["stage_title"], "Power & ground")
+        self.assertEqual(len(data["checklist"]), 2)
+        self.assertEqual(data["checklist"][1]["item"], "Measure PE ground resistance at RST/RTS")
+        self.assertEqual([c["id"] for c in data["checklist"]], ["c1", "c2"])
+
+    def test_translate_checklist_request_defaults_and_validation(self):
+        default_req = snapfix_main.TranslateChecklistRequest(checklist_data=self.SAMPLE_SOURCE)
+        self.assertEqual(default_req.target_locale, "en")
+        ko_req = snapfix_main.TranslateChecklistRequest(
+            checklist_data=self.SAMPLE_SOURCE, target_locale="ko-KR"
+        )
+        self.assertEqual(ko_req.target_locale, "ko")
+        fr_req = snapfix_main.TranslateChecklistRequest(
+            checklist_data=self.SAMPLE_SOURCE, target_locale="fr"
+        )
+        self.assertEqual(fr_req.target_locale, "en")
+        ko_prompt = snapfix_main._translate_checklist_prompt("ko")
+        en_prompt = snapfix_main._translate_checklist_prompt("en")
+        self.assertIn("Target language: Korean", ko_prompt)
+        self.assertIn("Target language: English", en_prompt)
+        for payload in (
+            {"checklist_data": {}},
+            {"checklist_data": {"title": "only title"}},
+            {"checklist_data": {"flowchart": [], "checklist": []}},
+            {"checklist_data": []},
+            {},
+        ):
+            response = self.client.post(
+                "/api/manuals/translate-checklist",
+                json=payload,
+                headers={"X-Forwarded-For": "10.99.0.4"},
+            )
+            self.assertEqual(response.status_code, 422, (payload, response.text))
+
+    def test_translate_checklist_rate_limit_tester_and_admin(self):
+        os.environ["GEMINI_API_KEY"] = ""
+        body = {"checklist_data": self.SAMPLE_SOURCE, "target_locale": "en"}
+        # Free IP: daily_limit (5) * STEP2_LIMIT_MULTIPLIER (3) * 2 = 30 allowed; 31st -> 429.
+        free_headers = {"X-Forwarded-For": "10.99.1.1"}
+        for i in range(30):
+            r = self.client.post(
+                "/api/manuals/translate-checklist", json=body, headers=free_headers
+            )
+            self.assertEqual(r.status_code, 503, (i, r.text))
+        r = self.client.post("/api/manuals/translate-checklist", json=body, headers=free_headers)
+        self.assertEqual(r.status_code, 429, r.text)
+
+        admin_headers = self._auth_admin()
+        r = self.client.post(
+            "/api/manuals/translate-checklist",
+            json=body,
+            headers={**admin_headers, "X-Forwarded-For": "10.99.1.1"},
+        )
+        self.assertEqual(r.status_code, 503, r.text)
+
+        tester_headers = self._active_tester_headers("device-translate-checklist-limit")
+        r = self.client.post(
+            "/api/manuals/translate-checklist",
+            json=body,
+            headers={**tester_headers, "X-Forwarded-For": "10.99.1.1"},
+        )
+        self.assertEqual(r.status_code, 503, r.text)
+
+
 class FeedbackLoopTests(BaseTest):
     def setUp(self):
         super().setUp()
