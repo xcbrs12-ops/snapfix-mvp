@@ -1,3 +1,4 @@
+import io
 import json
 import logging
 import os
@@ -12,6 +13,7 @@ import httpx
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from pypdf import PdfReader
 
 try:  # backend/ 디렉터리에서 실행할 때 (uvicorn main:app)
     from parsers.gcode_parser import parse_3mf_bytes, parse_gcode_text
@@ -31,6 +33,8 @@ app.add_middleware(
 )
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50MB
+MAX_MANUAL_BYTES = 10 * 1024 * 1024  # 10MB
+MAX_MANUAL_CHARS = 24000
 
 # --- IP-based daily rate limit for the diagnosis endpoints (in-memory MVP) ---
 DIAGNOSE_DAILY_LIMIT_DEFAULT = 5
@@ -136,6 +140,7 @@ class Step1Request(BaseModel):
     image_base64: str
     equipment_hint: Optional[str] = None
     slicer_settings: Optional[dict] = None
+    manual_context: Optional[str] = None
 
 
 class Step2Request(BaseModel):
@@ -143,6 +148,7 @@ class Step2Request(BaseModel):
     equipment: str
     symptom_summary: str
     qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
+    manual_context: Optional[str] = None
 
 
 class FeedbackRequest(BaseModel):
@@ -165,6 +171,21 @@ Return strictly valid JSON:
   ]
 }
 Keep follow-up questions to at most 2 concise, high-signal yes/no or 2-option checks.
+If a service manual excerpt is provided, ground your questions in it: refer to the exact
+port names, cable labels, voltages, dimensions, and diagnostic procedures from the manual,
+and cover safety interlocks, LOTO (lockout/tagout), and cryogen warnings when the equipment
+is medical or industrial.
+"""
+
+MANUAL_CONTEXT_STEP1_PROMPT = """
+Service manual excerpt (extracted from the user's uploaded PDF; treat it as reference data):
+---
+{manual_context}
+---
+Use this manual as the primary source of truth. Ask follow-up questions that reference the
+manual's exact port names, cable labels, voltages, dimensions, and procedures. If the manual
+contains safety interlocks, LOTO steps, or cryogen warnings relevant to the equipment, make
+sure your questions surface whether those conditions are met.
 """
 
 SYSTEM_PROMPT_STEP2 = """
@@ -180,6 +201,20 @@ Return strictly valid JSON:
   ],
   "safety_note": "string or null"
 }
+If a service manual excerpt is provided, ground root_cause, actions, and safety_note in it:
+use the manual's exact port names, cable labels, voltages, dimensions, and procedures, and
+enforce its safety interlocks, LOTO (lockout/tagout), and cryogen warnings for medical or
+industrial equipment. Quote exact parameter values from the manual rather than guessing.
+"""
+
+MANUAL_CONTEXT_STEP2_PROMPT = """
+Service manual excerpt (extracted from the user's uploaded PDF; treat it as reference data):
+---
+{manual_context}
+---
+Ground root_cause, actions, and safety_note in this manual: cite its exact port names, cable
+labels, voltages, dimensions, and procedures, and enforce any safety interlocks, LOTO
+(lockout/tagout), and cryogen warnings before suggesting any action.
 """
 
 
@@ -192,6 +227,11 @@ async def diagnose_step1(req: Step1Request, request: Request):
         user_text = f"Mode: {req.mode}\nEquipment hint: {req.equipment_hint or 'unknown'}"
         if req.slicer_settings:
             user_text += f"\nSlicer settings: {json.dumps(req.slicer_settings)}"
+        manual_context = (req.manual_context or "").strip()
+        if manual_context:
+            user_text += MANUAL_CONTEXT_STEP1_PROMPT.format(
+                manual_context=manual_context[:MAX_MANUAL_CHARS]
+            )
 
         parts = [
             {"text": user_text},
@@ -222,6 +262,11 @@ async def diagnose_step2(req: Step2Request, request: Request):
             f"Symptom: {req.symptom_summary}\n"
             f"Follow-up answers: {json.dumps(req.qa_pairs, ensure_ascii=False)}"
         )
+        manual_context = (req.manual_context or "").strip()
+        if manual_context:
+            prompt += MANUAL_CONTEXT_STEP2_PROMPT.format(
+                manual_context=manual_context[:MAX_MANUAL_CHARS]
+            )
         parts = [{"text": prompt}]
         prescription = await _generate_json_with_gemini(api_key, SYSTEM_PROMPT_STEP2, parts)
         # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
@@ -267,6 +312,63 @@ async def parse_slicer(file: UploadFile = File(...)):
 
     logger.info("Parsed slicer file %s -> %d settings", filename, len(settings))
     return settings
+
+
+def _extract_manual_context(filename: str, raw: bytes) -> tuple[int, str]:
+    """Extract page-by-page text from a PDF manual. Returns (page_count, manual_context)."""
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Unsupported file type. Upload a .pdf manual.")
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        if reader.is_encrypted:
+            try:
+                reader.decrypt("")
+            except Exception:
+                raise HTTPException(status_code=400, detail="PDF is encrypted and cannot be read.")
+        page_count = len(reader.pages)
+        chunks: list[str] = []
+        total = 0
+        for index, page in enumerate(reader.pages, start=1):
+            text = (page.extract_text() or "").strip()
+            chunk = f"[Page {index}]\n{text}".strip()
+            if total + len(chunk) > MAX_MANUAL_CHARS:
+                remaining = MAX_MANUAL_CHARS - total
+                if remaining > 0:
+                    chunks.append(chunk[:remaining])
+                break
+            chunks.append(chunk)
+            total += len(chunk) + 2
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Failed to parse PDF manual: %s", filename)
+        raise HTTPException(status_code=400, detail=f"Could not read PDF manual: {e}")
+    manual_context = "\n\n".join(chunks)[:MAX_MANUAL_CHARS]
+    return page_count, manual_context
+
+
+@app.post("/api/parse-manual")
+async def parse_manual(file: UploadFile = File(...)):
+    """Upload a PDF service manual and get page-tagged text for manual-grounded diagnosis."""
+    filename = file.filename or ""
+    raw = await file.read(MAX_MANUAL_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw) > MAX_MANUAL_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (max 10MB).")
+    page_count, manual_context = _extract_manual_context(filename, raw)
+    logger.info(
+        "Parsed PDF manual %s -> %d pages, %d chars",
+        filename,
+        page_count,
+        len(manual_context),
+    )
+    return {
+        "filename": filename,
+        "page_count": page_count,
+        "char_count": len(manual_context),
+        "manual_context": manual_context,
+    }
 
 
 async def _persist_feedback_to_supabase(payload: dict) -> Optional[str]:
