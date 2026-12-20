@@ -107,6 +107,7 @@ def _get_gemini_api_key() -> str:
     api_key = (
         os.environ.get("GEMINI_API_KEY")
         or os.environ.get("Gemini_key")
+        or os.environ.get("Geminai_key")
         or os.environ.get("GEMINI_KEY")
     )
     if not api_key:
