@@ -40,6 +40,7 @@ snapfix-mvp/
 | 변수 | 사용처 | 설명 |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | backend | `/api/diagnose/step1`, `/api/diagnose/step2` 호출에 필요 (Google Gemini API) |
+| `DIAGNOSE_DAILY_LIMIT` | backend | IP당 24시간 무료 진단 한도 (기본값 `5`, `/api/diagnose/step1` 기준 카운트). `step2`는 같은 값의 3배까지 허용. 초과 시 HTTP 429 |
 | `SUPABASE_URL`, `SUPABASE_KEY` | backend | 설정 시 `/api/feedback`이 `feedback_logs` 테이블에 저장. 미설정 시 서버 로그로만 기록 |
 | `EXPO_PUBLIC_API_URL` | app | 앱이 호출할 백엔드 주소 (기본값 `http://localhost:8000`) |
 

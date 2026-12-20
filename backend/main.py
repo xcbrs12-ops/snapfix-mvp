@@ -1,12 +1,15 @@
 import json
 import logging
 import os
+import threading
+import time
 import uuid
 import zipfile
+from collections import defaultdict
 from typing import Literal, Optional
 
 import httpx
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -28,6 +31,68 @@ app.add_middleware(
 )
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50MB
+
+# --- IP-based daily rate limit for the diagnosis endpoints (in-memory MVP) ---
+DIAGNOSE_DAILY_LIMIT_DEFAULT = 5
+STEP2_LIMIT_MULTIPLIER = 3  # step2 is capped at DIAGNOSE_DAILY_LIMIT * 3 per IP per day
+RATE_LIMIT_WINDOW_SECONDS = 24 * 60 * 60  # rolling 24h window (UTC epoch timestamps)
+RATE_LIMIT_DETAIL = (
+    "Daily free diagnosis limit reached. Please try again tomorrow or upgrade to Pro."
+)
+
+# "<scope>:<client ip>" -> list of UTC epoch timestamps within the last 24h
+_rate_limit_buckets: dict[str, list[float]] = defaultdict(list)
+_rate_limit_lock = threading.Lock()
+
+
+def _get_diagnose_daily_limit() -> int:
+    """Read DIAGNOSE_DAILY_LIMIT lazily (default 5 per IP per day)."""
+    raw = os.environ.get("DIAGNOSE_DAILY_LIMIT", "").strip()
+    if not raw:
+        return DIAGNOSE_DAILY_LIMIT_DEFAULT
+    try:
+        value = int(raw)
+    except ValueError:
+        logger.warning(
+            "Invalid DIAGNOSE_DAILY_LIMIT=%r; using default %d",
+            raw,
+            DIAGNOSE_DAILY_LIMIT_DEFAULT,
+        )
+        return DIAGNOSE_DAILY_LIMIT_DEFAULT
+    if value <= 0:
+        logger.warning(
+            "DIAGNOSE_DAILY_LIMIT=%r must be positive; using default %d",
+            raw,
+            DIAGNOSE_DAILY_LIMIT_DEFAULT,
+        )
+        return DIAGNOSE_DAILY_LIMIT_DEFAULT
+    return value
+
+
+def _get_client_ip(request: Request) -> str:
+    """Prefer the first X-Forwarded-For hop (Vercel/proxy), else the socket peer."""
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        first = forwarded_for.split(",")[0].strip()
+        if first:
+            return first
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def _enforce_rate_limit(request: Request, scope: str, limit: int) -> None:
+    """Count this request in the caller's rolling 24h bucket, or raise 429."""
+    now = time.time()
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    key = f"{scope}:{_get_client_ip(request)}"
+    with _rate_limit_lock:
+        timestamps = _rate_limit_buckets[key]
+        # prune entries older than 24h
+        timestamps[:] = [ts for ts in timestamps if ts > cutoff]
+        if len(timestamps) >= limit:
+            raise HTTPException(status_code=429, detail=RATE_LIMIT_DETAIL)
+        timestamps.append(now)
 
 
 GEMINI_MODEL = "gemini-2.5-flash"
@@ -114,7 +179,9 @@ Return strictly valid JSON:
 
 
 @app.post("/api/diagnose/step1")
-async def diagnose_step1(req: Step1Request):
+async def diagnose_step1(req: Step1Request, request: Request):
+    # One complete diagnosis (step1 + step2) is counted on step1.
+    _enforce_rate_limit(request, "step1", _get_diagnose_daily_limit())
     api_key = _get_gemini_api_key()
     try:
         user_text = f"Mode: {req.mode}\nEquipment hint: {req.equipment_hint or 'unknown'}"
@@ -138,7 +205,10 @@ async def diagnose_step1(req: Step1Request):
 
 
 @app.post("/api/diagnose/step2")
-async def diagnose_step2(req: Step2Request):
+async def diagnose_step2(req: Step2Request, request: Request):
+    _enforce_rate_limit(
+        request, "step2", _get_diagnose_daily_limit() * STEP2_LIMIT_MULTIPLIER
+    )
     api_key = _get_gemini_api_key()
     try:
         prompt = (
