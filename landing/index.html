@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" data-wide>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SnapFix — Physical AI Debugger</title>
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F3F4F6;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #000000;
+      --on-key: #FFFFFF;
+      --green: #16A34A;
+      --green-bg: rgb(22 163 74 / .12);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgb(255 255 255 / .07);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --green: #4ADE80;
+        --green-bg: rgb(74 222 128 / .15);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--quiet);
+    }
+    .seg {
+      display: flex;
+      background: var(--fill);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg button {
+      flex: 1;
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--quiet);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 120ms ease-out, background 150ms ease-out;
+    }
+    .seg button.active {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .seg button:active, .btn:active { transform: scale(.97); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .tile {
+      background: var(--fill);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tile .k {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+    }
+    .tile .v {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .tile .d {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--quiet);
+    }
+    .price-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 600px) {
+      .price-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .price-card {
+      background: var(--fill);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .price-card.featured {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .price-card.featured .d { color: inherit; opacity: .78; }
+    .price-num {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .form-row { flex-direction: row; }
+    }
+    input[type="email"] {
+      flex: 1;
+      min-height: 46px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      padding: 0 14px;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+    input[type="email"]:focus {
+      box-shadow: 0 0 0 2px var(--key);
+    }
+    .btn {
+      min-height: 46px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--key);
+      color: var(--on-key);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--green);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">SnapFix</div>
+      <div class="pill">Early Access</div>
+    </div>
+
+    <div class="card hero">
+      <h1>One photo.<br>Exact fix. Zero guesswork.</h1>
+      <p>Stop digging through forums for 3D print failures or machine faults. SnapFix traces the root cause with 2 quick checks and gives you the exact settings or part specs to fix it.</p>
+      <div class="seg" role="tablist">
+        <button id="m-maker" class="active" type="button">For 3D Makers</button>
+        <button id="m-field" type="button">For Field Engineers</button>
+      </div>
+      <div id="mode-copy" class="grid"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:18px;font-weight:700;">Simple global pricing</div>
+      <div class="price-grid">
+        <div class="price-card">
+          <div style="font-size:13px;font-weight:700;">Free</div>
+          <div class="price-num">$0</div>
+          <div class="d">3 diagnoses / month. Share a fix card to unlock +2 bonus scans.</div>
+        </div>
+        <div class="price-card featured">
+          <div style="font-size:13px;font-weight:700;">Maker Pro</div>
+          <div class="price-num">$12<span style="font-size:13px;font-weight:500;">/mo</span></div>
+          <div class="d">Unlimited photo scans + .3mf &amp; .gcode slicer analysis + printer memory.</div>
+        </div>
+        <div class="price-card">
+          <div style="font-size:13px;font-weight:700;">Field Tech</div>
+          <div class="price-num">$29<span style="font-size:13px;font-weight:500;">/mo</span></div>
+          <div class="d">Hands-free voice checks, manual RAG, and instant client PDF reports.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:18px;font-weight:700;">Join the waitlist</div>
+      <p style="margin:0;font-size:14px;color:var(--quiet);">Get early access + 1 month of Maker Pro free when we launch.</p>
+      <form id="waitlist-form" class="form-row">
+        <input id="email" type="email" placeholder="you@example.com" required>
+        <button class="btn" type="submit">Request Access</button>
+      </form>
+      <div id="status" class="status">You're on the list! We'll send your invite soon.</div>
+    </div>
+  </div>
+
+  <script>
+    const COPY = {
+      maker: [
+        { k: "01 · SNAP & PARSE", v: "Photo + .3mf / .gcode", d: "Reads stringing, warping, or layer shifts alongside your exact slicer temperatures and speeds." },
+        { k: "02 · 2-STEP CHECK", v: "No generic advice", d: "Asks 2 fast yes/no questions to separate wet filament from mechanical or bed issues." },
+        { k: "03 · EXACT PATCH", v: "Numbers you can type", d: "Tells you: Nozzle 220°C → 205°C, Retraction 0.8mm → 1.4mm, plus a fix-log that learns your rig." }
+      ],
+      field: [
+        { k: "01 · SNAP & IDENTIFY", v: "Nameplate & fault photo", d: "Recognizes equipment, error codes, and wiring panels in seconds on site." },
+        { k: "02 · GUIDED TRACE", v: "Tool-exact next step", d: "Walks you through 24VAC or continuity checks one measurement at a time with safety calls." },
+        { k: "03 · PART & REPORT", v: "Specs + PDF sign-off", d: "Outputs likely causes, replacement part specs, and a clean service report." }
+      ]
+    };
+
+    function renderMode(m) {
+      const wrap = document.getElementById("mode-copy");
+      wrap.innerHTML = "";
+      COPY[m].forEach((c) => {
+        const div = document.createElement("div");
+        div.className = "tile";
+        div.innerHTML = `<div class="k">${c.k}</div><div class="v">${c.v}</div><div class="d">${c.d}</div>`;
+        wrap.appendChild(div);
+      });
+    }
+
+    document.getElementById("m-maker").onclick = () => {
+      document.getElementById("m-maker").classList.add("active");
+      document.getElementById("m-field").classList.remove("active");
+      renderMode("maker");
+    };
+    document.getElementById("m-field").onclick = () => {
+      document.getElementById("m-field").classList.add("active");
+      document.getElementById("m-maker").classList.remove("active");
+      renderMode("field");
+    };
+
+    document.getElementById("waitlist-form").onsubmit = (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      if (!email) return;
+      localStorage.setItem("waitlist_" + Date.now(), email);
+      document.getElementById("status").style.display = "block";
+      document.getElementById("email").value = "";
+    };
+
+    renderMode("maker");
+  </script>
+</body>
+</html>
