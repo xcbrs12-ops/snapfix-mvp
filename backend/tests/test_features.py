@@ -1298,5 +1298,157 @@ class ChecklistEndpointTests(BaseTest):
         self.assertEqual(r.status_code, 503, r.text)
 
 
+class ManualTranslatePageTests(BaseTest):
+    SAMPLE_TRANSLATION = {
+        "translated_text": "1. 전원을 끄고 LOTO를 실시합니다.\n2. RST/RTS를 X1 단자에 연결합니다.\n- 토크: 1.2 Nm",
+        "key_terms": ["LOTO", "RST/RTS", "X1 단자", "1.2 Nm"],
+    }
+
+    def test_translate_page_ko_and_en(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value=self.SAMPLE_TRANSLATION)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            ko_resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "text": "1. Power off and apply LOTO.\n2. Connect RST/RTS to X1.\n- Torque: 1.2 Nm",
+                    "page_number": 7,
+                    "target_locale": "ko-KR",
+                    "equipment": "Bambu Lab X1 Carbon",
+                },
+                headers={"X-Forwarded-For": "10.88.0.1"},
+            )
+        self.assertEqual(ko_resp.status_code, 200, ko_resp.text)
+        self.assertEqual(
+            ko_resp.json(),
+            {
+                "page_number": 7,
+                "target_locale": "ko",
+                "translated_text": self.SAMPLE_TRANSLATION["translated_text"],
+                "key_terms": self.SAMPLE_TRANSLATION["key_terms"],
+            },
+        )
+        ko_system = mock_gen.await_args.args[1]
+        ko_prompt = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Target language: Korean", ko_system)
+        self.assertIn("한국어", ko_system)
+        self.assertIn("translated_text", ko_system)
+        self.assertIn("key_terms", ko_system)
+        self.assertIn("line breaks", ko_system)
+        self.assertIn("RST/RTS", ko_system)
+        self.assertIn("Bambu Lab X1 Carbon", ko_prompt)
+        self.assertIn("Connect RST/RTS to X1", ko_prompt)
+
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen_en = AsyncMock(
+            return_value={"translated_text": "1. Turn off power.\n2. Connect RST/RTS.", "key_terms": ["LOTO"]}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_en):
+            en_resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "text": "1. 전원을 끄세요.\n2. RST/RTS를 연결하세요.",
+                    "page_number": 3,
+                    "target_locale": "en",
+                },
+                headers={"X-Forwarded-For": "10.88.0.2"},
+            )
+        self.assertEqual(en_resp.status_code, 200, en_resp.text)
+        self.assertEqual(en_resp.json()["target_locale"], "en")
+        self.assertEqual(en_resp.json()["page_number"], 3)
+        self.assertEqual(en_resp.json()["key_terms"], ["LOTO"])
+        en_system = mock_gen_en.await_args.args[1]
+        en_prompt = mock_gen_en.await_args.args[2][0]["text"]
+        self.assertIn("Target language: English", en_system)
+        self.assertNotIn("한국어", en_system)
+        self.assertIn("(not provided)", en_prompt)
+        self.assertIn("RST/RTS를 연결하세요", en_prompt)
+
+    def test_translate_page_request_defaults(self):
+        default_req = snapfix_main.ManualTranslatePageRequest(text="hello")
+        self.assertEqual(default_req.target_locale, "ko")
+        self.assertIsNone(default_req.page_number)
+        self.assertEqual(default_req.equipment, "")
+        en_req = snapfix_main.ManualTranslatePageRequest(text="hello", target_locale="en-US")
+        self.assertEqual(en_req.target_locale, "en")
+        fr_req = snapfix_main.ManualTranslatePageRequest(text="hello", target_locale="fr")
+        self.assertEqual(fr_req.target_locale, "en")
+        ko_prompt = snapfix_main._translate_page_prompt("ko")
+        en_prompt = snapfix_main._translate_page_prompt("en")
+        self.assertIn("Target language: Korean", ko_prompt)
+        self.assertIn("Target language: English", en_prompt)
+
+    def test_translate_page_rejects_empty_text(self):
+        for payload in (
+            {"text": ""},
+            {"text": "   \n\t  "},
+            {"page_number": 4},
+        ):
+            response = self.client.post(
+                "/api/manuals/translate-page",
+                json=payload,
+                headers={"X-Forwarded-For": "10.88.0.3"},
+            )
+            self.assertEqual(response.status_code, 422, (payload, response.text))
+
+    def test_translate_page_truncates_long_text_and_sanitizes_result(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        long_text = ("A" * 100 + "\n") * 300  # 30,300 chars
+        self.assertGreater(len(long_text), snapfix_main.MAX_TRANSLATE_CHARS)
+        raw = {
+            "translated_text": "번역 결과",
+            "key_terms": ["  용어1 ", "", 123, None, "용어2"] + [f"t{i}" for i in range(20)],
+        }
+        mock_gen = AsyncMock(return_value=raw)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/manuals/translate-page",
+                json={"text": long_text, "page_number": 1},
+                headers={"X-Forwarded-For": "10.88.0.4"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        sep = prompt_text.find("---\n")
+        payload_text = prompt_text[sep + 4: prompt_text.find("\n---", sep)]
+        self.assertEqual(len(payload_text), snapfix_main.MAX_TRANSLATE_CHARS)
+        data = response.json()
+        self.assertEqual(data["target_locale"], "ko")
+        self.assertEqual(data["page_number"], 1)
+        self.assertEqual(data["translated_text"], "번역 결과")
+        body_terms = data["key_terms"]
+        self.assertEqual(body_terms[:2], ["용어1", "용어2"])
+        self.assertLessEqual(len(body_terms), snapfix_main.MAX_TRANSLATE_KEY_TERMS)
+        self.assertTrue(all(isinstance(term, str) and term for term in body_terms))
+
+    def test_translate_page_rate_limit_tester_and_admin(self):
+        os.environ["GEMINI_API_KEY"] = ""
+        body = {"text": "Install the unit on a level floor and connect RST/RTS to X1.", "page_number": 2}
+        # Free IP: daily_limit (5) * STEP2_LIMIT_MULTIPLIER (3) * 2 = 30 allowed; 31st -> 429.
+        free_headers = {"X-Forwarded-For": "10.88.1.1"}
+        for i in range(30):
+            r = self.client.post("/api/manuals/translate-page", json=body, headers=free_headers)
+            self.assertEqual(r.status_code, 503, (i, r.text))
+        r = self.client.post("/api/manuals/translate-page", json=body, headers=free_headers)
+        self.assertEqual(r.status_code, 429, r.text)
+
+        # A valid admin key bypasses the rate limit even from the exhausted IP.
+        admin_headers = self._auth_admin()
+        r = self.client.post(
+            "/api/manuals/translate-page",
+            json=body,
+            headers={**admin_headers, "X-Forwarded-For": "10.88.1.1"},
+        )
+        self.assertEqual(r.status_code, 503, r.text)
+
+        # Tester device: tester_daily_limit (50) * 3 * 2 = 300, so the exhausted free IP is no longer limited.
+        tester_headers = self._active_tester_headers("device-translate-limit")
+        r = self.client.post(
+            "/api/manuals/translate-page",
+            json=body,
+            headers={**tester_headers, "X-Forwarded-For": "10.88.1.1"},
+        )
+        self.assertEqual(r.status_code, 503, r.text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
