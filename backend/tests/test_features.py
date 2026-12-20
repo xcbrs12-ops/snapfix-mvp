@@ -822,5 +822,92 @@ class UnifiedEquipmentFlowTests(BaseTest):
         self.assertIn("equipment and field service AI debugger", system_prompt)
 
 
+class ImagePayloadTests(BaseTest):
+    def test_step1_uses_data_url_mime_type_and_strips_prefix(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"equipment_detected": "X1C", "symptom_summary": "clog", "follow_up_questions": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={
+                    "image_base64": "data:image/png;base64,QUJD",
+                    "equipment_hint": "Bambu Lab X1 Carbon",
+                },
+                headers={"X-Forwarded-For": "10.70.0.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        parts = mock_gen.await_args.args[2]
+        self.assertEqual(parts[0]["text"].splitlines()[0], "Equipment hint: Bambu Lab X1 Carbon")
+        self.assertEqual(parts[1], {"inlineData": {"mimeType": "image/png", "data": "QUJD"}})
+
+    def test_step1_uses_explicit_image_mime_type(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"equipment_detected": "X1C", "symptom_summary": "clog", "follow_up_questions": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={"image_base64": "AAAA", "image_mime_type": "image/webp"},
+                headers={"X-Forwarded-For": "10.70.0.2"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        parts = mock_gen.await_args.args[2]
+        self.assertEqual(parts[1], {"inlineData": {"mimeType": "image/webp", "data": "AAAA"}})
+
+    def test_step1_without_image_sends_text_only(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"equipment_detected": "X1C", "symptom_summary": "clog", "follow_up_questions": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={"symptom_summary": "nozzle clog"},
+                headers={"X-Forwarded-For": "10.70.0.3"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        parts = mock_gen.await_args.args[2]
+        self.assertEqual(len(parts), 1)
+        self.assertIn("Symptom: nozzle clog", parts[0]["text"])
+
+    def test_step2_attaches_optional_image(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 90, "root_cause": "clog", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "equipment": "Bambu Lab X1",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [],
+                    "image_base64": "data:image/jpeg;base64,BBBB",
+                },
+                headers={"X-Forwarded-For": "10.70.0.4"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        parts = mock_gen.await_args.args[2]
+        self.assertEqual(parts[0]["text"].splitlines()[0], "Equipment: Bambu Lab X1")
+        self.assertEqual(parts[1], {"inlineData": {"mimeType": "image/jpeg", "data": "BBBB"}})
+
+    def test_normalize_image_payload_edge_cases(self):
+        self.assertIsNone(snapfix_main._normalize_image_payload(None, None))
+        self.assertIsNone(snapfix_main._normalize_image_payload("  ", "image/png"))
+        self.assertEqual(
+            snapfix_main._normalize_image_payload("AAAA", None), ("image/jpeg", "AAAA")
+        )
+        self.assertEqual(
+            snapfix_main._normalize_image_payload("data:image/png;base64,QUJD", None),
+            ("image/png", "QUJD"),
+        )
+        self.assertEqual(
+            snapfix_main._normalize_image_payload("AAAA", "text/plain"), ("image/jpeg", "AAAA")
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

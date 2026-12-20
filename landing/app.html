@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>SnapFix — Web Tester</title>
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --card-2: #F9FAFB;
+      --fill: #F3F4F6;
+      --line: #E5E7EB;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #000000;
+      --on-key: #FFFFFF;
+      --green: #16A34A;
+      --green-bg: rgb(22 163 74 / .12);
+      --red: #DC2626;
+      --red-bg: rgb(220 38 38 / .10);
+      --amber: #B45309;
+      --amber-bg: #FFF7E6;
+      --amber-line: #F5D08A;
+      --amber-text: #78350F;
+      --blue: #2563EB;
+      --blue-bg: rgb(37 99 235 / .10);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --card-2: #15171B;
+        --fill: rgb(255 255 255 / .07);
+        --line: rgb(255 255 255 / .09);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --green: #4ADE80;
+        --green-bg: rgb(74 222 128 / .15);
+        --red: #F87171;
+        --red-bg: rgb(248 113 113 / .14);
+        --amber: #FBBF24;
+        --amber-bg: rgb(251 191 36 / .10);
+        --amber-line: rgb(251 191 36 / .28);
+        --amber-text: #FDE68A;
+        --blue: #60A5FA;
+        --blue-bg: rgb(96 165 250 / .16);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--ground); }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .wrap { padding: 24px 16px; gap: 14px; }
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+      letter-spacing: 0;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.neutral { background: var(--fill); color: var(--quiet); }
+    .pill.tester { background: var(--green-bg); color: var(--green); }
+    .langSwitch {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--fill);
+    }
+    .langSwitch button {
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--quiet);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      min-height: 28px;
+      cursor: pointer;
+      transition: background 140ms ease-out, color 140ms ease-out;
+    }
+    .langSwitch button.active {
+      background: var(--key);
+      color: var(--on-key);
+    }
+    .statusStrip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+      flex-wrap: wrap;
+    }
+    .quotaText {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+      line-height: 1.4;
+    }
+    .homeLink {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+      text-decoration: none;
+      padding: 4px 2px;
+      white-space: nowrap;
+    }
+    .homeLink:hover { color: var(--text); }
+    .stepper {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 6px;
+    }
+    .stepper li {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 6px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--faint);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .stepper li .num {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--card);
+      color: var(--faint);
+      flex-shrink: 0;
+    }
+    .stepper li.active { background: var(--key); color: var(--on-key); }
+    .stepper li.active .num { background: var(--on-key); color: var(--key); }
+    .stepper li.done { color: var(--green); }
+    .stepper li.done .num { background: var(--green-bg); color: var(--green); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .card { padding: 22px; }
+    }
+    .cardHead { display: flex; align-items: flex-start; gap: 12px; }
+    .badge {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--blue-bg);
+      color: var(--blue);
+      margin-top: 1px;
+    }
+    .badge.green { background: var(--green-bg); color: var(--green); }
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .hint {
+      margin: 4px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--quiet);
+    }
+    .small {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--faint);
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--quiet);
+      letter-spacing: 0.01em;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      padding: 0 12px;
+      font: inherit;
+      font-size: 16px;
+      outline: none;
+      transition: box-shadow 140ms ease-out, background 140ms ease-out;
+    }
+    textarea {
+      min-height: 84px;
+      padding: 10px 12px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    input::placeholder, textarea::placeholder { color: var(--faint); }
+    input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+    input[type="file"] {
+      width: 100%;
+      font: inherit;
+      font-size: 13px;
+      color: var(--quiet);
+      background: var(--fill);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: var(--key);
+      color: var(--on-key);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .alignStart { align-self: flex-start; }
+    .photoPreview {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--fill);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .photoThumb {
+      width: 84px;
+      height: 84px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #000;
+      flex-shrink: 0;
+    }
+    .photoMetaWrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+    }
+    .photoMeta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--quiet);
+      word-break: break-all;
+      line-height: 1.4;
+    }
+    .btn {
+      min-height: 46px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 110ms ease-out, opacity 140ms ease-out, background 140ms ease-out;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--key); color: var(--on-key); border-color: transparent; }
+    .btn.ghost { background: transparent; color: var(--quiet); }
+    .btn.block { width: 100%; }
+    .btn.small { min-height: 38px; padding: 0 13px; font-size: 13px; border-radius: 10px; }
+    .btn.solved { background: var(--green); color: #FFFFFF; border-color: transparent; }
+    .btn.unsolved { background: var(--fill); color: var(--text); }
+    @media (prefers-color-scheme: dark) {
+      .btn.solved {
+        background: var(--green-bg);
+        color: var(--green);
+        border-color: rgb(74 222 128 / .35);
+      }
+    }
+    .feedbackRow { display: flex; gap: 10px; }
+    .feedbackRow .btn { flex: 1; padding: 0 10px; }
+    .status {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      word-break: break-word;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .status.error { color: var(--red); background: var(--red-bg); }
+    .status.ok { color: var(--green); background: var(--green-bg); }
+    .status.info { color: var(--quiet); background: var(--fill); }
+    .hidden { display: none !important; }
+    .detectedBox {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .detectedBadge {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.02em;
+    }
+    .detectedEquipment {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .detectedSymptom {
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .questions { display: flex; flex-direction: column; gap: 10px; }
+    .questionBlock {
+      display: flex;
+      gap: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .qNum {
+      flex-shrink: 0;
+      height: 28px;
+      min-width: 36px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qBody {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qText {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      min-height: 36px;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.3;
+    }
+    .chip.selected { background: var(--key); color: var(--on-key); border-color: var(--key); }
+    .emptyNote { margin: 0; font-size: 13px; color: var(--faint); }
+    .rxHero {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rxBadgeRow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .confBadge { font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 999px; }
+    .confBadge.high { background: var(--green-bg); color: var(--green); }
+    .confBadge.mid { background: var(--amber-bg); color: var(--amber); }
+    .confBadge.low { background: var(--red-bg); color: var(--red); }
+    .rxEquipment {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      word-break: break-word;
+    }
+    .rxLabel { font-size: 12px; font-weight: 700; color: var(--quiet); }
+    .rxRootCause {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      word-break: break-word;
+    }
+    .rxSectionTitle { font-size: 15px; font-weight: 800; }
+    .actionsList { display: flex; flex-direction: column; gap: 10px; }
+    .actionCard {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .actionHead { display: flex; align-items: center; gap: 10px; }
+    .actionNum {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .actionLabel { font-size: 15px; font-weight: 700; line-height: 1.4; word-break: break-word; }
+    .actionInstruction {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--quiet);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .safetyCard {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .safetyTitle { font-size: 13px; font-weight: 800; color: var(--amber); }
+    .safetyText { font-size: 14px; line-height: 1.55; color: var(--amber-text); word-break: break-word; }
+    .feedbackCard {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .feedbackTitle { font-size: 15px; font-weight: 800; }
+    .feedbackArea { display: flex; flex-direction: column; gap: 10px; }
+    .feedbackSub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .thanksBox { display: flex; flex-direction: column; gap: 4px; }
+    .thanksTitle { font-size: 15px; font-weight: 800; color: var(--green); }
+    .thanksSub { font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .detailsCard { padding: 0; gap: 0; }
+    .detailsCard summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 18px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 800;
+      min-height: 52px;
+      border-radius: 20px;
+    }
+    .detailsCard summary::-webkit-details-marker { display: none; }
+    .summaryRight { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--faint); flex-shrink: 0; }
+    .dot.on { background: var(--green); }
+    .chevron {
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid var(--quiet);
+      border-bottom: 2px solid var(--quiet);
+      transform: rotate(45deg);
+      transition: transform 140ms ease-out;
+      margin-top: -3px;
+      flex-shrink: 0;
+    }
+    details[open] .chevron { transform: rotate(-135deg); margin-top: 3px; }
+    .detailsBody {
+      padding: 0 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .detailsBody { padding: 0 22px 22px; }
+      .detailsCard summary { padding: 16px 22px; }
+    }
+    .inlineRow { display: flex; gap: 8px; align-items: stretch; }
+    .inlineRow input { flex: 1; min-width: 0; }
+    .inlineRow .btn { flex-shrink: 0; }
+    .divider { height: 1px; background: var(--line); margin: 2px 0; }
+    .manualFields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .manualHead { font-size: 13px; font-weight: 800; }
+    .deviceIdText {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--quiet);
+      background: var(--fill);
+      border-radius: 10px;
+      padding: 8px 10px;
+      word-break: break-all;
+      user-select: all;
+    }
+    .mono { font-family: var(--mono); }
+    .footerNote {
+      margin: 2px 4px 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--faint);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="nav">
+      <div class="brand">SnapFix <span class="brand-sub" data-i18n="brandSub">Web Tester</span></div>
+      <div class="nav-right">
+        <div class="langSwitch" role="group" aria-label="Language / 언어">
+          <button type="button" data-lang="ko">한국어</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <div id="planBadge" class="pill neutral" data-i18n="planFree">Free mode</div>
+      </div>
+    </div>
+
+    <div class="statusStrip">
+      <span id="quotaText" class="quotaText"></span>
+      <a class="homeLink" href="/" data-i18n="homeLink">← Landing</a>
+    </div>
+
+    <ol id="stepper" class="stepper" aria-label="Progress">
+      <li data-step="0"><span class="num">1</span><span data-i18n="stepInput">Input</span></li>
+      <li data-step="1"><span class="num">2</span><span data-i18n="stepQuestions">Questions</span></li>
+      <li data-step="2"><span class="num">3</span><span data-i18n="stepPrescription">Prescription</span></li>
+    </ol>
+
+    <!-- Step 0 — Input -->
+    <section id="step0" class="card" aria-labelledby="inputTitle">
+      <div class="cardHead">
+        <div class="badge">1</div>
+        <div>
+          <h2 id="inputTitle" data-i18n="inputTitle">Equipment &amp; symptom</h2>
+          <p class="hint" data-i18n="inputHint">Add a photo and symptom. SnapFix asks two quick checks, then returns a 3-step fix. Start right away — no tester code needed.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="equipment" data-i18n="equipmentLabel">Equipment name *</label>
+        <input id="equipment" type="text" placeholder="e.g. Bambu Lab X1 Carbon, Siemens VIDA MRI" data-i18n-placeholder="equipmentPlaceholder" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <label for="modelSpec" data-i18n="modelLabel">Model / Spec (optional)</label>
+        <input id="modelSpec" type="text" placeholder="e.g. 220V 12kW · rev 2.1 · 0.4mm nozzle" data-i18n-placeholder="modelPlaceholder" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <label for="symptom" data-i18n="symptomLabel">Symptom description *</label>
+        <textarea id="symptom" rows="3" placeholder="e.g. nozzle clog, error E-04, unusual noise" data-i18n-placeholder="symptomPlaceholder"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="photoInput" data-i18n="photoLabel">Photo (recommended)</label>
+        <input id="photoInput" type="file" accept="image/*" capture="environment">
+        <button id="pickLibraryBtn" type="button" class="btn ghost small alignStart" data-i18n="pickLibrary">Choose from library</button>
+        <input id="photoLibraryInput" type="file" accept="image/*" class="hidden" tabindex="-1" aria-hidden="true">
+        <div id="photoPreview" class="photoPreview hidden">
+          <img id="photoThumb" class="photoThumb" alt="">
+          <div class="photoMetaWrap">
+            <div id="photoMeta" class="photoMeta"></div>
+            <button id="removePhotoBtn" type="button" class="btn ghost small" data-i18n="removePhoto">Remove photo</button>
+          </div>
+        </div>
+        <p class="small" data-i18n="photoHint">Take a photo with your camera or choose from your library. Large photos are resized automatically before upload.</p>
+      </div>
+
+      <div id="step0Status" class="status hidden" role="alert" aria-live="polite"></div>
+      <button id="startBtn" type="button" class="btn primary block" data-i18n="startBtn">Start Diagnosis</button>
+    </section>
+
+    <!-- Step 1 — Follow-up Q&A -->
+    <section id="step1" class="card hidden" aria-labelledby="qaTitle">
+      <div class="cardHead">
+        <div class="badge">2</div>
+        <div>
+          <h2 id="qaTitle" data-i18n="qaTitle">Follow-up questions</h2>
+          <p class="hint" data-i18n="qaHint">Just two quick checks to narrow down the most likely cause.</p>
+        </div>
+      </div>
+
+      <div id="detectedBox" class="detectedBox"></div>
+      <div id="questions" class="questions"></div>
+
+      <div id="step1Status" class="status hidden" role="alert" aria-live="polite"></div>
+      <button id="prescribeBtn" type="button" class="btn primary block" data-i18n="prescribeBtn">Get Prescription</button>
+      <button id="backToInputBtn" type="button" class="btn ghost block" data-i18n="backToInput">Back to input</button>
+    </section>
+
+    <!-- Step 2 — Prescription -->
+    <section id="step2" class="card hidden" aria-labelledby="rxTitle">
+      <div class="cardHead">
+        <div class="badge green">3</div>
+        <div>
+          <h2 id="rxTitle" data-i18n="rxTitle">Prescription</h2>
+          <p class="hint" data-i18n="rxActionsSub">Apply them in order from the top.</p>
+        </div>
+      </div>
+
+      <div class="rxHero">
+        <div class="rxBadgeRow">
+          <div id="confBadge" class="confBadge high">Confidence 0%</div>
+          <div id="rxEquipment" class="rxEquipment"></div>
+        </div>
+        <div class="rxLabel" data-i18n="rxRootCauseLabel">Likely root cause</div>
+        <div id="rxRootCause" class="rxRootCause"></div>
+      </div>
+
+      <div id="rxActionsTitle" class="rxSectionTitle"></div>
+      <div id="rxActions" class="actionsList"></div>
+
+      <div id="rxSafety" class="safetyCard hidden">
+        <div class="safetyTitle" data-i18n="rxSafetyTitle">Safety note</div>
+        <div id="rxSafetyText" class="safetyText"></div>
+      </div>
+
+      <div class="feedbackCard">
+        <div class="feedbackTitle" data-i18n="rxFeedbackTitle">Did this fix the problem?</div>
+        <div id="feedbackArea" class="feedbackArea"></div>
+      </div>
+
+      <div id="step2Status" class="status hidden" role="alert" aria-live="polite"></div>
+      <button id="startNewBtn" type="button" class="btn primary block" data-i18n="startNew">New Diagnosis</button>
+    </section>
+
+    <!-- Optional tester code / manual drawer -->
+    <details id="advanced" class="card detailsCard">
+      <summary>
+        <span data-i18n="advancedTitle">Have a tester code?</span>
+        <span class="summaryRight">
+          <span id="testerDot" class="dot" aria-hidden="true"></span>
+          <span class="chevron" aria-hidden="true"></span>
+        </span>
+      </summary>
+      <div class="detailsBody">
+        <p class="hint" style="margin-top:0;" data-i18n="advancedSub">You can diagnose for free without a code. A tester code adds a 30-day pass with a higher daily limit on this device.</p>
+        <div id="testerStateNote" class="status info"></div>
+
+        <div class="field">
+          <label for="testerCode" data-i18n="testerCodeLabel">Tester code</label>
+          <div class="inlineRow">
+            <input id="testerCode" type="text" placeholder="SNAP-XXXX-XXXX" data-i18n-placeholder="testerCodePlaceholder" autocapitalize="characters" autocomplete="off" spellcheck="false">
+            <button id="redeemBtn" type="button" class="btn" data-i18n="redeemBtn">Redeem</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="testerEmail" data-i18n="emailLabel">Email (optional)</label>
+          <input id="testerEmail" type="email" placeholder="you@example.com" data-i18n-placeholder="emailPlaceholder" autocomplete="email" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <div id="redeemStatus" class="status hidden" role="alert" aria-live="polite"></div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label for="adminKey" data-i18n="adminKeyLabel">Admin key (optional)</label>
+          <input id="adminKey" type="password" placeholder="X-Admin-Key" data-i18n-placeholder="adminKeyPlaceholder" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="small" data-i18n="adminKeyHint">Enter an admin key or activate a tester pass to unlock service-manual options.</p>
+
+        <div id="manualFields" class="manualFields hidden">
+          <div class="manualHead" data-i18n="manualSectionTitle">Manual context (optional)</div>
+          <div class="field">
+            <label for="manualDocId" data-i18n="manualDocLabel">Manual document ID</label>
+            <input id="manualDocId" type="text" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="manualContext" data-i18n="manualCtxLabel">Manual excerpt text</label>
+            <textarea id="manualContext" rows="3"></textarea>
+          </div>
+          <p class="small" data-i18n="manualHint">Sent with the diagnosis request. Leave blank to diagnose without a manual.</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label data-i18n="deviceIdLabel">Device ID (X-Device-Id)</label>
+          <div id="deviceIdText" class="deviceIdText mono">—</div>
+          <p class="small" data-i18n="deviceIdHint">Stored in this browser and linked to your tester pass.</p>
+        </div>
+      </div>
+    </details>
+
+    <p class="footerNote" data-i18n="footerNote">Photos and text are sent to the SnapFix API only to generate your diagnosis.</p>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const I18N = {
+        en: {
+          pageTitle: "SnapFix — Web Tester",
+          brandSub: "Web Tester",
+          planFree: "Free mode",
+          planTester: "Tester pass",
+          quotaFree: "No code needed · {count} diagnosis run(s) today in this browser",
+          quotaTester: "Tester pass active · {days} day(s) left",
+          quotaLoading: "Checking tester status…",
+          homeLink: "← Landing",
+          stepperAria: "Progress",
+          stepInput: "Input",
+          stepQuestions: "Questions",
+          stepPrescription: "Prescription",
+          inputTitle: "Equipment & symptom",
+          inputHint: "Add a photo and symptom. SnapFix asks two quick follow-up checks, then returns a 3-step fix. Start right away — no tester code needed.",
+          equipmentLabel: "Equipment name *",
+          equipmentPlaceholder: "e.g. Bambu Lab X1 Carbon, Siemens VIDA MRI",
+          modelLabel: "Model / Spec (optional)",
+          modelPlaceholder: "e.g. 220V 12kW · rev 2.1 · 0.4mm nozzle",
+          symptomLabel: "Symptom description *",
+          symptomPlaceholder: "e.g. nozzle clog, error E-04, unusual noise, blinking panel LED",
+          photoLabel: "Photo (recommended)",
+          pickLibrary: "Choose from library",
+          photoHint: "Take a photo with your camera or choose from your library. Large photos are resized automatically before upload.",
+          photoAlt: "Selected photo preview",
+          photoReading: "Processing photo…",
+          photoInvalid: "Please choose an image file (JPG/PNG).",
+          photoDecodeFailed: "Could not read this photo. Please try another image (JPG/PNG).",
+          removePhoto: "Remove photo",
+          startBtn: "Start Diagnosis",
+          startBusy: "Diagnosing…",
+          errEquipmentRequired: "Please enter the equipment name.",
+          errSymptomRequired: "Please describe the symptom.",
+          errNetwork: "Network error. Check your connection and try again.",
+          errRateLimit: "Daily free diagnosis limit reached. Try again tomorrow or redeem a tester code.",
+          errGeneric: "Request failed (HTTP {status}).",
+          errStep1: "First-step diagnosis failed. Please try again.",
+          errStep2: "Could not generate a prescription. Please try again.",
+          qaTitle: "Follow-up questions",
+          qaHint: "Just two quick checks to narrow down the most likely cause.",
+          detectedLabel: "AI first pass",
+          detectedEquipmentFallback: "Unknown equipment",
+          detectedSymptomLabel: "Symptom summary",
+          answerPlaceholder: "Type your answer",
+          notSure: "Not sure",
+          noQuestions: "No follow-up questions. Tap Get Prescription to continue.",
+          errAnswerRequired: "Please answer every question. Pick “Not sure” if you don't know.",
+          prescribeBtn: "Get Prescription",
+          prescribeBusy: "Generating prescription…",
+          backToInput: "Back to input",
+          rxTitle: "Prescription",
+          rxConfidence: "Confidence {n}%",
+          rxRootCauseLabel: "Likely root cause",
+          rxRootCauseUnknown: "Could not pinpoint the cause.",
+          rxActionsTitle: "Action steps ({n})",
+          rxActionsSub: "Apply them in order from the top.",
+          rxSafetyTitle: "Safety note",
+          rxFeedbackTitle: "Did this fix the problem?",
+          rxFeedbackSub: "Your feedback improves the next diagnosis for the same equipment and symptom.",
+          rxNotePlaceholder: "Extra notes (optional) — e.g. Lowered the nozzle to 205℃ and it worked",
+          rxSolved: "Fixed",
+          rxUnsolved: "Not fixed",
+          rxSending: "Sending…",
+          rxThanksSolvedTitle: "Glad it's fixed!",
+          rxThanksTitle: "Thanks for the feedback",
+          rxThanksSolvedSub: "This result will improve future diagnoses for this equipment.",
+          rxThanksUnsolvedSub: "If you need a different fix, upload a new photo and run another diagnosis.",
+          rxFeedbackFailed: "Failed to send feedback. Please try again.",
+          startNew: "New Diagnosis",
+          advancedTitle: "Have a tester code?",
+          advancedSub: "You can diagnose for free without a code. A tester code adds a 30-day pass with a higher daily limit on this device.",
+          testerCodeLabel: "Tester code",
+          testerCodePlaceholder: "SNAP-XXXX-XXXX",
+          emailLabel: "Email (optional)",
+          emailPlaceholder: "you@example.com",
+          redeemBtn: "Redeem",
+          redeemBusy: "Redeeming…",
+          redeemSuccess: "{days}-day tester pass is now active.",
+          redeemInvalid: "Please check the tester code.",
+          redeemUsed: "This code has already been used.",
+          redeemExpired: "This tester code has expired.",
+          redeemFailed: "Failed to redeem the tester code.",
+          redeemNeedCode: "Please enter a tester code.",
+          testerActiveNote: "Tester pass active · {days} day(s) left",
+          testerInactiveNote: "No tester pass (free mode)",
+          manualSectionTitle: "Manual context (optional)",
+          adminKeyLabel: "Admin key (optional)",
+          adminKeyPlaceholder: "X-Admin-Key",
+          adminKeyHint: "Enter an admin key or activate a tester pass to unlock service-manual options.",
+          manualDocLabel: "Manual document ID",
+          manualCtxLabel: "Manual excerpt text",
+          manualHint: "Sent with the diagnosis request. Leave blank to diagnose without a manual.",
+          deviceIdLabel: "Device ID (X-Device-Id)",
+          deviceIdHint: "Stored in this browser and linked to your tester pass.",
+          footerNote: "Photos and text are sent to the SnapFix API only to generate your diagnosis."
+        },
+        ko: {
+          pageTitle: "SnapFix — 웹 테스터",
+          brandSub: "웹 테스터",
+          planFree: "무료 체험",
+          planTester: "테스터 패스",
+          quotaFree: "코드 없이 바로 사용 · 오늘 이 브라우저에서 {count}회 진단",
+          quotaTester: "테스터 패스 활성 · {days}일 남음",
+          quotaLoading: "테스터 상태 확인 중…",
+          homeLink: "← 랜딩",
+          stepperAria: "진행 단계",
+          stepInput: "입력",
+          stepQuestions: "질문",
+          stepPrescription: "처방",
+          inputTitle: "장비 정보 입력",
+          inputHint: "사진과 증상을 입력하면 AI가 원인을 좁히는 확인 질문 2개를 만들어 드립니다. 테스터 코드 없이 바로 시작하세요.",
+          equipmentLabel: "장비명 *",
+          equipmentPlaceholder: "예: Bambu Lab X1 Carbon, Siemens VIDA MRI",
+          modelLabel: "모델 / 스펙 (선택)",
+          modelPlaceholder: "예: 220V 12kW · rev 2.1 · 0.4mm 노즐",
+          symptomLabel: "증상 설명 *",
+          symptomPlaceholder: "예: 노즐 막힘, 에러 코드 E-04, 이상 소음, 배선반 LED 깜빡임",
+          photoLabel: "사진 업로드 (권장)",
+          pickLibrary: "앨범에서 선택",
+          photoHint: "휴대폰 카메라로 촬영하거나 앨범에서 선택하세요. 큰 사진은 자동으로 축소해 전송합니다.",
+          photoAlt: "선택한 사진 미리보기",
+          photoReading: "사진 처리 중…",
+          photoInvalid: "이미지 파일만 올릴 수 있습니다. JPG/PNG 사진을 선택해 주세요.",
+          photoDecodeFailed: "사진을 읽지 못했습니다. 다른 사진(JPG/PNG)으로 다시 시도해 주세요.",
+          removePhoto: "사진 삭제",
+          startBtn: "진단 시작",
+          startBusy: "진단 중…",
+          errEquipmentRequired: "장비명을 입력해 주세요.",
+          errSymptomRequired: "증상을 입력해 주세요.",
+          errNetwork: "네트워크 오류가 발생했습니다. 연결을 확인하고 다시 시도해 주세요.",
+          errRateLimit: "오늘 무료 진단 한도에 도달했습니다. 내일 다시 시도하거나 테스터 코드를 등록해 주세요.",
+          errGeneric: "요청에 실패했습니다 (HTTP {status}).",
+          errStep1: "1차 진단에 실패했습니다. 다시 시도해 주세요.",
+          errStep2: "처방 생성에 실패했습니다. 다시 시도해 주세요.",
+          qaTitle: "확인 질문",
+          qaHint: "가장 가능성 높은 원인을 좁히기 위해 두 가지만 확인할게요.",
+          detectedLabel: "AI 1차 진단",
+          detectedEquipmentFallback: "장비 미상",
+          detectedSymptomLabel: "증상 요약",
+          answerPlaceholder: "답변을 입력하세요",
+          notSure: "모르겠음",
+          noQuestions: "추가 질문이 없습니다. 처방 받기를 눌러 주세요.",
+          errAnswerRequired: "모든 질문에 답해 주세요. 모르면 ‘모르겠음’을 선택하세요.",
+          prescribeBtn: "처방 받기",
+          prescribeBusy: "처방 생성 중…",
+          backToInput: "입력으로 돌아가기",
+          rxTitle: "처방 카드",
+          rxConfidence: "확신도 {n}%",
+          rxRootCauseLabel: "추정 원인",
+          rxRootCauseUnknown: "원인을 특정하지 못했습니다.",
+          rxActionsTitle: "바로 실행할 처방 {n}개",
+          rxActionsSub: "위에서부터 순서대로 적용해 보세요.",
+          rxSafetyTitle: "안전 주의사항",
+          rxFeedbackTitle: "이 처방으로 해결됐나요?",
+          rxFeedbackSub: "결과를 남겨 주시면 같은 장비·증상의 다음 진단 정확도가 올라갑니다.",
+          rxNotePlaceholder: "추가 메모 (선택) — 예: 노즐 205℃로 낮추니 해결",
+          rxSolved: "해결됨",
+          rxUnsolved: "미해결",
+          rxSending: "전송 중…",
+          rxThanksSolvedTitle: "해결되어 다행이에요!",
+          rxThanksTitle: "피드백 감사합니다",
+          rxThanksSolvedSub: "이 결과는 같은 장비의 다음 진단에 반영됩니다.",
+          rxThanksUnsolvedSub: "다른 처방이 필요하면 사진을 다시 올려 새로 진단해 보세요.",
+          rxFeedbackFailed: "피드백 전송에 실패했습니다. 다시 시도해 주세요.",
+          startNew: "새 진단",
+          advancedTitle: "테스터 코드가 있다면 입력",
+          advancedSub: "코드 없이도 무료 한도 내에서 바로 진단할 수 있습니다. 코드가 있으면 이 기기에 30일 테스터 패스를 등록해 한도가 올라갑니다.",
+          testerCodeLabel: "테스터 코드",
+          testerCodePlaceholder: "SNAP-XXXX-XXXX",
+          emailLabel: "이메일 (선택)",
+          emailPlaceholder: "you@example.com",
+          redeemBtn: "등록",
+          redeemBusy: "등록 중…",
+          redeemSuccess: "{days}일 테스터 패스가 활성화되었습니다.",
+          redeemInvalid: "테스터 코드를 확인해 주세요.",
+          redeemUsed: "이미 사용된 코드입니다.",
+          redeemExpired: "만료된 테스터 코드입니다.",
+          redeemFailed: "테스터 코드 등록에 실패했습니다.",
+          redeemNeedCode: "테스터 코드를 입력해 주세요.",
+          testerActiveNote: "테스터 패스 활성 · {days}일 남음",
+          testerInactiveNote: "테스터 패스 없음 (무료 모드)",
+          manualSectionTitle: "매뉴얼 컨텍스트 (선택)",
+          adminKeyLabel: "관리자 키 (선택)",
+          adminKeyPlaceholder: "X-Admin-Key",
+          adminKeyHint: "관리자 키를 입력하거나 테스터 패스를 등록하면 서비스 매뉴얼 옵션이 열립니다.",
+          manualDocLabel: "매뉴얼 문서 ID",
+          manualCtxLabel: "매뉴얼 발췌 텍스트",
+          manualHint: "진단 요청에 함께 전송됩니다. 비워 두면 매뉴얼 없이 진단합니다.",
+          deviceIdLabel: "기기 ID (X-Device-Id)",
+          deviceIdHint: "이 브라우저에 저장되며 테스터 패스와 연결됩니다.",
+          footerNote: "사진과 텍스트는 진단 생성 용도로만 SnapFix API로 전송됩니다."
+        }
+      };
+
+      const LANG_STORAGE_KEY = "snapfix_lang";
+      const DEVICE_KEY = "snapfix_device_id";
+      const ADMIN_KEY_STORAGE = "snapfix_admin_key";
+      const USAGE_KEY = "snapfix_web_usage";
+      const SUPPORTED = ["ko", "en"];
+      const MAX_IMAGE_DIMENSION = 1280;
+      const MAX_BASE64_CHARS = 3000000;
+
+      let lang = "en";
+
+      const state = {
+        step: 0,
+        photo: null,
+        photoBusy: false,
+        step1: null,
+        answers: [],
+        prescription: null,
+        rxEquipment: "",
+        feedbackDone: null,
+        feedbackBusy: null,
+        feedbackNote: "",
+        busy: null,
+        error: null,
+        redeemBusy: false,
+        redeemMsg: null,
+        tester: { active: false, checked: false, days_remaining: 0, expires_at: null, plan: null },
+        adminKey: "",
+        lastEquipment: "",
+        lastSymptom: ""
+      };
+
+      function t(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+      }
+
+      function fmt(template, vars) {
+        return String(template).replace(/\{(\w+)\}/g, function (match, name) {
+          return vars && vars[name] !== undefined ? String(vars[name]) : match;
+        });
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function detectLang() {
+        try {
+          const fromQuery = (new URLSearchParams(window.location.search).get("lang") || "").toLowerCase();
+          if (SUPPORTED.includes(fromQuery)) return fromQuery;
+        } catch (e) {}
+        try {
+          const saved = localStorage.getItem(LANG_STORAGE_KEY);
+          if (SUPPORTED.includes(saved)) return saved;
+        } catch (e) {}
+        return (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
+      }
+
+      function apiBase() {
+        try {
+          const fromQuery = new URLSearchParams(window.location.search).get("api");
+          if (fromQuery) return fromQuery.replace(/\/+$/, "");
+        } catch (e) {}
+        if (window.location.protocol === "file:") return "http://localhost:8000";
+        return "";
+      }
+
+      function getDeviceId() {
+        let id = "";
+        try { id = localStorage.getItem(DEVICE_KEY) || ""; } catch (e) {}
+        if (!id) {
+          if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            id = window.crypto.randomUUID();
+          } else {
+            id = "web-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+          }
+          try { localStorage.setItem(DEVICE_KEY, id); } catch (e) {}
+        }
+        return id;
+      }
+
+      function todayKey() {
+        const d = new Date();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
+
+      function loadUsage() {
+        try {
+          const raw = localStorage.getItem(USAGE_KEY);
+          if (raw) {
+            const obj = JSON.parse(raw);
+            if (obj && obj.date === todayKey()) return Number(obj.count) || 0;
+          }
+        } catch (e) {}
+        return 0;
+      }
+
+      function bumpUsage() {
+        const count = loadUsage() + 1;
+        try { localStorage.setItem(USAGE_KEY, JSON.stringify({ date: todayKey(), count: count })); } catch (e) {}
+        return count;
+      }
+
+      async function readJson(res) {
+        try { return await res.json(); } catch (e) { return null; }
+      }
+
+      function detailMessage(data) {
+        if (data && data.detail) {
+          return typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        }
+        return "";
+      }
+
+      async function apiFetch(path, options, timeoutMs) {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        let timer = null;
+        const opts = Object.assign({}, options || {});
+        if (controller) {
+          opts.signal = controller.signal;
+          timer = setTimeout(function () { controller.abort(); }, timeoutMs || 90000);
+        }
+        let res;
+        try {
+          res = await fetch(apiBase() + path, opts);
+        } catch (e) {
+          const err = new Error("network");
+          err.network = true;
+          throw err;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+        const data = await readJson(res);
+        if (!res.ok) {
+          const err = new Error(detailMessage(data) || ("HTTP " + res.status));
+          err.status = res.status;
+          err.data = data;
+          throw err;
+        }
+        if (data === null) {
+          const err = new Error("Invalid server response");
+          err.network = true;
+          throw err;
+        }
+        return data;
+      }
+
+      function errorSpec(err, fallbackKey) {
+        if (!err) return { key: fallbackKey };
+        if (err.network) return { key: "errNetwork" };
+        if (err.status === 429) return { key: "errRateLimit" };
+        if (err.status) {
+          const raw = err.message && !/^HTTP \d+$/.test(err.message) ? err.message : "";
+          return { key: "errGeneric", vars: { status: err.status }, raw: raw };
+        }
+        return { key: fallbackKey };
+      }
+
+      function setError(step, key, kind, vars, raw) {
+        if (!step) {
+          state.error = null;
+          renderError();
+          return;
+        }
+        state.error = { step: step, key: key || null, kind: kind || "error", vars: vars || {}, raw: raw || "" };
+        renderError();
+      }
+
+      function applyErrorSpec(step, spec) {
+        setError(step, spec.key || null, "error", spec.vars || {}, spec.raw || "");
+      }
+
+      function clearError() {
+        state.error = null;
+        renderError();
+      }
+
+      function renderError() {
+        const map = { step0: "step0Status", step1: "step1Status", step2: "step2Status" };
+        Object.keys(map).forEach(function (k) {
+          const node = document.getElementById(map[k]);
+          if (node) {
+            node.textContent = "";
+            node.className = "status hidden";
+          }
+        });
+        if (!state.error) return;
+        const node = document.getElementById(map[state.error.step] || "step0Status");
+        if (!node) return;
+        let text = state.error.key ? t(state.error.key) : "";
+        if (state.error.key && state.error.vars && Object.keys(state.error.vars).length) {
+          text = fmt(text, state.error.vars);
+        }
+        if (state.error.raw) text = text ? (text + " (" + state.error.raw + ")") : state.error.raw;
+        node.textContent = text;
+        node.className = "status " + (state.error.kind || "error");
+      }
+
+      function renderStepper() {
+        const stepper = document.getElementById("stepper");
+        stepper.setAttribute("aria-label", t("stepperAria"));
+        stepper.querySelectorAll("li").forEach(function (li) {
+          const s = Number(li.getAttribute("data-step"));
+          li.classList.toggle("active", s === state.step);
+          li.classList.toggle("done", s < state.step);
+          if (s === state.step) li.setAttribute("aria-current", "step");
+          else li.removeAttribute("aria-current");
+        });
+      }
+
+      function renderStepVisibility() {
+        ["step0", "step1", "step2"].forEach(function (id, idx) {
+          document.getElementById(id).classList.toggle("hidden", state.step !== idx);
+        });
+      }
+
+      function renderStatus() {
+        const badge = document.getElementById("planBadge");
+        const quota = document.getElementById("quotaText");
+        const dot = document.getElementById("testerDot");
+        const testerNote = document.getElementById("testerStateNote");
+        if (state.tester.active) {
+          badge.textContent = t("planTester");
+          badge.className = "pill tester";
+          quota.textContent = fmt(t("quotaTester"), { days: state.tester.days_remaining });
+        } else {
+          badge.textContent = t("planFree");
+          badge.className = "pill neutral";
+          quota.textContent = state.tester.checked
+            ? fmt(t("quotaFree"), { count: loadUsage() })
+            : t("quotaLoading");
+        }
+        if (dot) dot.classList.toggle("on", !!state.tester.active);
+        if (testerNote) {
+          testerNote.textContent = state.tester.active
+            ? fmt(t("testerActiveNote"), { days: state.tester.days_remaining })
+            : t("testerInactiveNote");
+          testerNote.className = "status " + (state.tester.active ? "ok" : "info");
+        }
+      }
+
+      function isManualUnlocked() {
+        return !!state.tester.active || !!state.adminKey.trim();
+      }
+
+      function renderManualGate() {
+        const unlocked = isManualUnlocked();
+        document.getElementById("manualFields").classList.toggle("hidden", !unlocked);
+      }
+
+      function renderPhoto() {
+        const wrap = document.getElementById("photoPreview");
+        const thumb = document.getElementById("photoThumb");
+        const meta = document.getElementById("photoMeta");
+        if (state.photo) {
+          thumb.src = state.photo.dataUrl;
+          thumb.alt = t("photoAlt");
+          const kb = Math.max(1, Math.round(state.photo.bytes / 1024));
+          meta.textContent = state.photo.width + "×" + state.photo.height + " · " + kb + " KB";
+          wrap.classList.remove("hidden");
+        } else {
+          thumb.removeAttribute("src");
+          thumb.alt = "";
+          meta.textContent = "";
+          wrap.classList.add("hidden");
+        }
+      }
+
+      function renderBusy() {
+        const startBtn = document.getElementById("startBtn");
+        const prescribeBtn = document.getElementById("prescribeBtn");
+        const redeemBtn = document.getElementById("redeemBtn");
+        startBtn.disabled = state.busy === "step1" || state.photoBusy;
+        startBtn.textContent = state.busy === "step1" ? t("startBusy") : t("startBtn");
+        prescribeBtn.disabled = state.busy === "step2";
+        prescribeBtn.textContent = state.busy === "step2" ? t("prescribeBusy") : t("prescribeBtn");
+        if (redeemBtn) {
+          redeemBtn.disabled = state.redeemBusy;
+          redeemBtn.textContent = state.redeemBusy ? t("redeemBusy") : t("redeemBtn");
+        }
+      }
+
+      function renderRedeemMsg() {
+        const node = document.getElementById("redeemStatus");
+        if (!state.redeemMsg) {
+          node.textContent = "";
+          node.className = "status hidden";
+          return;
+        }
+        let text = t(state.redeemMsg.key);
+        if (state.redeemMsg.vars) text = fmt(text, state.redeemMsg.vars);
+        node.textContent = text;
+        node.className = "status " + (state.redeemMsg.kind || "info");
+      }
+
+      function renderDetected() {
+        const box = document.getElementById("detectedBox");
+        box.innerHTML = "";
+        if (!state.step1) return;
+        box.appendChild(el("div", "detectedBadge", t("detectedLabel")));
+        box.appendChild(el(
+          "div",
+          "detectedEquipment",
+          state.step1.equipment_detected || state.lastEquipment || t("detectedEquipmentFallback")
+        ));
+        const symptom = state.step1.symptom_summary || state.lastSymptom;
+        if (symptom) {
+          box.appendChild(el("div", "detectedSymptom", t("detectedSymptomLabel") + ": " + symptom));
+        }
+      }
+
+      function renderQuestions() {
+        const wrap = document.getElementById("questions");
+        wrap.innerHTML = "";
+        const qs = (state.step1 && state.step1.questions) || [];
+        if (!qs.length) {
+          wrap.appendChild(el("p", "emptyNote", t("noQuestions")));
+          return;
+        }
+        qs.forEach(function (q, idx) {
+          const block = el("div", "questionBlock");
+          const numBadge = el("div", "qNum", "Q" + (idx + 1));
+          const body = el("div", "qBody");
+          body.appendChild(el("div", "qText", q.question));
+
+          const allOpts = [];
+          q.options.slice(0, 4).concat([t("notSure")]).forEach(function (opt) {
+            if (opt && !allOpts.includes(opt)) allOpts.push(opt);
+          });
+
+          const chipRow = el("div", "chips");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "qInput";
+          input.value = state.answers[idx] || "";
+          input.placeholder = t("answerPlaceholder");
+          input.autocomplete = "off";
+          input.spellcheck = false;
+          input.setAttribute("aria-label", "Q" + (idx + 1) + ": " + q.question);
+
+          function syncChips() {
+            chipRow.querySelectorAll(".chip").forEach(function (c) {
+              const selected = c.getAttribute("data-value") === state.answers[idx];
+              c.classList.toggle("selected", selected);
+              c.setAttribute("aria-pressed", selected ? "true" : "false");
+            });
+          }
+
+          allOpts.forEach(function (opt) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "chip";
+            chip.textContent = opt;
+            chip.setAttribute("data-value", opt);
+            const selected = state.answers[idx] === opt;
+            if (selected) chip.classList.add("selected");
+            chip.setAttribute("aria-pressed", selected ? "true" : "false");
+            chip.addEventListener("click", function () {
+              if (state.answers[idx] === opt) {
+                state.answers[idx] = "";
+                input.value = "";
+              } else {
+                state.answers[idx] = opt;
+                input.value = opt;
+              }
+              syncChips();
+            });
+            chipRow.appendChild(chip);
+          });
+
+          input.addEventListener("input", function () {
+            state.answers[idx] = input.value;
+            syncChips();
+          });
+
+          body.appendChild(chipRow);
+          body.appendChild(input);
+          block.appendChild(numBadge);
+          block.appendChild(body);
+          wrap.appendChild(block);
+        });
+      }
+
+      function renderFeedback() {
+        const wrap = document.getElementById("feedbackArea");
+        wrap.innerHTML = "";
+        if (!state.prescription) return;
+        if (state.feedbackDone === null) {
+          wrap.appendChild(el("p", "feedbackSub", t("rxFeedbackSub")));
+
+          const note = document.createElement("textarea");
+          note.id = "feedbackNote";
+          note.rows = 2;
+          note.placeholder = t("rxNotePlaceholder");
+          note.value = state.feedbackNote;
+          note.disabled = state.feedbackBusy !== null;
+          note.addEventListener("input", function () {
+            state.feedbackNote = note.value;
+          });
+          wrap.appendChild(note);
+
+          const row = el("div", "feedbackRow");
+
+          const solved = document.createElement("button");
+          solved.type = "button";
+          solved.className = "btn solved";
+          solved.disabled = state.feedbackBusy !== null;
+          solved.textContent = state.feedbackBusy === true ? t("rxSending") : t("rxSolved");
+          solved.addEventListener("click", function () { sendFeedback(true); });
+
+          const unsolved = document.createElement("button");
+          unsolved.type = "button";
+          unsolved.className = "btn unsolved";
+          unsolved.disabled = state.feedbackBusy !== null;
+          unsolved.textContent = state.feedbackBusy === false ? t("rxSending") : t("rxUnsolved");
+          unsolved.addEventListener("click", function () { sendFeedback(false); });
+
+          row.appendChild(solved);
+          row.appendChild(unsolved);
+          wrap.appendChild(row);
+        } else {
+          const box = el("div", "thanksBox");
+          box.appendChild(el(
+            "div",
+            "thanksTitle",
+            state.feedbackDone ? t("rxThanksSolvedTitle") : t("rxThanksTitle")
+          ));
+          box.appendChild(el(
+            "div",
+            "thanksSub",
+            state.feedbackDone ? t("rxThanksSolvedSub") : t("rxThanksUnsolvedSub")
+          ));
+          wrap.appendChild(box);
+        }
+      }
+
+      function renderPrescription() {
+        const rx = state.prescription;
+        const confBadge = document.getElementById("confBadge");
+        const equipmentNode = document.getElementById("rxEquipment");
+        const rootNode = document.getElementById("rxRootCause");
+        const actionsTitle = document.getElementById("rxActionsTitle");
+        const actionsList = document.getElementById("rxActions");
+        const safety = document.getElementById("rxSafety");
+        const safetyText = document.getElementById("rxSafetyText");
+
+        if (!rx) {
+          actionsList.innerHTML = "";
+          actionsTitle.textContent = "";
+          rootNode.textContent = "";
+          equipmentNode.textContent = "";
+          safety.classList.add("hidden");
+          renderFeedback();
+          return;
+        }
+
+        const confidence = Math.max(0, Math.min(100, Math.round(Number(rx.confidence_pct) || 0)));
+        confBadge.textContent = fmt(t("rxConfidence"), { n: confidence });
+        confBadge.className = "confBadge " + (confidence >= 80 ? "high" : (confidence >= 60 ? "mid" : "low"));
+        equipmentNode.textContent = state.rxEquipment || state.lastEquipment || "";
+        rootNode.textContent = rx.root_cause || t("rxRootCauseUnknown");
+        actionsTitle.textContent = fmt(t("rxActionsTitle"), { n: rx.actions.length });
+
+        actionsList.innerHTML = "";
+        rx.actions.forEach(function (action, idx) {
+          const card = el("div", "actionCard");
+          const head = el("div", "actionHead");
+          head.appendChild(el("div", "actionNum", String(idx + 1)));
+          if (action.label) head.appendChild(el("div", "actionLabel", action.label));
+          card.appendChild(head);
+          if (action.instruction) card.appendChild(el("div", "actionInstruction", action.instruction));
+          actionsList.appendChild(card);
+        });
+
+        if (rx.safety_note) {
+          safetyText.textContent = rx.safety_note;
+          safety.classList.remove("hidden");
+        } else {
+          safetyText.textContent = "";
+          safety.classList.add("hidden");
+        }
+
+        renderFeedback();
+      }
+
+      function renderDeviceId() {
+        document.getElementById("deviceIdText").textContent = getDeviceId();
+      }
+
+      function renderAll() {
+        renderStepper();
+        renderStepVisibility();
+        renderStatus();
+        renderManualGate();
+        renderDeviceId();
+        renderPhoto();
+        renderDetected();
+        renderQuestions();
+        renderPrescription();
+        renderBusy();
+        renderRedeemMsg();
+        renderError();
+      }
+
+      function applyLang(next) {
+        lang = SUPPORTED.includes(next) ? next : "en";
+        try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+        document.documentElement.lang = lang;
+        document.title = t("pageTitle");
+        document.querySelectorAll("[data-i18n]").forEach(function (node) {
+          node.textContent = t(node.getAttribute("data-i18n"));
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(function (node) {
+          node.setAttribute("placeholder", t(node.getAttribute("data-i18n-placeholder")));
+        });
+        document.querySelectorAll(".langSwitch button").forEach(function (btn) {
+          const active = btn.getAttribute("data-lang") === lang;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("lang", lang);
+          window.history.replaceState({}, "", url);
+        } catch (e) {}
+        renderAll();
+      }
+
+      // ---------- Image handling ----------
+
+      function loadImageFromFile(file) {
+        return new Promise(function (resolve, reject) {
+          const objectUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(objectUrl);
+            resolve(img);
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error("decode"));
+          };
+          img.src = objectUrl;
+        });
+      }
+
+      async function fileToProcessedImage(file) {
+        const img = await loadImageFromFile(file);
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        if (!srcW || !srcH) throw new Error("decode");
+        const attempts = [
+          { max: MAX_IMAGE_DIMENSION, quality: 0.82 },
+          { max: 1024, quality: 0.76 },
+          { max: 800, quality: 0.7 }
+        ];
+        let best = null;
+        for (let i = 0; i < attempts.length; i++) {
+          const attempt = attempts[i];
+          const scale = Math.min(1, attempt.max / Math.max(srcW, srcH));
+          const w = Math.max(1, Math.round(srcW * scale));
+          const h = Math.max(1, Math.round(srcH * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("canvas");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", attempt.quality);
+          const comma = dataUrl.indexOf(",");
+          if (comma < 0) throw new Error("encode");
+          const base64 = dataUrl.slice(comma + 1);
+          best = {
+            dataUrl: dataUrl,
+            base64: base64,
+            mimeType: "image/jpeg",
+            name: file.name || "photo.jpg",
+            width: w,
+            height: h,
+            bytes: Math.round((base64.length * 3) / 4)
+          };
+          if (base64.length <= MAX_BASE64_CHARS) break;
+        }
+        return best;
+      }
+
+      async function handlePhotoFile(inputEl) {
+        const file = inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const nameLike = file.name || "";
+        if (!/^image\//i.test(file.type || "") && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(nameLike)) {
+          setError("step0", "photoInvalid", "error");
+          inputEl.value = "";
+          return;
+        }
+        state.photoBusy = true;
+        renderBusy();
+        setError("step0", "photoReading", "info");
+        try {
+          const processed = await fileToProcessedImage(file);
+          state.photo = processed;
+          clearError();
+          renderPhoto();
+        } catch (err) {
+          state.photo = null;
+          renderPhoto();
+          setError("step0", "photoDecodeFailed", "error");
+          inputEl.value = "";
+        } finally {
+          state.photoBusy = false;
+          renderBusy();
+          const other = inputEl.id === "photoInput"
+            ? document.getElementById("photoLibraryInput")
+            : document.getElementById("photoInput");
+          if (other) other.value = "";
+        }
+      }
+
+      // ---------- API actions ----------
+
+      function collectManualPayload() {
+        const out = {};
+        if (!isManualUnlocked()) return out;
+        const docId = document.getElementById("manualDocId").value.trim();
+        const ctx = document.getElementById("manualContext").value.trim();
+        if (docId) out.manual_document_id = docId;
+        if (ctx) out.manual_context = ctx;
+        return out;
+      }
+
+      function normalizeStep1(data) {
+        const rawQs = data && Array.isArray(data.follow_up_questions) ? data.follow_up_questions : [];
+        const questions = [];
+        rawQs.slice(0, 2).forEach(function (q, i) {
+          if (!q || typeof q !== "object") return;
+          const text = typeof q.question === "string" ? q.question.trim() : "";
+          if (!text) return;
+          const options = Array.isArray(q.options)
+            ? q.options.filter(function (o) { return typeof o === "string" && o.trim(); })
+            : [];
+          questions.push({
+            id: typeof q.id === "string" ? q.id : ("q" + (i + 1)),
+            question: text,
+            options: options
+          });
+        });
+        return {
+          equipment_detected: data && typeof data.equipment_detected === "string" ? data.equipment_detected.trim() : "",
+          symptom_summary: data && typeof data.symptom_summary === "string" ? data.symptom_summary.trim() : "",
+          questions: questions
+        };
+      }
+
+      function normalizeStep2(data) {
+        const actions = [];
+        if (data && Array.isArray(data.actions)) {
+          data.actions.forEach(function (a) {
+            if (!a || typeof a !== "object") return;
+            actions.push({
+              label: typeof a.label === "string" ? a.label : "",
+              instruction: typeof a.instruction === "string" ? a.instruction : ""
+            });
+          });
+        }
+        return {
+          diagnosis_id: data && typeof data.diagnosis_id === "string" ? data.diagnosis_id : "",
+          confidence_pct: data ? data.confidence_pct : 0,
+          root_cause: data && typeof data.root_cause === "string" ? data.root_cause : "",
+          actions: actions,
+          safety_note: data && typeof data.safety_note === "string" ? data.safety_note.trim() : ""
+        };
+      }
+
+      async function startDiagnosis() {
+        if (state.busy || state.photoBusy) return;
+        const equipment = document.getElementById("equipment").value.trim();
+        const modelSpec = document.getElementById("modelSpec").value.trim();
+        const symptom = document.getElementById("symptom").value.trim();
+        if (!equipment) {
+          setError("step0", "errEquipmentRequired", "error");
+          document.getElementById("equipment").focus();
+          return;
+        }
+        if (!symptom) {
+          setError("step0", "errSymptomRequired", "error");
+          document.getElementById("symptom").focus();
+          return;
+        }
+        const equipmentHint = modelSpec ? (equipment + " (" + modelSpec + ")") : equipment;
+        state.lastEquipment = equipmentHint;
+        state.lastSymptom = symptom;
+
+        const payload = {
+          mode: "field",
+          equipment_hint: equipmentHint,
+          symptom_summary: symptom,
+          locale: lang
+        };
+        if (state.photo) {
+          payload.image_base64 = state.photo.base64;
+          payload.image_mime_type = state.photo.mimeType;
+        }
+        Object.assign(payload, collectManualPayload());
+
+        clearError();
+        state.busy = "step1";
+        renderBusy();
+        try {
+          const data = await apiFetch("/api/diagnose/step1", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Device-Id": getDeviceId()
+            },
+            body: JSON.stringify(payload)
+          }, 90000);
+          bumpUsage();
+          state.step1 = normalizeStep1(data);
+          state.answers = state.step1.questions.map(function () { return ""; });
+          state.prescription = null;
+          state.feedbackDone = null;
+          state.feedbackBusy = null;
+          state.feedbackNote = "";
+          state.step = 1;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          applyErrorSpec("step0", errorSpec(err, "errStep1"));
+          renderStatus();
+        } finally {
+          state.busy = null;
+          renderBusy();
+        }
+      }
+
+      async function getPrescription() {
+        if (state.busy || !state.step1) return;
+        const qs = state.step1.questions || [];
+        const qaPairs = [];
+        for (let i = 0; i < qs.length; i++) {
+          const ans = (state.answers[i] || "").trim();
+          if (!ans) {
+            setError("step1", "errAnswerRequired", "error");
+            const inputs = document.querySelectorAll("#questions .qInput");
+            if (inputs[i]) inputs[i].focus();
+            return;
+          }
+          qaPairs.push({ question: qs[i].question, answer: ans });
+        }
+        const equipment = state.step1.equipment_detected || state.lastEquipment;
+        const symptom = state.step1.symptom_summary || state.lastSymptom;
+        const payload = {
+          mode: "field",
+          equipment: equipment || state.lastEquipment || "unknown equipment",
+          symptom_summary: symptom || state.lastSymptom || "",
+          qa_pairs: qaPairs,
+          locale: lang
+        };
+        if (state.photo) {
+          payload.image_base64 = state.photo.base64;
+          payload.image_mime_type = state.photo.mimeType;
+        }
+        Object.assign(payload, collectManualPayload());
+
+        clearError();
+        state.busy = "step2";
+        renderBusy();
+        try {
+          const data = await apiFetch("/api/diagnose/step2", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Device-Id": getDeviceId()
+            },
+            body: JSON.stringify(payload)
+          }, 90000);
+          state.prescription = normalizeStep2(data);
+          state.rxEquipment = payload.equipment;
+          state.feedbackDone = null;
+          state.feedbackBusy = null;
+          state.feedbackNote = "";
+          state.step = 2;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          applyErrorSpec("step1", errorSpec(err, "errStep2"));
+        } finally {
+          state.busy = null;
+          renderBusy();
+        }
+      }
+
+      async function sendFeedback(solved) {
+        if (!state.prescription || state.feedbackBusy !== null || state.feedbackDone !== null) return;
+        state.feedbackBusy = solved;
+        clearError();
+        renderFeedback();
+        try {
+          const diagnosisId = state.prescription.diagnosis_id || ("web-" + Date.now());
+          const note = state.feedbackNote.trim();
+          await apiFetch("/api/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              diagnosis_id: diagnosisId,
+              equipment: state.rxEquipment || state.lastEquipment || "",
+              solved: solved,
+              note: note ? note : null
+            })
+          }, 30000);
+          state.feedbackDone = solved;
+        } catch (err) {
+          applyErrorSpec("step2", errorSpec(err, "rxFeedbackFailed"));
+        } finally {
+          state.feedbackBusy = null;
+          renderFeedback();
+        }
+      }
+
+      function backToInput() {
+        clearError();
+        state.step = 0;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function startNewDiagnosis() {
+        clearError();
+        state.step = 0;
+        state.step1 = null;
+        state.answers = [];
+        state.prescription = null;
+        state.rxEquipment = "";
+        state.feedbackDone = null;
+        state.feedbackBusy = null;
+        state.feedbackNote = "";
+        state.photo = null;
+        state.lastEquipment = "";
+        state.lastSymptom = "";
+        document.getElementById("equipment").value = "";
+        document.getElementById("modelSpec").value = "";
+        document.getElementById("symptom").value = "";
+        document.getElementById("photoInput").value = "";
+        document.getElementById("photoLibraryInput").value = "";
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      async function refreshTesterStatus() {
+        const deviceId = getDeviceId();
+        let active = false;
+        let days = 0;
+        let expiresAt = null;
+        let plan = null;
+        try {
+          const data = await apiFetch(
+            "/api/codes/status?device_id=" + encodeURIComponent(deviceId),
+            { method: "GET" },
+            15000
+          );
+          active = !!(data && data.active);
+          days = data && data.days_remaining ? Number(data.days_remaining) : 0;
+          expiresAt = (data && data.expires_at) || null;
+          plan = (data && data.plan) || null;
+        } catch (err) {
+          active = false;
+        }
+        state.tester = { active: active, checked: true, days_remaining: days, expires_at: expiresAt, plan: plan };
+        renderStatus();
+        renderManualGate();
+      }
+
+      async function redeemTesterCode() {
+        if (state.redeemBusy) return;
+        const codeInput = document.getElementById("testerCode");
+        const code = codeInput.value.trim().toUpperCase();
+        if (!code) {
+          state.redeemMsg = { key: "redeemNeedCode", kind: "error" };
+          renderRedeemMsg();
+          return;
+        }
+        const email = document.getElementById("testerEmail").value.trim();
+        state.redeemBusy = true;
+        state.redeemMsg = null;
+        renderRedeemMsg();
+        renderBusy();
+        try {
+          const data = await apiFetch("/api/codes/redeem", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: code,
+              device_id: getDeviceId(),
+              email: email ? email : null
+            })
+          }, 30000);
+          const days = Number(
+            (data && (data.days_remaining || data.duration_days)) || 30
+          );
+          state.redeemMsg = { key: "redeemSuccess", kind: "ok", vars: { days: days } };
+          codeInput.value = "";
+          await refreshTesterStatus();
+        } catch (err) {
+          if (err && err.status === 404) state.redeemMsg = { key: "redeemInvalid", kind: "error" };
+          else if (err && err.status === 409) state.redeemMsg = { key: "redeemUsed", kind: "error" };
+          else if (err && err.status === 410) state.redeemMsg = { key: "redeemExpired", kind: "error" };
+          else if (err && err.network) state.redeemMsg = { key: "errNetwork", kind: "error" };
+          else state.redeemMsg = { key: "redeemFailed", kind: "error" };
+        } finally {
+          state.redeemBusy = false;
+          renderBusy();
+          renderRedeemMsg();
+        }
+      }
+
+      // ---------- Wiring ----------
+
+      function bindEvents() {
+        document.querySelectorAll(".langSwitch button").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            applyLang(btn.getAttribute("data-lang"));
+          });
+        });
+
+        const photoInput = document.getElementById("photoInput");
+        const photoLibraryInput = document.getElementById("photoLibraryInput");
+        photoInput.addEventListener("change", function () { handlePhotoFile(photoInput); });
+        photoLibraryInput.addEventListener("change", function () { handlePhotoFile(photoLibraryInput); });
+        document.getElementById("pickLibraryBtn").addEventListener("click", function () {
+          photoLibraryInput.click();
+        });
+        document.getElementById("removePhotoBtn").addEventListener("click", function () {
+          state.photo = null;
+          photoInput.value = "";
+          photoLibraryInput.value = "";
+          clearError();
+          renderPhoto();
+        });
+
+        const equipmentInput = document.getElementById("equipment");
+        const symptomInput = document.getElementById("symptom");
+        [equipmentInput, document.getElementById("modelSpec"), symptomInput].forEach(function (node) {
+          node.addEventListener("input", function () {
+            if (state.error && state.error.step === "step0" && state.error.kind === "error" &&
+                (state.error.key === "errEquipmentRequired" || state.error.key === "errSymptomRequired")) {
+              clearError();
+            }
+          });
+        });
+
+        document.getElementById("startBtn").addEventListener("click", startDiagnosis);
+        document.getElementById("prescribeBtn").addEventListener("click", getPrescription);
+        document.getElementById("backToInputBtn").addEventListener("click", backToInput);
+        document.getElementById("startNewBtn").addEventListener("click", startNewDiagnosis);
+
+        const adminKeyInput = document.getElementById("adminKey");
+        adminKeyInput.addEventListener("input", function () {
+          state.adminKey = adminKeyInput.value;
+          try {
+            if (state.adminKey) sessionStorage.setItem(ADMIN_KEY_STORAGE, state.adminKey);
+            else sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+          } catch (e) {}
+          renderManualGate();
+        });
+
+        document.getElementById("redeemBtn").addEventListener("click", redeemTesterCode);
+        document.getElementById("testerCode").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            redeemTesterCode();
+          }
+        });
+      }
+
+      function init() {
+        lang = detectLang();
+        try {
+          state.adminKey = sessionStorage.getItem(ADMIN_KEY_STORAGE) || "";
+        } catch (e) {
+          state.adminKey = "";
+        }
+        document.getElementById("adminKey").value = state.adminKey;
+        bindEvents();
+        getDeviceId();
+        applyLang(lang);
+        refreshTesterStatus();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

@@ -190,7 +190,8 @@ def _normalize_locale(value) -> str:
 class Step1Request(BaseModel):
     # Unified equipment diagnostics flow defaults to "field"; "maker" stays accepted for legacy clients.
     mode: Literal["maker", "field"] = "field"
-    image_base64: str
+    image_base64: Optional[str] = None
+    image_mime_type: Optional[str] = None
     equipment_hint: Optional[str] = None
     slicer_settings: Optional[dict] = None
     manual_context: Optional[str] = None
@@ -210,6 +211,8 @@ class Step2Request(BaseModel):
     equipment: str
     symptom_summary: str
     qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
+    image_base64: Optional[str] = None
+    image_mime_type: Optional[str] = None
     manual_context: Optional[str] = None
     manual_document_id: Optional[str] = None
     locale: Literal["en", "ko"] = "en"
@@ -304,6 +307,33 @@ specified, and use null for safety_note only when there is no safety note.
 """
 
 
+_DATA_URL_RE = re.compile(r"^data:([^;,]*)(?:;[^,]*)?;base64,(.*)$", re.DOTALL)
+
+
+def _normalize_image_payload(
+    image_base64: Optional[str], image_mime_type: Optional[str]
+) -> Optional[tuple[str, str]]:
+    """Return (mime_type, base64_data) for Gemini inlineData, or None when no image.
+
+    Accepts raw base64 or a full data URL (data:image/png;base64,...).
+    Falls back to image/jpeg for legacy clients that only send image_base64.
+    """
+    data = (image_base64 or "").strip()
+    mime = (image_mime_type or "").strip().lower()
+    if not data:
+        return None
+    match = _DATA_URL_RE.match(data)
+    if match:
+        if not mime:
+            mime = (match.group(1) or "").strip().lower()
+        data = match.group(2).strip()
+    if not data:
+        return None
+    if not mime.startswith("image/"):
+        mime = "image/jpeg"
+    return mime, data
+
+
 def _step1_prompt(locale: str = "en") -> str:
     prompt = SYSTEM_PROMPT_STEP1.strip()
     if _normalize_locale(locale) == "ko":
@@ -345,15 +375,18 @@ async def diagnose_step1(req: Step1Request, request: Request):
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
             )
 
-        parts = [
-            {"text": user_text},
-            {
-                "inlineData": {
-                    "mimeType": "image/jpeg",
-                    "data": req.image_base64,
+        parts = [{"text": user_text}]
+        image = _normalize_image_payload(req.image_base64, req.image_mime_type)
+        if image is not None:
+            mime_type, image_data = image
+            parts.append(
+                {
+                    "inlineData": {
+                        "mimeType": mime_type,
+                        "data": image_data,
+                    }
                 }
-            },
-        ]
+            )
         return await _generate_json_with_gemini(api_key, _step1_prompt(req.locale), parts)
     except HTTPException:
         raise
@@ -387,6 +420,17 @@ async def diagnose_step2(req: Step2Request, request: Request):
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
             )
         parts = [{"text": prompt}]
+        image = _normalize_image_payload(req.image_base64, req.image_mime_type)
+        if image is not None:
+            mime_type, image_data = image
+            parts.append(
+                {
+                    "inlineData": {
+                        "mimeType": mime_type,
+                        "data": image_data,
+                    }
+                }
+            )
         prescription = await _generate_json_with_gemini(api_key, _step2_prompt(req.locale), parts)
         # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
         prescription.setdefault("diagnosis_id", str(uuid.uuid4()))
