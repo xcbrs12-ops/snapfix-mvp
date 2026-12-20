@@ -17,7 +17,7 @@ from typing import Literal, Optional
 import httpx
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pypdf import PdfReader
 
 try:  # backend/ 디렉터리에서 실행할 때 (uvicorn main:app)
@@ -190,6 +190,7 @@ def _normalize_locale(value) -> str:
 class Step1Request(BaseModel):
     # Unified equipment diagnostics flow defaults to "field"; "maker" stays accepted for legacy clients.
     mode: Literal["maker", "field"] = "field"
+    equipment: Optional[str] = None
     image_base64: Optional[str] = None
     image_mime_type: Optional[str] = None
     equipment_hint: Optional[str] = None
@@ -204,13 +205,27 @@ class Step1Request(BaseModel):
     def _validate_locale(cls, value):
         return _normalize_locale(value)
 
+    def resolved_equipment(self) -> str:
+        """Equipment text from either the new `equipment` field or legacy `equipment_hint`."""
+        return (self.equipment_hint or self.equipment or "").strip()
+
+    @model_validator(mode="after")
+    def _require_any_input(self):
+        # Photo-first: a photo alone is enough; text is optional.
+        has_image = _normalize_image_payload(self.image_base64, self.image_mime_type) is not None
+        has_text = bool(self.resolved_equipment() or (self.symptom_summary or "").strip())
+        if not (has_image or has_text):
+            raise ValueError("Provide at least one of image_base64, equipment, or symptom_summary.")
+        return self
+
 
 class Step2Request(BaseModel):
     # Unified equipment diagnostics flow defaults to "field"; "maker" stays accepted for legacy clients.
     mode: Literal["maker", "field"] = "field"
-    equipment: str
-    symptom_summary: str
-    qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
+    # Photo-first direct solution: equipment/symptom/qa_pairs may all be empty when a photo is sent.
+    equipment: Optional[str] = ""
+    symptom_summary: Optional[str] = ""
+    qa_pairs: list[dict] = Field(default_factory=list)  # [{"question": "...", "answer": "..."}]
     image_base64: Optional[str] = None
     image_mime_type: Optional[str] = None
     manual_context: Optional[str] = None
@@ -221,6 +236,14 @@ class Step2Request(BaseModel):
     @classmethod
     def _validate_locale(cls, value):
         return _normalize_locale(value)
+
+    @model_validator(mode="after")
+    def _require_any_input(self):
+        has_image = _normalize_image_payload(self.image_base64, self.image_mime_type) is not None
+        has_text = bool((self.equipment or "").strip() or (self.symptom_summary or "").strip())
+        if not (has_image or has_text):
+            raise ValueError("Provide at least one of image_base64, equipment, or symptom_summary.")
+        return self
 
 
 class FeedbackRequest(BaseModel):
@@ -243,6 +266,10 @@ Return strictly valid JSON:
   ]
 }
 Keep follow-up questions to at most 2 concise, high-signal yes/no or 2-option checks.
+Photo-first rule: the user may upload only a photo with no equipment or symptom text.
+If the equipment hint or symptom is empty or unknown, identify the equipment, model, part,
+visible fault, and any error code directly from the photo and write them into
+"equipment_detected" and "symptom_summary". Generate the 2 follow-up questions from the photo alone.
 If a service manual excerpt is provided, ground your questions in it: refer to the exact
 port names, cable labels, voltages, dimensions, and diagnostic procedures from the manual,
 and cover safety interlocks, LOTO (lockout/tagout), and cryogen warnings when the equipment
@@ -277,6 +304,11 @@ If a service manual excerpt is provided, ground root_cause, actions, and safety_
 use the manual's exact port names, cable labels, voltages, dimensions, and procedures, and
 enforce its safety interlocks, LOTO (lockout/tagout), and cryogen warnings for medical or
 industrial equipment. Quote exact parameter values from the manual rather than guessing.
+Direct photo-only rule: the user may call this step directly with only a photo, no equipment
+name, no symptom text, and no follow-up answers. In that case, identify the equipment, model,
+part, visible fault, and any error code from the photo yourself, do NOT ask for more
+information or follow-up answers, and immediately return the complete prescription:
+confidence_pct, root_cause, exactly 3 concrete actions, and safety_note.
 """
 
 MANUAL_CONTEXT_STEP2_PROMPT = """
@@ -358,15 +390,23 @@ async def diagnose_step1(req: Step1Request, request: Request):
     _enforce_rate_limit(request, "step1", daily_limit)
     api_key = _get_gemini_api_key()
     try:
-        user_text = f"Equipment hint: {req.equipment_hint or 'unknown'}"
-        if req.symptom_summary:
-            user_text += f"\nSymptom: {req.symptom_summary}"
+        equipment = req.resolved_equipment()
+        symptom = (req.symptom_summary or "").strip()
+        image = _normalize_image_payload(req.image_base64, req.image_mime_type)
+        user_text = f"Equipment hint: {equipment or 'unknown (identify from the photo)'}"
+        if symptom:
+            user_text += f"\nSymptom: {symptom}"
+        if not equipment and not symptom and image is not None:
+            user_text += (
+                "\nNo equipment or symptom text was provided. Read the equipment, model, part, "
+                "visible fault, and error code directly from the attached photo."
+            )
         if req.slicer_settings:
             user_text += f"\nSlicer settings: {json.dumps(req.slicer_settings)}"
         manual_context = (req.manual_context or "").strip()
         if not manual_context and req.manual_document_id:
             query = " ".join(
-                part.strip() for part in (req.equipment_hint, req.symptom_summary) if part and part.strip()
+                part for part in (equipment, symptom) if part
             )
             if query:
                 manual_context = await _retrieve_manual_context(req.manual_document_id, query)
@@ -376,7 +416,6 @@ async def diagnose_step1(req: Step1Request, request: Request):
             )
 
         parts = [{"text": user_text}]
-        image = _normalize_image_payload(req.image_base64, req.image_mime_type)
         if image is not None:
             mime_type, image_data = image
             parts.append(
@@ -403,15 +442,25 @@ async def diagnose_step2(req: Step2Request, request: Request):
     _enforce_rate_limit(request, "step2", daily_limit * STEP2_LIMIT_MULTIPLIER)
     api_key = _get_gemini_api_key()
     try:
+        equipment = (req.equipment or "").strip()
+        symptom = (req.symptom_summary or "").strip()
+        qa_pairs = req.qa_pairs or []
+        image = _normalize_image_payload(req.image_base64, req.image_mime_type)
         prompt = (
-            f"Equipment: {req.equipment}\n"
-            f"Symptom: {req.symptom_summary}\n"
-            f"Follow-up answers: {json.dumps(req.qa_pairs, ensure_ascii=False)}"
+            f"Equipment: {equipment or '(not provided — identify from the photo)'}\n"
+            f"Symptom: {symptom or '(not provided — identify from the photo)'}\n"
         )
+        if qa_pairs:
+            prompt += f"Follow-up answers: {json.dumps(qa_pairs, ensure_ascii=False)}"
+        else:
+            prompt += (
+                "Follow-up answers: none — do not ask questions. Return the complete solution "
+                "directly from the provided photo/context."
+            )
         manual_context = (req.manual_context or "").strip()
         if not manual_context and req.manual_document_id:
             query = " ".join(
-                part.strip() for part in (req.symptom_summary, req.equipment) if part and part.strip()
+                part for part in (symptom, equipment) if part
             )
             if query:
                 manual_context = await _retrieve_manual_context(req.manual_document_id, query)
@@ -420,7 +469,6 @@ async def diagnose_step2(req: Step2Request, request: Request):
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
             )
         parts = [{"text": prompt}]
-        image = _normalize_image_payload(req.image_base64, req.image_mime_type)
         if image is not None:
             mime_type, image_data = image
             parts.append(

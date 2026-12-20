@@ -909,5 +909,111 @@ class ImagePayloadTests(BaseTest):
         )
 
 
+class PhotoFirstDiagnosisTests(BaseTest):
+    def test_step1_succeeds_with_only_image(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={
+                "equipment_detected": "Bambu Lab X1 Carbon",
+                "symptom_summary": "Nozzle clog with error E-04 visible",
+                "follow_up_questions": [
+                    {"id": "q1", "question": "Is the hotend fan spinning?", "options": ["Yes", "No"]},
+                    {"id": "q2", "question": "Does filament extrude manually?", "options": ["Yes", "No"]},
+                ],
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={"image_base64": "AAAA", "equipment": "", "symptom_summary": ""},
+                headers={"X-Forwarded-For": "10.80.0.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["equipment_detected"], "Bambu Lab X1 Carbon")
+        parts = mock_gen.await_args.args[2]
+        self.assertEqual(parts[1], {"inlineData": {"mimeType": "image/jpeg", "data": "AAAA"}})
+        prompt_text = parts[0]["text"]
+        self.assertIn("identify from the photo", prompt_text.lower())
+        self.assertIn("directly from the attached photo", prompt_text)
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertIn("equipment_detected", system_prompt)
+        self.assertIn("Generate the 2 follow-up questions from the photo alone", system_prompt)
+
+    def test_step1_succeeds_with_image_base64_only_field(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"equipment_detected": "X1C", "symptom_summary": "clog", "follow_up_questions": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={"image_base64": "AAAA"},
+                headers={"X-Forwarded-For": "10.80.0.2"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def test_step1_rejects_when_photo_and_text_are_empty(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        for i, body in enumerate([
+            {"equipment": "", "symptom_summary": ""},
+            {"mode": "maker"},
+            {"image_base64": "   ", "equipment": " ", "symptom_summary": " "},
+        ]):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json=body,
+                headers={"X-Forwarded-For": "10.80.1.%d" % (i + 1)},
+            )
+            self.assertIn(response.status_code, (400, 422), response.text)
+
+    def test_step2_direct_photo_only_solution(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={
+                "confidence_pct": 86,
+                "root_cause": "Nozzle clog from PETG residue",
+                "actions": [
+                    {"label": "Heat", "instruction": "Heat the hotend to 220C"},
+                    {"label": "Remove", "instruction": "Remove the PTFE tube coupler"},
+                    {"label": "Clear", "instruction": "Clear the path with the 0.4mm needle"},
+                ],
+                "safety_note": "Hot surface",
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={"image_base64": "AAAA", "equipment": "", "symptom_summary": "", "qa_pairs": []},
+                headers={"X-Forwarded-For": "10.80.2.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertIn("diagnosis_id", body)
+        self.assertEqual(len(body["actions"]), 3)
+        parts = mock_gen.await_args.args[2]
+        self.assertEqual(parts[1], {"inlineData": {"mimeType": "image/jpeg", "data": "AAAA"}})
+        prompt_text = parts[0]["text"]
+        self.assertIn("not provided — identify from the photo", prompt_text)
+        self.assertIn("Follow-up answers: none", prompt_text)
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertIn("Direct photo-only rule", system_prompt)
+        self.assertIn("exactly 3 concrete actions", system_prompt)
+
+    def test_step2_request_defaults_allow_photo_only(self):
+        req = snapfix_main.Step2Request(image_base64="AAAA")
+        self.assertEqual(req.equipment, "")
+        self.assertEqual(req.symptom_summary, "")
+        self.assertEqual(req.qa_pairs, [])
+
+    def test_step2_rejects_when_photo_and_text_are_empty(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        response = self.client.post(
+            "/api/diagnose/step2",
+            json={"equipment": "", "symptom_summary": "", "qa_pairs": []},
+            headers={"X-Forwarded-For": "10.80.3.1"},
+        )
+        self.assertIn(response.status_code, (400, 422), response.text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
