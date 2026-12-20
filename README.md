@@ -35,8 +35,8 @@ snapfix-mvp/
 ## 핵심 흐름
 1. `POST /api/parse-slicer` (선택): `.gcode` 또는 `.3mf` 파일을 업로드하면 슬라이서 설정 JSON을 추출해 반환
 2. `POST /api/diagnose/step1`: 사진(base64) + 장비 힌트/증상 + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성 (`mode` 기본값 `"field"`, 레거시 `"maker"`도 허용, `locale: "ko" | "en"`, 기본 `en`)
-3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환 (`mode` 기본값 `"field"`, `locale: "ko"`이면 모든 사용자 노출 문구를 한국어로 생성)
-4. `POST /api/feedback`: `diagnosis_id`, `equipment`, `solved: true | false`, `note` 저장 → 동일 장비/증상 정확도 개선 DB 축적
+3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id`, `matched_fixes_count` 반환 (`mode` 기본값 `"field"`, `locale: "ko"`이면 모든 사용자 노출 문구를 한국어로 생성). `feedback_logs`의 해결(`solved=true`) 사례 중 장비/증상 키워드가 겹치는 최근 사례(최대 3건)를 `Verified Past Field Fixes (from solved feedback_logs)` 섹션으로 프롬프트에 주입
+4. `POST /api/feedback`: `diagnosis_id`, `equipment`, `solved: true | false`, `note`와 함께 `symptom_summary`, `root_cause`, `actions`([{label, instruction}]) 저장 → 해결된 사례가 `/api/diagnose/step2`의 과거 해결 사례 주입으로 이어지는 Fix DB 루프 완성
 5. `POST /api/manuals/index`: 어드민 전용(`X-Admin-Key` == `ADMIN_API_KEY`). 대형 매뉴얼 인덱싱 (JSON `{equipment, title, pages[]}` 또는 multipart PDF 업로드). 페이지를 ~1,500자 청크로 분할 저장
 6. `GET /api/manuals/search`: `document_id`, `q`, `limit=5`로 상위 매칭 청크 검색. 어드민(`X-Admin-Key`) 또는 활성 테스터 기기(`X-Device-Id`)만 허용 (`/api/diagnose/step1`, `/step2`에 `manual_document_id`를 넘기면 자동으로 top 5 청크를 `manual_context`로 주입)
    - `POST /api/parse-manual`: `/app` Step 0에서 테스터 코드 없이 누구나(무료 포함) 자신의 PDF 매뉴얼/작업도를 파싱해 진단 컨텍스트로 사용할 수 있음. 파일은 저장하거나 Supabase에 기록하지 않고 메모리에서만 읽음. IP당 24시간 한도 적용(무료 `DIAGNOSE_DAILY_LIMIT` 기본 5회, 활성 테스터 `TESTER_DAILY_LIMIT` 기본 50회, 유효한 `X-Admin-Key`는 무제한). 저장된 매뉴얼 DB는 위 `/api/manuals/index`·`/api/manuals/search` 잠금을 그대로 유지
@@ -52,7 +52,7 @@ snapfix-mvp/
 | --- | --- | --- |
 | `GEMINI_API_KEY` | backend | `/api/diagnose/step1`, `/api/diagnose/step2` 호출에 필요 (Google Gemini API) |
 | `DIAGNOSE_DAILY_LIMIT` | backend | IP당 24시간 무료 진단 한도 (기본값 `5`, `/api/diagnose/step1`·`/api/parse-manual` 기준 카운트). `step2`는 같은 값의 3배까지 허용. 초과 시 HTTP 429 |
-| `SUPABASE_URL`, `SUPABASE_KEY` | backend | 설정 시 `/api/feedback`이 `feedback_logs` 테이블에 저장. 미설정 시 서버 로그로만 기록 |
+| `SUPABASE_URL`, `SUPABASE_KEY` | backend | 설정 시 `/api/feedback`이 `feedback_logs` 테이블에 저장하고 과거 해결 사례 조회에 사용. 미설정/실패 시 인메모리 `FEEDBACK_STORE`로 저장·조회 |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | backend | 둘 다 설정 시 매뉴얼 인덱싱/검색과 테스터 코드가 Supabase REST(`manual_documents`, `manual_chunks`, `tester_codes`, `tester_redemptions`)에 저장됨. 미설정 시 인메모리 저장소(`storage: "memory"`)로 동작 |
 | `ADMIN_API_KEY` | backend | `/api/codes/issue`, `/api/manuals/index`의 `X-Admin-Key` 헤더와 일치해야 하며, `/api/manuals/search`는 유효한 `X-Admin-Key` 또는 활성 테스터 기기(`X-Device-Id`)여야 함. `/api/parse-manual`은 유효한 `X-Admin-Key`이면 IP 한도 없이 허용. 미설정 시 `/api/codes/issue`·`/api/manuals/index`는 503을 반환해 차단 |
 | `TESTER_DAILY_LIMIT` | backend | 활성 테스터 코드를 등록한 기기(`X-Device-Id` 헤더)의 일일 진단·`/api/parse-manual` 한도 (기본값 `50`, `step2`는 3배) |

@@ -5,6 +5,7 @@ Run from the repository root:
 or directly:
     python3 backend/tests/test_features.py
 """
+import asyncio
 import json
 import os
 import sys
@@ -21,6 +22,7 @@ import main as snapfix_main  # noqa: E402
 
 ENV_KEYS = [
     "SUPABASE_URL",
+    "SUPABASE_KEY",
     "SUPABASE_SERVICE_ROLE_KEY",
     "ADMIN_API_KEY",
     "GEMINI_API_KEY",
@@ -1636,6 +1638,272 @@ class ManualTranslatePageTests(BaseTest):
             headers={**tester_headers, "X-Forwarded-For": "10.88.1.1"},
         )
         self.assertEqual(r.status_code, 503, r.text)
+
+
+class FeedbackLoopTests(BaseTest):
+    def setUp(self):
+        super().setUp()
+        with snapfix_main._feedback_store_lock:
+            snapfix_main.FEEDBACK_STORE.clear()
+
+    def tearDown(self):
+        with snapfix_main._feedback_store_lock:
+            snapfix_main.FEEDBACK_STORE.clear()
+        super().tearDown()
+
+    def test_feedback_persists_new_fields_in_memory(self):
+        actions = [
+            {"label": "Nozzle temp", "instruction": "Lower nozzle from 220C to 205C"},
+            {"label": "PTFE tube", "instruction": "Reseat the PTFE coupler"},
+        ]
+        resp = self.client.post(
+            "/api/feedback",
+            json={
+                "diagnosis_id": "diag-1",
+                "equipment": "Bambu Lab X1 Carbon",
+                "solved": True,
+                "note": "worked",
+                "symptom_summary": "nozzle clog after filament swap",
+                "root_cause": "PTFE tube gap at the coupler",
+                "actions": actions,
+            },
+        )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["storage"], "memory")
+        self.assertEqual(len(snapfix_main.FEEDBACK_STORE), 1)
+        row = snapfix_main.FEEDBACK_STORE[0]
+        self.assertEqual(row["diagnosis_id"], "diag-1")
+        self.assertEqual(row["symptom_summary"], "nozzle clog after filament swap")
+        self.assertEqual(row["root_cause"], "PTFE tube gap at the coupler")
+        self.assertEqual(row["actions"], actions)
+        self.assertTrue(row["solved"])
+        self.assertTrue(row["id"])
+        self.assertTrue(row["created_at"])
+
+        # Backward compatible: legacy payloads without the new fields still succeed.
+        legacy = self.client.post(
+            "/api/feedback",
+            json={"diagnosis_id": "diag-legacy", "equipment": "X1", "solved": False},
+        )
+        self.assertEqual(legacy.status_code, 200, legacy.text)
+        legacy_row = snapfix_main.FEEDBACK_STORE[-1]
+        self.assertEqual(legacy_row["diagnosis_id"], "diag-legacy")
+        self.assertIsNone(legacy_row["symptom_summary"])
+        self.assertIsNone(legacy_row["root_cause"])
+        self.assertIsNone(legacy_row["actions"])
+
+    def test_feedback_sends_new_fields_to_supabase(self):
+        os.environ["SUPABASE_URL"] = "https://example.supabase.co"
+        os.environ["SUPABASE_KEY"] = "test-key"
+        mock_persist = AsyncMock(return_value="row-123")
+        actions = [{"label": "Reset", "instruction": "Press RST button for 3 seconds"}]
+        with patch.object(snapfix_main, "_persist_feedback_to_supabase", new=mock_persist):
+            resp = self.client.post(
+                "/api/feedback",
+                json={
+                    "diagnosis_id": "diag-sb",
+                    "equipment": "Carrier 30XA Chiller",
+                    "solved": True,
+                    "note": "fine",
+                    "symptom_summary": "low refrigerant pressure",
+                    "root_cause": "leaking schrader valve",
+                    "actions": actions,
+                },
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertTrue(body["persisted"])
+        self.assertEqual(body["id"], "row-123")
+        self.assertEqual(body["storage"], "supabase")
+        sent_payload = mock_persist.await_args.args[0]
+        self.assertEqual(sent_payload["symptom_summary"], "low refrigerant pressure")
+        self.assertEqual(sent_payload["root_cause"], "leaking schrader valve")
+        self.assertEqual(sent_payload["actions"], actions)
+        self.assertEqual(sent_payload["diagnosis_id"], "diag-sb")
+        # In-memory mirror stays populated for fallback reads.
+        self.assertEqual(snapfix_main.FEEDBACK_STORE[-1]["symptom_summary"], "low refrigerant pressure")
+
+    def test_step2_injects_solved_fixes_and_returns_count(self):
+        actions = [{"label": "Lower nozzle temp", "instruction": "Set nozzle from 220C to 205C"}]
+        for payload in (
+            {  # matching + solved
+                "diagnosis_id": "d-solved",
+                "equipment": "Bambu Lab X1 Carbon",
+                "solved": True,
+                "symptom_summary": "nozzle clog after filament swap",
+                "root_cause": "PTFE tube gap at the coupler",
+                "actions": actions,
+            },
+            {  # matching keywords but NOT solved -> must be excluded
+                "diagnosis_id": "d-unsolved",
+                "equipment": "Bambu Lab X1 Carbon",
+                "solved": False,
+                "symptom_summary": "nozzle clog",
+                "root_cause": "UNSOLVED_ROOT_CAUSE",
+                "actions": [{"label": "x", "instruction": "UNSOLVED_ACTION"}],
+            },
+            {  # solved but unrelated -> must not match
+                "diagnosis_id": "d-unrelated",
+                "equipment": "Carrier 30XA Chiller",
+                "solved": True,
+                "symptom_summary": "low refrigerant pressure",
+                "root_cause": "UNRELATED_ROOT_CAUSE",
+                "actions": [],
+            },
+        ):
+            r = self.client.post("/api/feedback", json=payload)
+            self.assertEqual(r.status_code, 200, r.text)
+
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 91, "root_cause": "clog", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "field",
+                    "equipment": "Bambu Lab X1 Carbon",
+                    "symptom_summary": "Nozzle CLOG during print",
+                    "qa_pairs": [],
+                },
+                headers={"X-Forwarded-For": "10.70.0.1"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        self.assertEqual(resp.json()["matched_fixes_count"], 1)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Verified Past Field Fixes (from solved feedback_logs):", prompt_text)
+        self.assertIn("PTFE tube gap at the coupler", prompt_text)
+        self.assertIn("Lower nozzle temp: Set nozzle from 220C to 205C", prompt_text)
+        self.assertNotIn("UNSOLVED_ROOT_CAUSE", prompt_text)
+        self.assertNotIn("UNRELATED_ROOT_CAUSE", prompt_text)
+
+        # No matching solved case -> count 0 and no injected section.
+        mock_gen_none = AsyncMock(
+            return_value={"confidence_pct": 80, "root_cause": "x", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_none):
+            resp_none = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "field",
+                    "equipment": "Siemens MRI",
+                    "symptom_summary": "helium compressor fault",
+                    "qa_pairs": [],
+                },
+                headers={"X-Forwarded-For": "10.70.0.2"},
+            )
+        self.assertEqual(resp_none.status_code, 200, resp_none.text)
+        self.assertEqual(resp_none.json()["matched_fixes_count"], 0)
+        prompt_none = mock_gen_none.await_args.args[2][0]["text"]
+        self.assertNotIn("Verified Past Field Fixes", prompt_none)
+
+    def test_load_similar_solved_fixes_scoring_limit_and_case_insensitivity(self):
+        cases = [
+            {"solved": True, "equipment": "Bambu X1", "symptom_summary": "NOZZLE clog", "created_at": "2026-01-03T00:00:00Z"},
+            {"solved": True, "equipment": "Bambu X1", "symptom_summary": "nozzle clog and extruder jam", "created_at": "2026-01-02T00:00:00Z"},
+            {"solved": True, "equipment": "Bambu X1", "symptom_summary": "belt tension", "created_at": "2026-01-01T00:00:00Z"},
+            {"solved": False, "equipment": "Bambu X1", "symptom_summary": "nozzle clog", "created_at": "2026-01-04T00:00:00Z"},
+        ]
+        top = snapfix_main._select_similar_solved_fixes(cases, "bambu x1", "nozzle clog", limit=1)
+        self.assertEqual(len(top), 1)
+        # Equal keyword overlap -> the newer row (earlier in the created_at desc list) wins.
+        self.assertEqual(top[0]["symptom_summary"], "NOZZLE clog")
+        two = snapfix_main._select_similar_solved_fixes(cases, "bambu x1", "nozzle clog", limit=3)
+        self.assertEqual(len(two), 3)
+        self.assertEqual(
+            [row["symptom_summary"] for row in two],
+            ["NOZZLE clog", "nozzle clog and extruder jam", "belt tension"],
+        )
+        self.assertTrue(all(row["solved"] is True for row in two))
+        # More overlapping keywords outrank a newer case with fewer matches.
+        better = snapfix_main._select_similar_solved_fixes(
+            cases, "bambu x1", "nozzle clog extruder jam", limit=1
+        )
+        self.assertEqual(better[0]["symptom_summary"], "nozzle clog and extruder jam")
+        self.assertEqual(snapfix_main._select_similar_solved_fixes(cases, "", "", limit=3), [])
+        self.assertEqual(snapfix_main._select_similar_solved_fixes(cases, "Siemens MRI", "helium leak", limit=3), [])
+
+        # Korean particle stripping lets "노즐이" match a stored "노즐" case.
+        self.assertEqual(snapfix_main._normalize_fix_token("노즐이"), "노즐")
+        ko_cases = [{"solved": True, "equipment": "X1C", "symptom_summary": "노즐 막힘"}]
+        ko_top = snapfix_main._select_similar_solved_fixes(ko_cases, "X1C", "노즐이 막혀요", limit=3)
+        self.assertEqual(len(ko_top), 1)
+
+        # End-to-end via FEEDBACK_STORE: newest solved cases first.
+        for i in range(4):
+            snapfix_main.FEEDBACK_STORE.append({
+                "id": f"m{i}",
+                "equipment": "Bambu X1",
+                "symptom_summary": "nozzle clog",
+                "solved": True,
+                "root_cause": f"cause {i}",
+                "created_at": f"2026-01-0{i + 1}T00:00:00Z",
+            })
+        loaded = asyncio.run(snapfix_main._load_similar_solved_fixes("Bambu X1", "nozzle clog", limit=3))
+        self.assertEqual([row["root_cause"] for row in loaded], ["cause 3", "cause 2", "cause 1"])
+
+    def test_load_similar_solved_fixes_queries_supabase_solved_recent(self):
+        os.environ["SUPABASE_URL"] = "https://example.supabase.co"
+        os.environ["SUPABASE_KEY"] = "sb_secret_test"
+        calls = []
+
+        class FakeResponse:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return [
+                    {
+                        "id": "1",
+                        "equipment": "Bambu X1C",
+                        "symptom_summary": "nozzle clog",
+                        "solved": True,
+                        "root_cause": "clogged hotend",
+                        "actions": [],
+                        "created_at": "2026-01-02T00:00:00Z",
+                    },
+                    {
+                        "id": "2",
+                        "equipment": "Bambu X1C",
+                        "symptom_summary": "nozzle clog",
+                        "solved": False,
+                        "root_cause": "unsolved",
+                        "actions": [],
+                        "created_at": "2026-01-01T00:00:00Z",
+                    },
+                ]
+
+        class FakeAsyncClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def get(self, url, headers=None, params=None):
+                calls.append({"url": url, "headers": headers, "params": params})
+                return FakeResponse()
+
+        with patch.object(snapfix_main.httpx, "AsyncClient", FakeAsyncClient):
+            fixes = asyncio.run(
+                snapfix_main._load_similar_solved_fixes("Bambu X1C", "nozzle clog", limit=3)
+            )
+
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["url"], "https://example.supabase.co/rest/v1/feedback_logs")
+        self.assertEqual(calls[0]["params"]["solved"], "eq.true")
+        self.assertEqual(calls[0]["params"]["order"], "created_at.desc")
+        self.assertEqual(calls[0]["params"]["limit"], "30")
+        self.assertEqual(calls[0]["headers"]["apikey"], "sb_secret_test")
+        self.assertNotIn("Authorization", calls[0]["headers"])
+        # Rows are re-checked for solved=True even if the server returned an unsolved row.
+        self.assertEqual([row["id"] for row in fixes], ["1"])
 
 
 if __name__ == "__main__":

@@ -27,11 +27,17 @@ create table if not exists public.feedback_logs (
   equipment text,                   -- 피드백 시점의 장비명 스냅샷
   solved boolean not null,
   note text,
+  symptom_summary text,             -- 해결 사례 검색(RAG)에 쓰는 증상 요약 스냅샷
+  root_cause text,                  -- 처방 카드의 추정 원인
+  actions jsonb,                    -- 처방 카드의 실행 단계 [{label, instruction}]
   created_at timestamptz not null default now()
 );
 
 -- 이미 feedback_logs 테이블이 있는 DB용 마이그레이션 (최초 생성 시에는 no-op)
 alter table public.feedback_logs add column if not exists equipment text;
+alter table public.feedback_logs add column if not exists symptom_summary text;
+alter table public.feedback_logs add column if not exists root_cause text;
+alter table public.feedback_logs add column if not exists actions jsonb;
 
 -- ---------------------------------------------------------------------------
 -- Large-manual DB indexing (RAG over service manuals)

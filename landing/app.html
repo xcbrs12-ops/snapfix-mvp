@@ -107,6 +107,7 @@
     }
     .pill.neutral { background: var(--fill); color: var(--quiet); }
     .pill.tester { background: var(--green-bg); color: var(--green); }
+    .pill.fixPill { background: var(--green-bg); color: var(--green); }
     .langSwitch {
       display: flex;
       align-items: center;
@@ -1030,6 +1031,7 @@
         <div class="rxBadgeRow">
           <div id="confBadge" class="confBadge high">Confidence 0%</div>
           <div id="rxEquipment" class="rxEquipment"></div>
+          <span id="matchedFixesBadge" class="pill fixPill hidden"></span>
         </div>
         <div class="rxLabel" data-i18n="rxRootCauseLabel">Likely root cause</div>
         <div id="rxRootCause" class="rxRootCause"></div>
@@ -1061,6 +1063,8 @@
           <p class="hint" data-i18n="checklistHint">Generated from the attached PDF manual. Follow the stages in order from start to commissioning.</p>
         </div>
       </div>
+
+      <div id="clLocaleNotice" class="status info hidden" role="status" aria-live="polite"></div>
 
       <div id="clManualTitle" class="clManualTitle"></div>
 
@@ -1254,6 +1258,9 @@
           checklistFlowEmpty: "No flowchart stages were returned. Try another manual.",
           checklistEmpty: "No checklist items were returned. Try another manual.",
           checklistSavedNote: "Check marks are saved in this browser so an accidental refresh won't lose your field progress.",
+          checklistLocaleHint: "The language changed. To view this checklist in the new language, please select the PDF again.",
+          checklistLocaleReloading: "Rebuilding the checklist in the new language…",
+          checklistLocaleRebuildFailed: "Could not rebuild the checklist in the new language. Please try again.",
           pdfPageBtn: "📄 View p.{page}",
           pdfModalTitle: "Source page · p.{page}",
           pdfModalPrev: "◀ Prev",
@@ -1301,6 +1308,7 @@
           backToInput: "Back to input",
           rxTitle: "Prescription",
           rxConfidence: "Confidence {n}%",
+          rxMatchedFixes: "📚 {n} verified field fix(es) referenced",
           rxEquipmentFromPhoto: "Identified from photo",
           rxRootCauseLabel: "Likely root cause",
           rxRootCauseUnknown: "Could not pinpoint the cause.",
@@ -1408,6 +1416,9 @@
           checklistFlowEmpty: "순서도 단계가 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistEmpty: "체크리스트 항목이 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistSavedNote: "체크 표시는 이 브라우저에 저장되어 실수로 새로고침해도 현장 진행 상황이 유지됩니다.",
+          checklistLocaleHint: "언어가 바뀌었어요. 이 언어로 다시 보려면 PDF를 다시 선택해 주세요.",
+          checklistLocaleReloading: "새 언어로 체크리스트를 다시 만드는 중…",
+          checklistLocaleRebuildFailed: "새 언어로 체크리스트를 다시 만들지 못했습니다. 잠시 후 다시 시도해 주세요.",
           pdfPageBtn: "📄 p.{page} 원문 보기",
           pdfModalTitle: "원문 · p.{page}",
           pdfModalPrev: "◀ 이전",
@@ -1456,6 +1467,7 @@
           backToInput: "입력으로 돌아가기",
           rxTitle: "처방 카드",
           rxConfidence: "확신도 {n}%",
+          rxMatchedFixes: "📚 현장 해결 사례 {n}건 참고됨",
           rxRootCauseLabel: "추정 원인",
           rxRootCauseUnknown: "원인을 특정하지 못했습니다.",
           rxActionsTitle: "바로 실행할 처방 {n}개",
@@ -1555,6 +1567,7 @@
         feedbackDone: null,
         feedbackBusy: null,
         feedbackNote: "",
+        checklistNotice: null,
         busy: null,
         error: null,
         redeemBusy: false,
@@ -1870,6 +1883,7 @@
           redeemBtn.textContent = state.redeemBusy ? t("redeemBusy") : t("redeemBtn");
         }
         renderChecklistEntry();
+        renderChecklistLocaleNotice();
       }
 
       function renderRedeemMsg() {
@@ -2031,6 +2045,7 @@
         const rx = state.prescription;
         const confBadge = document.getElementById("confBadge");
         const equipmentNode = document.getElementById("rxEquipment");
+        const matchedFixesBadge = document.getElementById("matchedFixesBadge");
         const rootNode = document.getElementById("rxRootCause");
         const actionsTitle = document.getElementById("rxActionsTitle");
         const actionsList = document.getElementById("rxActions");
@@ -2042,6 +2057,10 @@
           actionsTitle.textContent = "";
           rootNode.textContent = "";
           equipmentNode.textContent = "";
+          if (matchedFixesBadge) {
+            matchedFixesBadge.textContent = "";
+            matchedFixesBadge.classList.add("hidden");
+          }
           safety.classList.add("hidden");
           renderFeedback();
           return;
@@ -2052,6 +2071,16 @@
         confBadge.className = "confBadge " + (confidence >= 80 ? "high" : (confidence >= 60 ? "mid" : "low"));
         equipmentNode.textContent = state.rxEquipment || state.lastEquipment ||
           (state.photo ? t("rxEquipmentFromPhoto") : "");
+        if (matchedFixesBadge) {
+          const matchedCount = Math.max(0, Math.floor(Number(rx.matched_fixes_count) || 0));
+          if (matchedCount > 0) {
+            matchedFixesBadge.textContent = fmt(t("rxMatchedFixes"), { n: matchedCount });
+            matchedFixesBadge.classList.remove("hidden");
+          } else {
+            matchedFixesBadge.textContent = "";
+            matchedFixesBadge.classList.add("hidden");
+          }
+        }
         rootNode.textContent = rx.root_cause || t("rxRootCauseUnknown");
         actionsTitle.textContent = fmt(t("rxActionsTitle"), { n: rx.actions.length });
 
@@ -2121,6 +2150,7 @@
           window.history.replaceState({}, "", url);
         } catch (e) {}
         renderAll();
+        syncChecklistLocale();
         if (state.pdfViewer.open) {
           updatePdfModalNav();
           if (state.manualPdfDoc) renderPdfModalPage(state.pdfViewer.page);
@@ -2689,7 +2719,7 @@
         return num >= 1 ? num : null;
       }
 
-      function normalizeChecklist(data) {
+      function normalizeChecklist(data, locale) {
         const flowchart = [];
         if (data && Array.isArray(data.flowchart)) {
           data.flowchart.forEach(function (stage, idx) {
@@ -2735,7 +2765,8 @@
         return {
           title: strVal(data && data.title) || t("checklistDefaultTitle"),
           flowchart: flowchart,
-          checklist: checklist
+          checklist: checklist,
+          locale: SUPPORTED.includes(locale) ? locale : ""
         };
       }
 
@@ -2771,6 +2802,7 @@
           title: state.manualChecklist.title,
           flowchart: state.manualChecklist.flowchart,
           checklist: state.manualChecklist.checklist,
+          locale: state.manualChecklist.locale || "",
           checked: state.checklistChecked,
           savedAt: Date.now()
         };
@@ -2790,7 +2822,7 @@
           return false;
         }
         if (!record || !Array.isArray(record.checklist) || !Array.isArray(record.flowchart)) return false;
-        const restored = normalizeChecklist(record);
+        const restored = normalizeChecklist(record, record.locale);
         if (!restored.checklist.length && !restored.flowchart.length) return false;
         state.manualChecklist = restored;
         state.checklistKeyBase = typeof record.keyBase === "string" ? record.keyBase : restored.title;
@@ -2805,6 +2837,55 @@
         if (state.manual && typeof state.manual.manualContext === "string" && state.manual.manualContext.trim()) return true;
         const docEl = document.getElementById("manualDocId");
         return !!(docEl && docEl.value.trim());
+      }
+
+      function checklistViewVisible() {
+        return state.view === "checklist" && !!state.manualChecklist;
+      }
+
+      function checklistManualPayloadAvailable() {
+        const payload = collectManualPayload();
+        return !!(payload.manual_context || payload.manual_document_id);
+      }
+
+      function renderChecklistLocaleNotice() {
+        const node = document.getElementById("clLocaleNotice");
+        if (!node) return;
+        let key = "";
+        let kind = "info";
+        if (checklistViewVisible()) {
+          if (state.busy === "checklist") {
+            key = "checklistLocaleReloading";
+          } else if (state.checklistNotice && state.checklistNotice.key) {
+            key = state.checklistNotice.key;
+            kind = state.checklistNotice.kind || "info";
+          }
+        }
+        const text = key ? t(key) : "";
+        if (text && text !== key) {
+          node.textContent = text;
+          node.className = "status " + kind;
+        } else {
+          node.textContent = "";
+          node.className = "status info hidden";
+        }
+      }
+
+      function syncChecklistLocale() {
+        if (!checklistViewVisible()) return;
+        const cl = state.manualChecklist;
+        if (!cl || cl.locale === lang) {
+          if (state.checklistNotice && state.checklistNotice.localeSync) state.checklistNotice = null;
+          renderChecklist();
+          return;
+        }
+        if (checklistManualPayloadAvailable() && !state.busy && !state.manualBusy && !state.photoBusy) {
+          state.checklistNotice = null;
+          buildChecklist();
+          return;
+        }
+        state.checklistNotice = { key: "checklistLocaleHint", kind: "info", localeSync: true };
+        renderChecklist();
       }
 
       function renderChecklistEntry() {
@@ -2845,6 +2926,7 @@
         const flowWrap = document.getElementById("clFlow");
         const listWrap = document.getElementById("clList");
         if (!titleNode || !flowWrap || !listWrap) return;
+        renderChecklistLocaleNotice();
         if (!cl) {
           titleNode.textContent = "";
           flowWrap.innerHTML = "";
@@ -2939,13 +3021,15 @@
           return;
         }
         const inputs = readStep0Inputs();
+        const requestLocale = lang;
         const payload = {
           manual_context: manualContext,
           equipment: inputs.equipmentHint || "",
-          locale: lang
+          locale: requestLocale
         };
         if (docId) payload.manual_document_id = docId;
         clearError();
+        state.checklistNotice = null;
         state.busy = "checklist";
         renderBusy();
         try {
@@ -2958,7 +3042,7 @@
             body: JSON.stringify(payload)
           }, 90000);
           bumpUsage();
-          const normalized = normalizeChecklist(data);
+          const normalized = normalizeChecklist(data, requestLocale);
           state.manualChecklist = normalized;
           state.checklistKeyBase = [
             normalized.title,
@@ -2971,15 +3055,23 @@
             saved && saved.checked && typeof saved.checked === "object" ? saved.checked : {};
           pruneCheckedToChecklist();
           state.view = "checklist";
+          state.checklistNotice = null;
           saveChecklistState();
           renderAll();
+          if (requestLocale !== lang) syncChecklistLocale();
           window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (err) {
-          applyErrorSpec("step0", errorSpec(err, "errChecklist"));
-          renderStatus();
+          if (state.view === "checklist") {
+            state.checklistNotice = { key: "checklistLocaleRebuildFailed", kind: "error" };
+            renderStatus();
+          } else {
+            applyErrorSpec("step0", errorSpec(err, "errChecklist"));
+            renderStatus();
+          }
         } finally {
           state.busy = null;
           renderBusy();
+          renderChecklist();
         }
       }
 
@@ -2992,6 +3084,7 @@
 
       function backFromChecklist() {
         state.view = "diagnosis";
+        state.checklistNotice = null;
         try { localStorage.removeItem(CHECKLIST_LAST_KEY); } catch (e) {}
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3770,7 +3863,8 @@
           confidence_pct: data ? data.confidence_pct : 0,
           root_cause: data && typeof data.root_cause === "string" ? data.root_cause : "",
           actions: actions,
-          safety_note: data && typeof data.safety_note === "string" ? data.safety_note.trim() : ""
+          safety_note: data && typeof data.safety_note === "string" ? data.safety_note.trim() : "",
+          matched_fixes_count: Math.max(0, Math.floor(Number(data && data.matched_fixes_count) || 0))
         };
       }
 
@@ -3963,6 +4057,7 @@
         try {
           const diagnosisId = state.prescription.diagnosis_id || ("web-" + Date.now());
           const note = state.feedbackNote.trim();
+          const symptomSummary = (state.lastSymptom || (state.step1 && state.step1.symptom_summary) || "").trim();
           await apiFetch("/api/feedback", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -3970,7 +4065,10 @@
               diagnosis_id: diagnosisId,
               equipment: state.rxEquipment || state.lastEquipment || "",
               solved: solved,
-              note: note ? note : null
+              note: note ? note : null,
+              symptom_summary: symptomSummary,
+              root_cause: state.prescription.root_cause || "",
+              actions: Array.isArray(state.prescription.actions) ? state.prescription.actions : []
             })
           }, 30000);
           state.feedbackDone = solved;
@@ -4011,6 +4109,7 @@
         state.manualMsg = null;
         state.lastEquipment = "";
         state.lastSymptom = "";
+        state.checklistNotice = null;
         document.getElementById("equipment").value = "";
         document.getElementById("modelSpec").value = "";
         document.getElementById("symptom").value = "";

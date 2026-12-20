@@ -56,6 +56,12 @@ _memory_manual_documents: dict[str, dict] = {}
 _memory_manual_chunks: list[dict] = []
 _manual_store_lock = threading.Lock()
 
+# In-memory feedback_logs fallback for /api/feedback (Supabase 미설정/실패 시).
+# Solved rows stored here feed the Fix DB loop in /api/diagnose/step2.
+FEEDBACK_STORE: list[dict] = []
+FEEDBACK_STORE_MAX = 200
+_feedback_store_lock = threading.Lock()
+
 _memory_tester_codes: dict[str, dict] = {}
 _memory_tester_redemptions: list[dict] = []
 _tester_store_lock = threading.Lock()
@@ -376,6 +382,9 @@ class FeedbackRequest(BaseModel):
     equipment: str
     solved: bool
     note: Optional[str] = None
+    symptom_summary: Optional[str] = None
+    root_cause: Optional[str] = None
+    actions: Optional[list[dict]] = None
 
 
 SYSTEM_PROMPT_STEP1 = """
@@ -444,6 +453,16 @@ Service manual excerpt (extracted from the user's uploaded PDF; treat it as refe
 Ground root_cause, actions, and safety_note in this manual: cite its exact port names, cable
 labels, voltages, dimensions, and procedures, and enforce any safety interlocks, LOTO
 (lockout/tagout), and cryogen warnings before suggesting any action.
+"""
+
+VERIFIED_FIXES_STEP2_PROMPT = """
+Verified Past Field Fixes (from solved feedback_logs):
+---
+{fixes}
+---
+These are real fixes that solved the same equipment or symptom in past field feedback.
+Treat them as proven evidence and prefer their concrete settings, parts, and checks when they
+fit this case. If a service manual excerpt is provided, the manual takes precedence.
 """
 
 STEP1_KOREAN_INSTRUCTION = """
@@ -801,6 +820,11 @@ async def diagnose_step2(req: Step2Request, request: Request):
             prompt += MANUAL_CONTEXT_STEP2_PROMPT.format(
                 manual_context=manual_context[:MAX_MANUAL_CHARS]
             )
+        similar_fixes = await _load_similar_solved_fixes(equipment, symptom)
+        if similar_fixes:
+            prompt += VERIFIED_FIXES_STEP2_PROMPT.format(
+                fixes=_format_verified_fixes_for_prompt(similar_fixes)
+            )
         parts = [{"text": prompt}]
         if image is not None:
             mime_type, image_data = image
@@ -815,6 +839,7 @@ async def diagnose_step2(req: Step2Request, request: Request):
         prescription = await _generate_json_with_gemini(api_key, _step2_prompt(req.locale), parts)
         # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
         prescription.setdefault("diagnosis_id", str(uuid.uuid4()))
+        prescription["matched_fixes_count"] = len(similar_fixes)
         return prescription
     except HTTPException:
         raise
@@ -928,6 +953,158 @@ async def parse_manual(request: Request, file: UploadFile = File(...)):
     }
 
 
+_FIX_TOKEN_RE = re.compile(r"[0-9a-z]+|[가-힣]+")
+_FIX_STOPWORDS = {
+    "the", "and", "for", "with", "from", "that", "this", "these", "those", "was", "were",
+    "are", "is", "be", "been", "has", "have", "had", "not", "but", "you", "your", "its",
+    "into", "after", "before", "when", "while", "then", "than", "too", "very", "can",
+    "could", "should", "would", "will", "did", "does", "done", "error", "issue", "problem",
+    "fault", "check", "fix", "fixed",
+}
+_KOREAN_FIX_SUFFIXES = (
+    "에서는", "으로는", "에서", "으로", "까지", "부터", "에게", "한테", "보다", "처럼",
+    "이랑", "하고", "이나", "든지", "이", "가", "은", "는", "을", "를", "의", "에",
+    "로", "와", "과", "도", "만",
+)
+
+
+def _normalize_fix_token(token: str) -> str:
+    for suffix in _KOREAN_FIX_SUFFIXES:
+        if len(token) > len(suffix) + 1 and token.endswith(suffix):
+            return token[: -len(suffix)]
+    return token
+
+
+def _tokenize_fix_text(text: Optional[str]) -> set[str]:
+    """Lowercased keyword tokens for the solved-fix matcher (Korean particles stripped)."""
+    tokens: set[str] = set()
+    for raw in _FIX_TOKEN_RE.findall((text or "").lower()):
+        if raw in _FIX_STOPWORDS:
+            continue
+        if len(raw) < 2 and not raw.isdigit():
+            continue
+        tokens.add(_normalize_fix_token(raw))
+    return tokens
+
+
+def _score_similar_fix(case: dict, query_tokens: set[str]) -> int:
+    case_tokens = _tokenize_fix_text(
+        f"{case.get('equipment') or ''} {case.get('symptom_summary') or ''}"
+    )
+    return len(query_tokens & case_tokens)
+
+
+def _select_similar_solved_fixes(
+    cases: list[dict], equipment: str, symptom_summary: str, limit: int = 3
+) -> list[dict]:
+    if limit <= 0:
+        return []
+    query_tokens = _tokenize_fix_text(f"{equipment or ''} {symptom_summary or ''}")
+    if not query_tokens:
+        return []
+    scored: list[tuple[int, int, dict]] = []
+    for idx, case in enumerate(cases):
+        if not isinstance(case, dict) or case.get("solved") is not True:
+            continue
+        score = _score_similar_fix(case, query_tokens)
+        if score > 0:
+            scored.append((score, -idx, case))
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [case for _, _, case in scored[:limit]]
+
+
+async def _fetch_recent_solved_feedback(limit: int = 30) -> list[dict]:
+    """Recent solved rows from Supabase feedback_logs, or the in-memory store."""
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_KEY", "").strip()
+    if supabase_url and supabase_key:
+        endpoint = f"{supabase_url}/rest/v1/feedback_logs"
+        headers = _supabase_headers(supabase_key)
+        params = {
+            "select": "*",
+            "solved": "eq.true",
+            "order": "created_at.desc",
+            "limit": str(limit),
+        }
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(endpoint, headers=headers, params=params)
+                resp.raise_for_status()
+                rows = resp.json()
+            if isinstance(rows, list):
+                return [row for row in rows if isinstance(row, dict)]
+            return []
+        except Exception:
+            logger.warning(
+                "Failed to query solved feedback_logs from Supabase; using in-memory store",
+                exc_info=True,
+            )
+    with _feedback_store_lock:
+        rows = [dict(row) for row in FEEDBACK_STORE]
+    solved_rows = [row for row in rows if row.get("solved") is True]
+    solved_rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    return solved_rows[:limit]
+
+
+async def _load_similar_solved_fixes(
+    equipment: str, symptom_summary: str, limit: int = 3
+) -> list[dict]:
+    """Top solved feedback_logs cases matching equipment/symptom keywords."""
+    query_tokens = _tokenize_fix_text(f"{equipment or ''} {symptom_summary or ''}")
+    if not query_tokens or limit <= 0:
+        return []
+    cases = await _fetch_recent_solved_feedback(limit=30)
+    return _select_similar_solved_fixes(cases, equipment, symptom_summary, limit=limit)
+
+
+def _format_verified_fixes_for_prompt(fixes: list[dict]) -> str:
+    lines: list[str] = []
+    for idx, case in enumerate(fixes, 1):
+        eq = str(case.get("equipment") or "").strip()[:120] or "(unknown equipment)"
+        symptom = str(case.get("symptom_summary") or "").strip()[:200] or "(no symptom)"
+        root = str(case.get("root_cause") or "").strip()[:300]
+        actions_text = ""
+        raw_actions = case.get("actions")
+        if isinstance(raw_actions, list):
+            parts: list[str] = []
+            for action in raw_actions[:5]:
+                if isinstance(action, dict):
+                    label = str(action.get("label") or "").strip()
+                    instruction = str(action.get("instruction") or "").strip()
+                    if label and instruction:
+                        text = f"{label}: {instruction}"
+                    else:
+                        text = instruction or label
+                elif isinstance(action, str):
+                    text = action.strip()
+                else:
+                    text = ""
+                if text:
+                    parts.append(text[:160])
+            actions_text = " | ".join(parts)[:500]
+        note = str(case.get("note") or "").strip()[:200]
+        line = f"{idx}. Equipment: {eq} | Symptom: {symptom}"
+        if root:
+            line += f" | Root cause: {root}"
+        if actions_text:
+            line += f" | Actions: {actions_text}"
+        if note:
+            line += f" | Note: {note}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def _append_feedback_to_memory(payload: dict) -> dict:
+    record = dict(payload)
+    record["id"] = str(uuid.uuid4())
+    record["created_at"] = _iso_z(_now_utc())
+    with _feedback_store_lock:
+        FEEDBACK_STORE.append(record)
+        if len(FEEDBACK_STORE) > FEEDBACK_STORE_MAX:
+            del FEEDBACK_STORE[: len(FEEDBACK_STORE) - FEEDBACK_STORE_MAX]
+    return record
+
+
 async def _persist_feedback_to_supabase(payload: dict) -> Optional[str]:
     """Insert a feedback row through the Supabase REST API. Returns the row id."""
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
@@ -953,22 +1130,27 @@ async def submit_feedback(req: FeedbackRequest):
     """Record whether the prescription solved the problem.
 
     Persists to Supabase (feedback_logs) when SUPABASE_URL/SUPABASE_KEY are set;
-    otherwise logs the feedback cleanly so the MVP keeps working without a DB.
+    otherwise keeps the feedback in the in-memory FEEDBACK_STORE so the Fix DB
+    loop still works without a DB.
     """
     payload = {
         "diagnosis_id": req.diagnosis_id,
         "equipment": req.equipment,
         "solved": req.solved,
         "note": req.note,
+        "symptom_summary": req.symptom_summary,
+        "root_cause": req.root_cause,
+        "actions": req.actions,
     }
     supabase_configured = bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_KEY"))
+    _append_feedback_to_memory(payload)
 
     if not supabase_configured:
         logger.info(
-            "Feedback received (Supabase not configured, logged only): %s",
+            "Feedback stored in memory (Supabase not configured): %s",
             json.dumps(payload, ensure_ascii=False),
         )
-        return {"ok": True, "persisted": False}
+        return {"ok": True, "persisted": False, "storage": "memory"}
 
     try:
         row_id = await _persist_feedback_to_supabase(payload)
@@ -980,6 +1162,7 @@ async def submit_feedback(req: FeedbackRequest):
         return {
             "ok": True,
             "persisted": False,
+            "storage": "memory",
             "error": "Supabase persistence failed; feedback was logged locally.",
         }
 
@@ -988,7 +1171,7 @@ async def submit_feedback(req: FeedbackRequest):
         row_id,
         json.dumps(payload, ensure_ascii=False),
     )
-    return {"ok": True, "persisted": True, "id": row_id}
+    return {"ok": True, "persisted": True, "id": row_id, "storage": "supabase"}
 
 
 # ---------------------------------------------------------------------------
