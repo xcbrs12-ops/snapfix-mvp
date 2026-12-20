@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
@@ -15,21 +15,13 @@ import {
   loadEquipmentProfiles,
 } from "../lib/local-logs";
 import type { DiagnosisLog, EquipmentProfile, FixStatus } from "../lib/local-logs";
-import type { Mode } from "../lib/api";
 import { useLocale } from "../lib/i18n";
 import type { MessageKey } from "../lib/i18n";
-
-type Filter = "all" | Mode;
 
 const STATUS_META: Record<FixStatus, { labelKey: MessageKey; color: string; bg: string }> = {
   solved: { labelKey: "logs.statusSolved", color: "#0E9F6E", bg: "#E6F6F0" },
   unsolved: { labelKey: "logs.statusUnsolved", color: "#B45309", bg: "#FFF4E0" },
   pending: { labelKey: "logs.statusPending", color: "#6B7078", bg: "#F1F3F5" },
-};
-
-const MODE_LABEL_KEY: Record<Mode, MessageKey> = {
-  maker: "logs.modeMakerLong",
-  field: "logs.modeFieldLong",
 };
 
 function confidenceColor(pct: number): string {
@@ -52,7 +44,6 @@ export default function LogsScreen() {
   const { t } = useLocale();
   const [profiles, setProfiles] = useState<EquipmentProfile[]>([]);
   const [logs, setLogs] = useState<DiagnosisLog[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -87,17 +78,8 @@ export default function LogsScreen() {
     setRefreshing(false);
   };
 
-  const filteredProfiles = useMemo(
-    () => profiles.filter((p) => filter === "all" || p.mode === filter),
-    [profiles, filter]
-  );
-  const filteredLogs = useMemo(
-    () => logs.filter((l) => filter === "all" || l.mode === filter),
-    [logs, filter]
-  );
-
-  const solvedCount = filteredLogs.filter((l) => l.status === "solved").length;
-  const resolvedCount = filteredLogs.filter((l) => l.status !== "pending").length;
+  const solvedCount = logs.filter((l) => l.status === "solved").length;
+  const resolvedCount = logs.filter((l) => l.status !== "pending").length;
   const solveRate = resolvedCount > 0 ? Math.round((solvedCount / resolvedCount) * 100) : null;
 
   const removeLog = async (id: string) => {
@@ -128,11 +110,11 @@ export default function LogsScreen() {
 
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
-          <Text style={styles.statValue}>{filteredProfiles.length}</Text>
+          <Text style={styles.statValue}>{profiles.length}</Text>
           <Text style={styles.statLabel}>{t("logs.statEquipment")}</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={styles.statValue}>{filteredLogs.length}</Text>
+          <Text style={styles.statValue}>{logs.length}</Text>
           <Text style={styles.statLabel}>{t("logs.statDiagnoses")}</Text>
         </View>
         <View style={styles.statCard}>
@@ -141,56 +123,22 @@ export default function LogsScreen() {
         </View>
       </View>
 
-      <View style={styles.seg}>
-        <TouchableOpacity
-          style={[styles.segBtn, filter === "all" && styles.segActive]}
-          onPress={() => setFilter("all")}
-        >
-          <Text style={[styles.segTxt, filter === "all" && styles.segTxtActive]}>
-            {t("logs.filterAll")}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.segBtn, filter === "maker" && styles.segActive]}
-          onPress={() => setFilter("maker")}
-        >
-          <Text style={[styles.segTxt, filter === "maker" && styles.segTxtActive]}>
-            {t("logs.filterMaker")}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.segBtn, filter === "field" && styles.segActive]}
-          onPress={() => setFilter("field")}
-        >
-          <Text style={[styles.segTxt, filter === "field" && styles.segTxtActive]}>
-            {t("logs.filterField")}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
       <View>
-        <Text style={styles.sectionTitle}>{t("logs.profilesTitle", { n: filteredProfiles.length })}</Text>
+        <Text style={styles.sectionTitle}>{t("logs.profilesTitle", { n: profiles.length })}</Text>
         <Text style={styles.sectionSub}>{t("logs.profilesSub")}</Text>
       </View>
 
-      {filteredProfiles.length === 0 ? (
+      {profiles.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyTxt}>
-            {profiles.length === 0 ? t("logs.profilesEmpty") : t("logs.profilesEmptyFiltered")}
-          </Text>
+          <Text style={styles.emptyTxt}>{t("logs.profilesEmpty")}</Text>
         </View>
       ) : (
-        filteredProfiles.map((profile) => {
+        profiles.map((profile) => {
           const profileLogs = logs.filter((l) => l.equipment_id === profile.id);
           const profileSolved = profileLogs.filter((l) => l.status === "solved").length;
           return (
             <View key={profile.id} style={styles.profileCard}>
               <View style={styles.profileHead}>
-                <View style={styles.modeBadge}>
-                  <Text style={styles.modeBadgeTxt}>
-                    {profile.mode === "maker" ? t("logs.modeMaker") : t("logs.modeField")}
-                  </Text>
-                </View>
                 <Text style={styles.profileMeta}>
                   {t("logs.profileMeta", {
                     diagnoses: profileLogs.length,
@@ -211,15 +159,13 @@ export default function LogsScreen() {
       )}
 
       <View style={styles.sectionGap}>
-        <Text style={styles.sectionTitle}>{t("logs.recordsTitle", { n: filteredLogs.length })}</Text>
+        <Text style={styles.sectionTitle}>{t("logs.recordsTitle", { n: logs.length })}</Text>
         <Text style={styles.sectionSub}>{t("logs.recordsSub")}</Text>
       </View>
 
-      {filteredLogs.length === 0 ? (
+      {logs.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyTxt}>
-            {logs.length === 0 ? t("logs.recordsEmpty") : t("logs.recordsEmptyFiltered")}
-          </Text>
+          <Text style={styles.emptyTxt}>{t("logs.recordsEmpty")}</Text>
           {logs.length === 0 && (
             <TouchableOpacity
               style={styles.primaryBtn}
@@ -231,7 +177,7 @@ export default function LogsScreen() {
           )}
         </View>
       ) : (
-        filteredLogs.map((log) => {
+        logs.map((log) => {
           const meta = STATUS_META[log.status];
           const expanded = expandedId === log.id;
           const confidence = Math.max(
@@ -269,7 +215,6 @@ export default function LogsScreen() {
                       {t("logs.confidence", { n: confidence })}
                     </Text>
                   </View>
-                  <Text style={styles.logMode}>{t(MODE_LABEL_KEY[log.mode])}</Text>
                 </View>
                 {!expanded && !!log.root_cause && (
                   <Text style={styles.logRootCause} numberOfLines={2}>
@@ -365,23 +310,11 @@ const styles = StyleSheet.create({
   },
   statValue: { fontSize: 20, fontWeight: "700", color: "#111214" },
   statLabel: { fontSize: 12, fontWeight: "600", color: "#6B7078" },
-  seg: { flexDirection: "row", backgroundColor: "#fff", borderRadius: 999, padding: 4 },
-  segBtn: { flex: 1, paddingVertical: 11, borderRadius: 999, alignItems: "center" },
-  segActive: { backgroundColor: "#111214" },
-  segTxt: { fontSize: 14, fontWeight: "600", color: "#6B7078" },
-  segTxtActive: { color: "#fff" },
   sectionTitle: { fontSize: 17, fontWeight: "700", color: "#111214" },
   sectionSub: { fontSize: 13, color: "#6B7078", marginTop: 4 },
   sectionGap: { marginTop: 6 },
   profileCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 6 },
   profileHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  modeBadge: {
-    backgroundColor: "#F1F3F5",
-    borderRadius: 999,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  modeBadgeTxt: { fontSize: 12, fontWeight: "700", color: "#3A3F45" },
   profileMeta: { fontSize: 12, fontWeight: "600", color: "#6B7078" },
   profileName: { fontSize: 16, fontWeight: "700", color: "#111214" },
   profileSpec: { fontSize: 13, color: "#6B7078" },
@@ -396,7 +329,6 @@ const styles = StyleSheet.create({
   logMetaRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" },
   confidenceBadge: { borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
   confidenceTxt: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  logMode: { fontSize: 12, fontWeight: "600", color: "#6B7078" },
   logRootCause: { fontSize: 13, color: "#3A3F45", lineHeight: 19, marginTop: 8 },
   detail: { gap: 6, borderTopWidth: 1, borderTopColor: "#EEF0F3", paddingTop: 10 },
   detailLabel: { fontSize: 12, fontWeight: "700", color: "#6B7078", marginTop: 4 },

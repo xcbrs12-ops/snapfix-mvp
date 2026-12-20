@@ -8,11 +8,11 @@ import {
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { diagnoseStep2 } from "../lib/api";
+import { DEFAULT_MODE, diagnoseStep2 } from "../lib/api";
 import type { FollowUpQuestion, Mode, Step1Response } from "../lib/api";
 import { useLocale } from "../lib/i18n";
 
-type Params = { mode?: string; step1?: string };
+type Params = { mode?: string; step1?: string; manual_context?: string; equipment?: string; symptom?: string };
 
 function parseStep1(raw?: string): Step1Response | null {
   if (!raw) return null;
@@ -28,8 +28,13 @@ function parseStep1(raw?: string): Step1Response | null {
 export default function FollowUpScreen() {
   const { locale, t } = useLocale();
   const params = useLocalSearchParams<Params>();
-  const mode: Mode = params.mode === "field" ? "field" : "maker";
+  const mode: Mode = params.mode === "maker" ? "maker" : DEFAULT_MODE;
   const step1 = useMemo(() => parseStep1(params.step1), [params.step1]);
+  const manualContext = typeof params.manual_context === "string" ? params.manual_context : "";
+  const fallbackEquipment = typeof params.equipment === "string" ? params.equipment : "";
+  const fallbackSymptom = typeof params.symptom === "string" ? params.symptom : "";
+  const equipmentName = step1?.equipment_detected || fallbackEquipment;
+  const symptomSummary = step1?.symptom_summary || fallbackSymptom;
 
   const questions = useMemo<FollowUpQuestion[]>(() => {
     const list = Array.isArray(step1?.follow_up_questions) ? step1!.follow_up_questions : [];
@@ -60,18 +65,19 @@ export default function FollowUpScreen() {
       }));
       const result = await diagnoseStep2({
         mode,
-        equipment: step1.equipment_detected || "",
-        symptom_summary: step1.symptom_summary || "",
+        equipment: equipmentName,
+        symptom_summary: symptomSummary,
         qa_pairs,
+        manual_context: manualContext || undefined,
         locale,
       });
       router.push({
         pathname: "/prescription",
         params: {
           result: JSON.stringify(result),
-          equipment: step1.equipment_detected || "",
+          equipment: equipmentName,
           mode,
-          symptom: step1.symptom_summary || "",
+          symptom: symptomSummary,
         },
       });
     } catch (e: any) {
@@ -98,9 +104,9 @@ export default function FollowUpScreen() {
       <View style={styles.summaryCard}>
         <Text style={styles.badge}>{t("followUp.badge")}</Text>
         <Text style={styles.equipment}>
-          {step1.equipment_detected || t("common.unknownEquipment")}
+          {equipmentName || t("common.unknownEquipment")}
         </Text>
-        {!!step1.symptom_summary && <Text style={styles.symptom}>{step1.symptom_summary}</Text>}
+        {!!symptomSummary && <Text style={styles.symptom}>{symptomSummary}</Text>}
       </View>
 
       <View>

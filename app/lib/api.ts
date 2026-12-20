@@ -5,6 +5,9 @@ export const API_BASE = process.env.EXPO_PUBLIC_API_URL || "http://localhost:800
 
 export type Mode = "maker" | "field";
 
+/** Unified equipment diagnostics flow uses "field"; "maker" stays accepted for legacy clients. */
+export const DEFAULT_MODE: Mode = "field";
+
 export interface FollowUpQuestion {
   id?: string;
   question: string;
@@ -27,8 +30,16 @@ export interface Step2RequestPayload {
   equipment: string;
   symptom_summary: string;
   qa_pairs: QAPair[];
+  manual_context?: string;
   manual_document_id?: string;
   locale?: Locale;
+}
+
+export interface ParsedManual {
+  filename: string;
+  page_count: number;
+  char_count: number;
+  manual_context: string;
 }
 
 export interface TesterStatus {
@@ -93,7 +104,9 @@ export async function diagnoseStep1(params: {
   mode: Mode;
   image_base64: string;
   equipment_hint?: string;
+  symptom_summary?: string;
   slicer_settings?: Record<string, unknown>;
+  manual_context?: string;
   manual_document_id?: string;
   locale?: Locale;
 }): Promise<Step1Response> {
@@ -184,4 +197,34 @@ export async function parseSlicerFile(
     body: form,
   });
   return parseJsonOrThrow<Record<string, unknown>>(res, locale);
+}
+
+/**
+ * Upload a PDF service manual and get page-tagged text for manual-grounded diagnosis.
+ * Requires an active 30-day tester pass on this device (X-Device-Id).
+ */
+export async function parseManualFile(
+  file: {
+    uri: string;
+    name: string;
+    mimeType?: string;
+  },
+  locale: Locale = "en"
+): Promise<ParsedManual> {
+  const deviceId = await getDeviceId();
+  const form = new FormData();
+  form.append(
+    "file",
+    {
+      uri: file.uri,
+      name: file.name,
+      type: file.mimeType || "application/pdf",
+    } as unknown as Blob
+  );
+  const res = await fetch(`${API_BASE}/api/parse-manual`, {
+    method: "POST",
+    headers: { "X-Device-Id": deviceId },
+    body: form,
+  });
+  return parseJsonOrThrow<ParsedManual>(res, locale);
 }

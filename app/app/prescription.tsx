@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { submitFeedback } from "../lib/api";
+import { DEFAULT_MODE, submitFeedback } from "../lib/api";
 import type { Mode, Step2Response } from "../lib/api";
 import { useLocale } from "../lib/i18n";
 import { saveDiagnosisLog } from "../lib/local-logs";
@@ -38,7 +38,7 @@ export default function PrescriptionScreen() {
   const params = useLocalSearchParams<Params>();
   const result = useMemo(() => parseResult(params.result), [params.result]);
   const equipment = params.equipment || "";
-  const mode: Mode = params.mode === "field" ? "field" : "maker";
+  const mode: Mode = params.mode === "maker" ? "maker" : DEFAULT_MODE;
   const symptom = params.symptom || "";
   const diagnosisId = useMemo(
     () => result?.diagnosis_id || `local-${result ? Date.now() : 0}`,

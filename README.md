@@ -1,6 +1,6 @@
 # SnapFix MVP
 
-사진 한 장 + 장비/재질 컨텍스트로 원인을 역추적하고 실행 가능한 처방 카드를 반환하는 범용 물리적 디버거 MVP입니다.
+사진 한 장 + 장비/증상 컨텍스트로 원인을 역추적하고 실행 가능한 처방 카드를 반환하는 통합 장비·현장 서비스 AI 디버거 MVP입니다. 산업 설비, 의료·MRI, 실험실 장비, CNC, HVAC, 3D 프린터 등 모든 장비를 하나의 흐름(사진 + 증상 → 역추적 Q&A + 매뉴얼 RAG → 3단계 처방 + 안전 경고)으로 진단합니다.
 
 ## 프로젝트 구조
 
@@ -9,7 +9,7 @@ snapfix-mvp/
 ├── app/                      # React Native (Expo SDK 52, expo-router) 모바일 앱
 │   ├── app/
 │   │   ├── _layout.tsx       # expo-router Stack 레이아웃
-│   │   ├── index.tsx         # 촬영·사진 업로드 & 모드 선택 (메이커/엔지니어)
+│   │   ├── index.tsx         # 통합 장비 진단 입력(장비명·모델/스펙·증상·사진·선택 매뉴얼/슬라이서 파일) & 30일 테스터 패스
 │   │   ├── follow-up.tsx     # AI 2문항 역추적 화면 → /api/diagnose/step2
 │   │   ├── prescription.tsx  # 처방 액션 카드 & 해결 여부 피드백 → /api/feedback
 │   │   └── logs.tsx          # 내 장비 해결 DB (저장된 장비 프로필·진단 기록/해결 상태)
@@ -34,8 +34,8 @@ snapfix-mvp/
 
 ## 핵심 흐름
 1. `POST /api/parse-slicer` (선택): `.gcode` 또는 `.3mf` 파일을 업로드하면 슬라이서 설정 JSON을 추출해 반환
-2. `POST /api/diagnose/step1`: 사진(base64) + 모드(`maker` | `field`) + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성 (`locale: "ko" | "en"`, 기본 `en`)
-3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환 (`locale: "ko"`이면 모든 사용자 노출 문구를 한국어로 생성)
+2. `POST /api/diagnose/step1`: 사진(base64) + 장비 힌트/증상 + 선택적 설정값을 받아 증상 태깅 + **역추적 질문 2개** 생성 (`mode` 기본값 `"field"`, 레거시 `"maker"`도 허용, `locale: "ko" | "en"`, 기본 `en`)
+3. `POST /api/diagnose/step2`: 장비/증상 + 사용자 답변(2개)을 받아 **확신도 순 원인 + 구체적 수정 수치/부품 처방 카드**와 `diagnosis_id` 반환 (`mode` 기본값 `"field"`, `locale: "ko"`이면 모든 사용자 노출 문구를 한국어로 생성)
 4. `POST /api/feedback`: `diagnosis_id`, `equipment`, `solved: true | false`, `note` 저장 → 동일 장비/증상 정확도 개선 DB 축적
 5. `POST /api/manuals/index`: 어드민 전용(`X-Admin-Key` == `ADMIN_API_KEY`). 대형 매뉴얼 인덱싱 (JSON `{equipment, title, pages[]}` 또는 multipart PDF 업로드). 페이지를 ~1,500자 청크로 분할 저장
 6. `GET /api/manuals/search`: `document_id`, `q`, `limit=5`로 상위 매칭 청크 검색. 어드민(`X-Admin-Key`) 또는 활성 테스터 기기(`X-Device-Id`)만 허용 (`/api/diagnose/step1`, `/step2`에 `manual_document_id`를 넘기면 자동으로 top 5 청크를 `manual_context`로 주입)

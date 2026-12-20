@@ -188,7 +188,8 @@ def _normalize_locale(value) -> str:
 
 
 class Step1Request(BaseModel):
-    mode: Literal["maker", "field"]
+    # Unified equipment diagnostics flow defaults to "field"; "maker" stays accepted for legacy clients.
+    mode: Literal["maker", "field"] = "field"
     image_base64: str
     equipment_hint: Optional[str] = None
     slicer_settings: Optional[dict] = None
@@ -204,7 +205,8 @@ class Step1Request(BaseModel):
 
 
 class Step2Request(BaseModel):
-    mode: Literal["maker", "field"]
+    # Unified equipment diagnostics flow defaults to "field"; "maker" stays accepted for legacy clients.
+    mode: Literal["maker", "field"] = "field"
     equipment: str
     symptom_summary: str
     qa_pairs: list[dict]  # [{"question": "...", "answer": "..."}]
@@ -226,7 +228,7 @@ class FeedbackRequest(BaseModel):
 
 
 SYSTEM_PROMPT_STEP1 = """
-You are SnapFix, an expert physical debugger for 3D printing/makers and industrial field engineers.
+You are SnapFix, an expert equipment and field service AI debugger for industrial, medical/MRI, lab, CNC, HVAC, and 3D printing equipment.
 Analyze the uploaded photo and optional context.
 Return strictly valid JSON:
 {
@@ -326,7 +328,9 @@ async def diagnose_step1(req: Step1Request, request: Request):
     _enforce_rate_limit(request, "step1", daily_limit)
     api_key = _get_gemini_api_key()
     try:
-        user_text = f"Mode: {req.mode}\nEquipment hint: {req.equipment_hint or 'unknown'}"
+        user_text = f"Equipment hint: {req.equipment_hint or 'unknown'}"
+        if req.symptom_summary:
+            user_text += f"\nSymptom: {req.symptom_summary}"
         if req.slicer_settings:
             user_text += f"\nSlicer settings: {json.dumps(req.slicer_settings)}"
         manual_context = (req.manual_context or "").strip()
@@ -367,7 +371,6 @@ async def diagnose_step2(req: Step2Request, request: Request):
     api_key = _get_gemini_api_key()
     try:
         prompt = (
-            f"Mode: {req.mode}\n"
             f"Equipment: {req.equipment}\n"
             f"Symptom: {req.symptom_summary}\n"
             f"Follow-up answers: {json.dumps(req.qa_pairs, ensure_ascii=False)}"

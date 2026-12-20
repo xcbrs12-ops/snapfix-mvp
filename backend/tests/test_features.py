@@ -784,5 +784,43 @@ class LocaleSwitchTests(BaseTest):
         self.assertNotIn("Language requirement", system_prompt)
 
 
+class UnifiedEquipmentFlowTests(BaseTest):
+    def test_mode_defaults_to_field_and_accepts_legacy_maker(self):
+        default_step1 = snapfix_main.Step1Request(image_base64="AAAA")
+        self.assertEqual(default_step1.mode, "field")
+        legacy_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA")
+        self.assertEqual(legacy_step1.mode, "maker")
+
+        default_step2 = snapfix_main.Step2Request(
+            equipment="Siemens VIDA MRI", symptom_summary="cooling fault", qa_pairs=[]
+        )
+        self.assertEqual(default_step2.mode, "field")
+        legacy_step2 = snapfix_main.Step2Request(
+            mode="maker", equipment="Bambu Lab X1", symptom_summary="clog", qa_pairs=[]
+        )
+        self.assertEqual(legacy_step2.mode, "maker")
+
+    def test_step1_prompt_includes_symptom_summary(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"equipment_detected": "Siemens VIDA MRI", "symptom_summary": "cooling alarm", "follow_up_questions": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step1",
+                json={
+                    "image_base64": "AAAA",
+                    "equipment_hint": "Siemens VIDA MRI",
+                    "symptom_summary": "cooling alarm E-04",
+                },
+                headers={"X-Forwarded-For": "10.50.0.1"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Symptom: cooling alarm E-04", prompt_text)
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertIn("equipment and field service AI debugger", system_prompt)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
