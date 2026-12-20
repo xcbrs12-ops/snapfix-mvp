@@ -370,7 +370,8 @@ Return strictly valid JSON with this exact shape:
       "stage_title": "string",
       "summary": "string",
       "key_check": "string",
-      "caution": "string or null"
+      "caution": "string or null",
+      "page_number": 12
     }
   ],
   "checklist": [
@@ -379,7 +380,8 @@ Return strictly valid JSON with this exact shape:
       "stage": "string",
       "item": "string",
       "spec_or_target": "string",
-      "critical": true
+      "critical": true,
+      "page_number": 12
     }
   ]
 }
@@ -398,6 +400,12 @@ Rules:
   irreversible-step items; false otherwise. Use at least one critical item when the manual
   mentions safety or interlocks.
 - "stage" should reference the matching flowchart "stage_title".
+- "page_number" on every flowchart stage and every checklist item is the 1-based page number
+  in the uploaded PDF where that stage or item is described. Take it from the matching
+  "[Page N]" marker in the manual excerpt (for example, text under "[Page 12]" -> 12).
+  Use null when the excerpt does not identify a page. Never guess or output a page number
+  that no "[Page N]" marker supports. Whenever possible, give a page_number for every stage
+  that has a "caution" and every checklist item with "critical": true.
 - If the excerpt is partial, cover the installation sequence supported by it and write
   "verify per manual" in "spec_or_target" when the excerpt gives no exact value.
 - No markdown or commentary; output JSON only.
@@ -408,8 +416,9 @@ Language requirement: Korean (한국어).
 Write every user-facing string value (title, stage_title, summary, key_check, caution, stage,
 item, spec_or_target) in clear, natural Korean using standard technical terms.
 Keep exact model names, port names, commands, error codes, numbers, and units intact
-(for example: RST, RTS, X1, esc -> ht, 220V). Keep the JSON keys and "id" values exactly as
-specified, and use null for "caution" only when there is no caution.
+(for example: RST, RTS, X1, esc -> ht, 220V). Keep the JSON keys, "id", and "page_number"
+values (an integer or null) exactly as specified, and use null for "caution" only when there
+is no caution.
 """
 
 MANUAL_CONTEXT_CHECKLIST_PROMPT = """
@@ -1263,6 +1272,40 @@ async def _load_manual_document_context(document_id: str, max_chars: int = MAX_M
     return "\n\n".join(parts)[:max_chars]
 
 
+def _normalize_page_number(value) -> Optional[int]:
+    """Coerce a model-provided page_number into a 1-based int, or None."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, float):
+        if not math.isfinite(value) or not value.is_integer():
+            return None
+        number = int(value)
+    elif isinstance(value, str):
+        match = re.search(r"\d+", value)
+        if not match:
+            return None
+        number = int(match.group(0))
+    else:
+        return None
+    return number if number >= 1 else None
+
+
+def _normalize_checklist_page_numbers(data):
+    """Ensure every flowchart stage and checklist item has a clean page_number (int >= 1 or None)."""
+    if not isinstance(data, dict):
+        return data
+    for key in ("flowchart", "checklist"):
+        items = data.get(key)
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if isinstance(item, dict):
+                item["page_number"] = _normalize_page_number(item.get("page_number"))
+    return data
+
+
 @app.post("/api/manuals/checklist")
 async def build_manual_checklist(req: ManualChecklistRequest, request: Request):
     """Build an installation flowchart and field checklist from an attached PDF manual."""
@@ -1288,7 +1331,8 @@ async def build_manual_checklist(req: ManualChecklistRequest, request: Request):
             manual_context=manual_context[:MAX_MANUAL_CHARS]
         )
         parts = [{"text": prompt}]
-        return await _generate_json_with_gemini(api_key, _checklist_prompt(req.locale), parts)
+        result = await _generate_json_with_gemini(api_key, _checklist_prompt(req.locale), parts)
+        return _normalize_checklist_page_numbers(result)
     except HTTPException:
         raise
     except Exception as e:

@@ -790,6 +790,83 @@
     }
     .clActions { display: flex; gap: 10px; }
     .clActions .btn { flex: 1; }
+    .pdfPageBtn {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pdfPageBtn:active { transform: scale(.97); }
+    body.pdfModalOpen { overflow: hidden; }
+    .pdfModal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .pdfModalBackdrop {
+      position: absolute;
+      inset: 0;
+      background: rgb(0 0 0 / .55);
+    }
+    .pdfModalPanel {
+      position: relative;
+      width: min(720px, 100%);
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 50px rgb(0 0 0 / .35);
+    }
+    .pdfModalHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pdfModalTitle { font-size: 15px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+    .pdfModalHint {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-line);
+      color: var(--amber-text);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .pdfModalBody {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      border-radius: 12px;
+      background: var(--fill);
+    }
+    .pdfCanvasWrap { display: flex; justify-content: center; padding: 8px; min-height: 120px; }
+    .pdfCanvasWrap canvas { display: block; border-radius: 6px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+    .pdfModalStatus { padding: 22px 12px; text-align: center; font-size: 13px; font-weight: 600; color: var(--quiet); }
+    .pdfModalControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pdfModalNav { display: flex; align-items: center; gap: 8px; }
+    .pdfPageIndicator { font-size: 13px; font-weight: 800; min-width: 54px; text-align: center; }
+    .pdfModalControls .btn:disabled { opacity: .4; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -1032,6 +1109,36 @@
     <p class="footerNote" data-i18n="footerNote">Photos and text are sent to the SnapFix API only to generate your diagnosis.</p>
   </div>
 
+  <!-- PDF page viewer modal -->
+  <div id="pdfViewerModal" class="pdfModal hidden" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div id="pdfModalBackdrop" class="pdfModalBackdrop"></div>
+    <div class="pdfModalPanel">
+      <div class="pdfModalHead">
+        <div id="pdfModalTitle" class="pdfModalTitle"></div>
+        <button id="pdfModalCloseBtn" type="button" class="btn ghost small" data-i18n="pdfModalClose">닫기</button>
+      </div>
+      <div id="pdfModalHint" class="pdfModalHint hidden">
+        <span data-i18n="pdfModalNoDoc">원문 페이지를 보려면 같은 PDF 파일을 다시 한 번 선택해 주세요.</span>
+        <button id="pdfReselectBtn" type="button" class="btn primary small" data-i18n="pdfModalReselect">📄 PDF 파일 다시 선택</button>
+        <input id="pdfReselectInput" type="file" accept=".pdf,application/pdf" class="hidden" tabindex="-1" aria-hidden="true">
+      </div>
+      <div id="pdfModalBody" class="pdfModalBody">
+        <div id="pdfModalStatus" class="pdfModalStatus"></div>
+        <div id="pdfCanvasWrap" class="pdfCanvasWrap hidden">
+          <canvas id="pdfModalCanvas"></canvas>
+        </div>
+      </div>
+      <div id="pdfModalControls" class="pdfModalControls">
+        <div class="pdfModalNav">
+          <button id="pdfPrevBtn" type="button" class="btn ghost small" data-i18n="pdfModalPrev">◀ 이전</button>
+          <span id="pdfPageIndicator" class="pdfPageIndicator">– / –</span>
+          <button id="pdfNextBtn" type="button" class="btn ghost small" data-i18n="pdfModalNext">다음 ▶</button>
+        </div>
+        <button id="pdfZoomBtn" type="button" class="btn ghost small">확대</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       "use strict";
@@ -1099,6 +1206,18 @@
           checklistFlowEmpty: "No flowchart stages were returned. Try another manual.",
           checklistEmpty: "No checklist items were returned. Try another manual.",
           checklistSavedNote: "Check marks are saved in this browser so an accidental refresh won't lose your field progress.",
+          pdfPageBtn: "📄 View p.{page}",
+          pdfModalTitle: "Source page · p.{page}",
+          pdfModalPrev: "◀ Prev",
+          pdfModalNext: "Next ▶",
+          pdfModalClose: "Close",
+          pdfModalZoomIn: "Zoom in",
+          pdfModalZoomOut: "Zoom out",
+          pdfModalPageIndicator: "{page} / {total}",
+          pdfModalNoDoc: "To view the source page, select the same PDF file again.",
+          pdfModalReselect: "📄 Select PDF again",
+          pdfModalLoading: "Loading page…",
+          pdfModalLoadFailed: "Could not display this page.",
           startBtn: "Get Solution Now",
           startBusy: "Finding solution…",
           askQuestionsBtn: "Ask 2 follow-up questions first",
@@ -1233,6 +1352,18 @@
           checklistFlowEmpty: "순서도 단계가 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistEmpty: "체크리스트 항목이 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistSavedNote: "체크 표시는 이 브라우저에 저장되어 실수로 새로고침해도 현장 진행 상황이 유지됩니다.",
+          pdfPageBtn: "📄 p.{page} 원문 보기",
+          pdfModalTitle: "원문 · p.{page}",
+          pdfModalPrev: "◀ 이전",
+          pdfModalNext: "다음 ▶",
+          pdfModalClose: "닫기",
+          pdfModalZoomIn: "확대",
+          pdfModalZoomOut: "축소",
+          pdfModalPageIndicator: "{page} / {total}",
+          pdfModalNoDoc: "원문 페이지를 보려면 같은 PDF 파일을 다시 한 번 선택해 주세요.",
+          pdfModalReselect: "📄 PDF 파일 다시 선택",
+          pdfModalLoading: "페이지 불러오는 중…",
+          pdfModalLoadFailed: "이 페이지를 표시하지 못했습니다.",
           startBtn: "바로 해결책 받기",
           startBusy: "해결책 찾는 중…",
           askQuestionsBtn: "정밀 질문 2개 먼저 받기",
@@ -1346,6 +1477,8 @@
         manualProgress: null,
         manualJobId: 0,
         manualMsg: null,
+        manualPdfDoc: null,
+        pdfViewer: { open: false, page: 1, pendingPage: null, zoom: 1, token: 0, renderTask: null },
         step1: null,
         answers: [],
         prescription: null,
@@ -1919,6 +2052,10 @@
           window.history.replaceState({}, "", url);
         } catch (e) {}
         renderAll();
+        if (state.pdfViewer.open) {
+          updatePdfModalNav();
+          if (state.manualPdfDoc) renderPdfModalPage(state.pdfViewer.page);
+        }
       }
 
       // ---------- Image handling ----------
@@ -2106,6 +2243,7 @@
         if (jobId !== state.manualJobId) throw new Error("canceled");
         let task = pdfjsLib.getDocument({ data: buffer });
         let pdf = null;
+        let keepPdf = false;
         try {
           try {
             pdf = await task.promise;
@@ -2139,12 +2277,26 @@
             // Yield so the progress counter can repaint between pages.
             await new Promise(function (resolve) { setTimeout(resolve, 0); });
           }
+          if (jobId === state.manualJobId) {
+            state.manualPdfDoc = pdf;
+            keepPdf = true;
+          }
           return { pages: pages, pageCount: total, totalChars: totalChars };
         } finally {
-          try {
-            if (pdf && typeof pdf.destroy === "function") await pdf.destroy();
-            else if (task && typeof task.destroy === "function") await task.destroy();
-          } catch (e) {}
+          if (!keepPdf) {
+            try {
+              if (pdf && typeof pdf.destroy === "function") await pdf.destroy();
+              else if (task && typeof task.destroy === "function") await task.destroy();
+            } catch (e) {}
+          }
+        }
+      }
+
+      function releaseManualPdfDoc() {
+        const doc = state.manualPdfDoc;
+        state.manualPdfDoc = null;
+        if (doc && typeof doc.destroy === "function") {
+          try { Promise.resolve(doc.destroy()).catch(function () {}); } catch (e) {}
         }
       }
 
@@ -2299,6 +2451,7 @@
         // No client-side size limit: PDF.js reads any size locally in the browser.
         state.manualJobId += 1;
         const jobId = state.manualJobId;
+        releaseManualPdfDoc();
         state.manualBusy = true;
         state.manual = null;
         state.manualPages = [];
@@ -2370,6 +2523,7 @@
             state.manualMsg = null;
           } else {
             // Scanned image-only PDF (0 extractable characters).
+            releaseManualPdfDoc();
             state.manual = null;
             state.manualPages = [];
             state.manualMsg = { key: "manualEmpty", kind: "error" };
@@ -2388,6 +2542,20 @@
             state.manualProgress = null;
             renderManual();
             renderBusy();
+            if (state.pdfViewer.open) {
+              if (state.manualPdfDoc) {
+                const target = Math.min(
+                  state.pdfViewer.pendingPage || state.pdfViewer.page || 1,
+                  state.manualPdfDoc.numPages || 1
+                );
+                state.pdfViewer.pendingPage = null;
+                showPdfModalDocState(true);
+                renderPdfModalPage(target);
+              } else {
+                showPdfModalDocState(false);
+              }
+            }
+            if (inputEl.id === "pdfReselectInput") inputEl.value = "";
           }
         }
       }
@@ -2435,6 +2603,22 @@
         return CHECKLIST_STORAGE_PREFIX + hashString(base);
       }
 
+      function normalizePageNumber(value) {
+        if (value === null || value === undefined || typeof value === "boolean") return null;
+        let num = NaN;
+        if (typeof value === "number") {
+          if (!isFinite(value) || Math.floor(value) !== value) return null;
+          num = value;
+        } else if (typeof value === "string") {
+          const match = value.match(/\d+/);
+          if (!match) return null;
+          num = parseInt(match[0], 10);
+        } else {
+          return null;
+        }
+        return num >= 1 ? num : null;
+      }
+
       function normalizeChecklist(data) {
         const flowchart = [];
         if (data && Array.isArray(data.flowchart)) {
@@ -2449,7 +2633,8 @@
               stage_title: title || ("Step " + (idx + 1)),
               summary: summary,
               key_check: strVal(stage.key_check),
-              caution: strVal(stage.caution)
+              caution: strVal(stage.caution),
+              page_number: normalizePageNumber(stage.page_number)
             });
           });
         }
@@ -2472,7 +2657,8 @@
               stage: strVal(entry.stage),
               item: item,
               spec_or_target: strVal(entry.spec_or_target),
-              critical: entry.critical === true
+              critical: entry.critical === true,
+              page_number: normalizePageNumber(entry.page_number)
             });
           });
         }
@@ -2622,6 +2808,7 @@
               ca.appendChild(el("span", "flowCautionText", stage.caution));
               card.appendChild(ca);
             }
+            if (stage.page_number) card.appendChild(makePdfPageBtn(stage.page_number));
             body.appendChild(card);
             item.appendChild(body);
             flowWrap.appendChild(item);
@@ -2661,6 +2848,7 @@
               spec.appendChild(el("span", "clSpecValue mono", entry.spec_or_target));
               content.appendChild(spec);
             }
+            if (entry.page_number) content.appendChild(makePdfPageBtn(entry.page_number));
             label.appendChild(cb);
             label.appendChild(content);
             listWrap.appendChild(label);
@@ -2737,6 +2925,193 @@
         try { localStorage.removeItem(CHECKLIST_LAST_KEY); } catch (e) {}
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // ---------- PDF page viewer modal ----------
+
+      function pdfEl(id) {
+        return document.getElementById(id);
+      }
+
+      function makePdfPageBtn(pageNum) {
+        const label = fmt(t("pdfPageBtn"), { page: pageNum });
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pdfPageBtn";
+        btn.textContent = label;
+        btn.setAttribute("aria-label", label);
+        btn.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          openPdfPageModal(pageNum);
+        });
+        return btn;
+      }
+
+      function pdfTotalPages() {
+        return (state.manualPdfDoc && state.manualPdfDoc.numPages) || 0;
+      }
+
+      function cancelPdfModalRender() {
+        const v = state.pdfViewer;
+        v.token += 1;
+        if (v.renderTask) {
+          try { v.renderTask.cancel(); } catch (e) {}
+          v.renderTask = null;
+        }
+      }
+
+      function updatePdfModalNav() {
+        const v = state.pdfViewer;
+        const total = pdfTotalPages();
+        const title = pdfEl("pdfModalTitle");
+        if (title) title.textContent = fmt(t("pdfModalTitle"), { page: v.page || 1 });
+        const indicator = pdfEl("pdfPageIndicator");
+        if (indicator) {
+          indicator.textContent = total > 0
+            ? fmt(t("pdfModalPageIndicator"), { page: v.page, total: total })
+            : "– / –";
+        }
+        const prev = pdfEl("pdfPrevBtn");
+        const next = pdfEl("pdfNextBtn");
+        const zoom = pdfEl("pdfZoomBtn");
+        if (prev) prev.disabled = total <= 0 || v.page <= 1;
+        if (next) next.disabled = total <= 0 || v.page >= total;
+        if (zoom) {
+          zoom.disabled = total <= 0;
+          zoom.textContent = v.zoom > 1 ? t("pdfModalZoomOut") : t("pdfModalZoomIn");
+        }
+      }
+
+      function showPdfModalDocState(hasDoc) {
+        const hint = pdfEl("pdfModalHint");
+        const body = pdfEl("pdfModalBody");
+        const controls = pdfEl("pdfModalControls");
+        if (hint) hint.classList.toggle("hidden", hasDoc);
+        if (body) body.classList.toggle("hidden", !hasDoc);
+        if (controls) controls.classList.toggle("hidden", !hasDoc);
+        if (!hasDoc) {
+          cancelPdfModalRender();
+          updatePdfModalNav();
+        }
+      }
+
+      function openPdfPageModal(pageNum) {
+        const v = state.pdfViewer;
+        v.open = true;
+        v.zoom = 1;
+        v.pendingPage = Math.max(1, Math.floor(Number(pageNum) || 1));
+        v.page = v.pendingPage;
+        const modal = pdfEl("pdfViewerModal");
+        const hasDoc = !!state.manualPdfDoc;
+        if (hasDoc) {
+          const total = pdfTotalPages() || 1;
+          v.page = Math.min(v.pendingPage, total);
+          v.pendingPage = null;
+        }
+        if (modal) modal.classList.remove("hidden");
+        document.body.classList.add("pdfModalOpen");
+        showPdfModalDocState(hasDoc);
+        if (hasDoc) renderPdfModalPage(v.page);
+        const closeBtn = pdfEl("pdfModalCloseBtn");
+        if (closeBtn) {
+          try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }
+
+      function closePdfViewer() {
+        const v = state.pdfViewer;
+        v.open = false;
+        v.pendingPage = null;
+        cancelPdfModalRender();
+        const modal = pdfEl("pdfViewerModal");
+        if (modal) modal.classList.add("hidden");
+        document.body.classList.remove("pdfModalOpen");
+      }
+
+      function stepPdfPage(delta) {
+        const v = state.pdfViewer;
+        const total = pdfTotalPages();
+        if (!total) return;
+        const next = Math.min(Math.max(1, v.page + delta), total);
+        if (next === v.page) return;
+        renderPdfModalPage(next);
+      }
+
+      function togglePdfZoom() {
+        const v = state.pdfViewer;
+        if (!state.manualPdfDoc) return;
+        v.zoom = v.zoom > 1 ? 1 : 1.75;
+        renderPdfModalPage(v.page);
+      }
+
+      async function renderPdfModalPage(pageNum) {
+        const doc = state.manualPdfDoc;
+        const v = state.pdfViewer;
+        if (!doc) {
+          showPdfModalDocState(false);
+          return;
+        }
+        const total = doc.numPages || 0;
+        if (total <= 0) return;
+        const page = Math.min(Math.max(1, Math.floor(Number(pageNum) || 1)), total);
+        v.page = page;
+        cancelPdfModalRender();
+        const token = v.token;
+        updatePdfModalNav();
+        const status = pdfEl("pdfModalStatus");
+        const wrap = pdfEl("pdfCanvasWrap");
+        const body = pdfEl("pdfModalBody");
+        const canvas = pdfEl("pdfModalCanvas");
+        if (status) {
+          status.classList.remove("hidden");
+          status.textContent = t("pdfModalLoading");
+        }
+        if (wrap) wrap.classList.add("hidden");
+        try {
+          const pdfPage = await doc.getPage(page);
+          if (token !== v.token || !v.open) {
+            try { pdfPage.cleanup(); } catch (e) {}
+            return;
+          }
+          const baseViewport = pdfPage.getViewport({ scale: 1 });
+          const containerWidth = (body && body.clientWidth) || Math.max(240, window.innerWidth - 56);
+          let scale = (containerWidth - 16) / baseViewport.width;
+          if (!isFinite(scale) || scale <= 0) scale = 1;
+          scale *= v.zoom;
+          const viewport = pdfPage.getViewport({ scale: scale });
+          const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
+          canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
+          canvas.style.width = Math.floor(viewport.width) + "px";
+          canvas.style.height = Math.floor(viewport.height) + "px";
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("canvas");
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          const renderTask = pdfPage.render({
+            canvasContext: ctx,
+            viewport: viewport,
+            transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null
+          });
+          v.renderTask = renderTask;
+          await renderTask.promise;
+          if (v.renderTask === renderTask) v.renderTask = null;
+          if (token !== v.token || !v.open) return;
+          if (status) status.classList.add("hidden");
+          if (wrap) wrap.classList.remove("hidden");
+          if (body) body.scrollTop = 0;
+          try { if (typeof pdfPage.cleanup === "function") pdfPage.cleanup(); } catch (e) {}
+        } catch (err) {
+          if (err && err.name === "RenderingCancelledException") return;
+          if (token !== v.token || !v.open) return;
+          if (status) {
+            status.classList.remove("hidden");
+            status.textContent = t("pdfModalLoadFailed");
+          }
+          if (wrap) wrap.classList.add("hidden");
+        }
       }
 
       function normalizeStep1(data) {
@@ -2998,6 +3373,8 @@
       }
 
       function startNewDiagnosis() {
+        closePdfViewer();
+        releaseManualPdfDoc();
         clearError();
         state.step = 0;
         state.step1 = null;
@@ -3124,6 +3501,8 @@
         document.getElementById("removeManualBtn").addEventListener("click", function () {
           if (state.manualBusy) return;
           state.manualJobId += 1;
+          if (state.pdfViewer.open) showPdfModalDocState(false);
+          releaseManualPdfDoc();
           state.manual = null;
           state.manualPages = [];
           state.manualProgress = null;
@@ -3137,6 +3516,30 @@
         document.getElementById("buildChecklistBtn").addEventListener("click", buildChecklist);
         document.getElementById("clResetBtn").addEventListener("click", resetChecklist);
         document.getElementById("clBackBtn").addEventListener("click", backFromChecklist);
+
+        document.getElementById("pdfModalCloseBtn").addEventListener("click", closePdfViewer);
+        document.getElementById("pdfModalBackdrop").addEventListener("click", closePdfViewer);
+        document.getElementById("pdfPrevBtn").addEventListener("click", function () { stepPdfPage(-1); });
+        document.getElementById("pdfNextBtn").addEventListener("click", function () { stepPdfPage(1); });
+        document.getElementById("pdfZoomBtn").addEventListener("click", togglePdfZoom);
+        const pdfReselectInput = document.getElementById("pdfReselectInput");
+        document.getElementById("pdfReselectBtn").addEventListener("click", function () {
+          pdfReselectInput.click();
+        });
+        pdfReselectInput.addEventListener("change", function () {
+          handleManualPdfFile(pdfReselectInput);
+        });
+        document.addEventListener("keydown", function (ev) {
+          if (!state.pdfViewer.open) return;
+          if (ev.key === "Escape") {
+            ev.preventDefault();
+            closePdfViewer();
+          } else if (ev.key === "ArrowLeft") {
+            stepPdfPage(-1);
+          } else if (ev.key === "ArrowRight") {
+            stepPdfPage(1);
+          }
+        });
 
         const equipmentInput = document.getElementById("equipment");
         const symptomInput = document.getElementById("symptom");

@@ -1071,6 +1071,7 @@ class ChecklistEndpointTests(BaseTest):
                 "summary": "Place the printer on a level, rigid surface.",
                 "key_check": "Rear clearance at least 100 mm",
                 "caution": None,
+                "page_number": 3,
             },
             {
                 "step_num": 2,
@@ -1078,6 +1079,7 @@ class ChecklistEndpointTests(BaseTest):
                 "summary": "Connect AC power and protective earth.",
                 "key_check": "PE ground resistance below 0.1 ohm",
                 "caution": "LOTO before wiring.",
+                "page_number": 4,
             },
         ],
         "checklist": [
@@ -1087,6 +1089,7 @@ class ChecklistEndpointTests(BaseTest):
                 "item": "Verify rear clearance",
                 "spec_or_target": "100 mm",
                 "critical": False,
+                "page_number": 3,
             },
             {
                 "id": "c2",
@@ -1094,6 +1097,7 @@ class ChecklistEndpointTests(BaseTest):
                 "item": "Measure PE ground resistance at RST/RTS",
                 "spec_or_target": "X1 terminal, < 0.1 ohm",
                 "critical": True,
+                "page_number": 4,
             },
         ],
     }
@@ -1123,6 +1127,9 @@ class ChecklistEndpointTests(BaseTest):
         self.assertIn("flowchart", system_prompt)
         self.assertIn("checklist", system_prompt)
         self.assertIn("spec_or_target", system_prompt)
+        self.assertIn("page_number", system_prompt)
+        self.assertIn("[Page N]", system_prompt)
+        self.assertIn("page_number", system_prompt.split("Language requirement: Korean")[1])
         self.assertIn("Bambu Lab X1 Carbon", prompt_text)
         self.assertIn("Torque the M4 screws to 1.2 Nm", prompt_text)
         self.assertIn("Service manual excerpt", prompt_text)
@@ -1146,6 +1153,60 @@ class ChecklistEndpointTests(BaseTest):
         prompt_text = mock_gen.await_args.args[2][0]["text"]
         self.assertIn("(not provided — infer from the manual)", prompt_text)
         self.assertIn("torque the flange bolts to 25 Nm", prompt_text)
+
+    def test_checklist_normalizes_page_number(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        raw = {
+            "title": "Page ref test",
+            "flowchart": [
+                {"step_num": 1, "stage_title": "A", "summary": "s", "key_check": "k",
+                 "caution": None, "page_number": "12"},
+                {"step_num": 2, "stage_title": "B", "summary": "s", "key_check": "k",
+                 "caution": "warn", "page_number": 3.0},
+                {"step_num": 3, "stage_title": "C", "summary": "s", "key_check": "k",
+                 "caution": None, "page_number": 0},
+                {"step_num": 4, "stage_title": "D", "summary": "s", "key_check": "k",
+                 "caution": None, "page_number": "n/a"},
+                {"step_num": 5, "stage_title": "E", "summary": "s", "key_check": "k",
+                 "caution": None},
+                {"step_num": 6, "stage_title": "F", "summary": "s", "key_check": "k",
+                 "caution": None, "page_number": True},
+            ],
+            "checklist": [
+                {"id": "c1", "stage": "A", "item": "i1", "spec_or_target": "t",
+                 "critical": False, "page_number": "p. 7"},
+                {"id": "c2", "stage": "B", "item": "i2", "spec_or_target": "t",
+                 "critical": True, "page_number": -4},
+                {"id": "c3", "stage": "C", "item": "i3", "spec_or_target": "t",
+                 "critical": False, "page_number": "Page 21"},
+                {"id": "c4", "stage": "D", "item": "i4", "spec_or_target": "t",
+                 "critical": False},
+            ],
+        }
+        mock_gen = AsyncMock(return_value=raw)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "[Page 12]\nInstall the unit.\n\n[Page 21]\nTorque the bolts.",
+                    "locale": "ko",
+                },
+                headers={"X-Forwarded-For": "10.77.0.9"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual([f["page_number"] for f in data["flowchart"]], [12, 3, None, None, None, None])
+        self.assertEqual([c["page_number"] for c in data["checklist"]], [7, None, 21, None])
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertIn("page_number", system_prompt)
+        self.assertIn("[Page 12]", mock_gen.await_args.args[2][0]["text"])
+        # Direct helper checks
+        self.assertIsNone(snapfix_main._normalize_page_number(None))
+        self.assertIsNone(snapfix_main._normalize_page_number(False))
+        self.assertEqual(snapfix_main._normalize_page_number("page 5"), 5)
+        self.assertEqual(snapfix_main._normalize_page_number(2.0), 2)
+        self.assertIsNone(snapfix_main._normalize_page_number(2.5))
+        self.assertIsNone(snapfix_main._normalize_page_number("0"))
 
     def test_checklist_request_defaults_and_locale_normalization(self):
         default_req = snapfix_main.ManualChecklistRequest(manual_context="x")
