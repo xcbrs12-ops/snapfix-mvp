@@ -104,7 +104,11 @@ GEMINI_API_URL = (
 def _get_gemini_api_key() -> str:
     """Read the Gemini API key lazily so the API can boot without a key
     (e.g. for /api/parse-slicer and /api/feedback)."""
-    api_key = os.environ.get("GEMINI_API_KEY")
+    api_key = (
+        os.environ.get("GEMINI_API_KEY")
+        or os.environ.get("Gemini_key")
+        or os.environ.get("GEMINI_KEY")
+    )
     if not api_key:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured.")
     return api_key
