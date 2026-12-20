@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -10,9 +10,10 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { submitFeedback } from "../lib/api";
-import type { Step2Response } from "../lib/api";
+import type { Mode, Step2Response } from "../lib/api";
+import { saveDiagnosisLog } from "../lib/local-logs";
 
-type Params = { result?: string; equipment?: string };
+type Params = { result?: string; equipment?: string; mode?: string; symptom?: string };
 
 function parseResult(raw?: string): Step2Response | null {
   if (!raw) return null;
@@ -35,6 +36,25 @@ export default function PrescriptionScreen() {
   const params = useLocalSearchParams<Params>();
   const result = useMemo(() => parseResult(params.result), [params.result]);
   const equipment = params.equipment || "";
+  const mode: Mode = params.mode === "field" ? "field" : "maker";
+  const symptom = params.symptom || "";
+  const diagnosisId = useMemo(
+    () => result?.diagnosis_id || `local-${result ? Date.now() : 0}`,
+    [result]
+  );
+
+  // 처방 카드가 열리면 진단 기록을 '피드백 전' 상태로 먼저 남긴다.
+  useEffect(() => {
+    if (!result) return;
+    saveDiagnosisLog({
+      id: diagnosisId,
+      equipment,
+      mode,
+      symptomSummary: symptom,
+      result,
+      status: "pending",
+    }).catch(() => {});
+  }, [result, diagnosisId, equipment, mode, symptom]);
 
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState<boolean | null>(null);
@@ -65,9 +85,18 @@ export default function PrescriptionScreen() {
     setError(null);
     try {
       await submitFeedback({
-        diagnosis_id: result.diagnosis_id || `local-${Date.now()}`,
+        diagnosis_id: diagnosisId,
         equipment,
         solved,
+        note: note.trim() ? note.trim() : null,
+      });
+      await saveDiagnosisLog({
+        id: diagnosisId,
+        equipment,
+        mode,
+        symptomSummary: symptom,
+        result,
+        status: solved ? "solved" : "unsolved",
         note: note.trim() ? note.trim() : null,
       });
       setFeedbackDone(solved);

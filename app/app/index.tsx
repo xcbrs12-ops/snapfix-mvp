@@ -55,7 +55,12 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
-      <Text style={styles.title}>SnapFix</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>SnapFix</Text>
+        <TouchableOpacity style={styles.logsBtn} onPress={() => router.push("/logs")}>
+          <Text style={styles.logsBtnTxt}>내 장비 DB</Text>
+        </TouchableOpacity>
+      </View>
       <View style={styles.seg}>
         <TouchableOpacity
           style={[styles.segBtn, mode === "maker" && styles.segActive]}
@@ -123,6 +128,14 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
   title: { fontSize: 26, fontWeight: "700", color: "#111214" },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  logsBtn: {
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+  },
+  logsBtnTxt: { fontSize: 13, fontWeight: "700", color: "#111214" },
   seg: { flexDirection: "row", backgroundColor: "#fff", borderRadius: 999, padding: 4 },
   segBtn: { flex: 1, paddingVertical: 12, borderRadius: 999, alignItems: "center" },
   segActive: { backgroundColor: "#111214" },

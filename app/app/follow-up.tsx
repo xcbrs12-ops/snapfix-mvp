@@ -67,6 +67,8 @@ export default function FollowUpScreen() {
         params: {
           result: JSON.stringify(result),
           equipment: step1.equipment_detected || "",
+          mode,
+          symptom: step1.symptom_summary || "",
         },
       });
     } catch (e: any) {

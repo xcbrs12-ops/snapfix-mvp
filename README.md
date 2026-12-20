@@ -11,12 +11,15 @@ snapfix-mvp/
 │   │   ├── _layout.tsx       # expo-router Stack 레이아웃
 │   │   ├── index.tsx         # 촬영·사진 업로드 & 모드 선택 (메이커/엔지니어)
 │   │   ├── follow-up.tsx     # AI 2문항 역추적 화면 → /api/diagnose/step2
-│   │   └── prescription.tsx  # 처방 액션 카드 & 해결 여부 피드백 → /api/feedback
+│   │   ├── prescription.tsx  # 처방 액션 카드 & 해결 여부 피드백 → /api/feedback
+│   │   └── logs.tsx          # 내 장비 해결 DB (저장된 장비 프로필·진단 기록/해결 상태)
 │   ├── lib/api.ts            # 백엔드 API 클라이언트
+│   ├── lib/local-logs.ts     # 기기 로컬 장비 프로필·진단 기록 저장소 (AsyncStorage)
 │   ├── app.json              # Expo 설정
 │   ├── babel.config.js
 │   ├── package.json
 │   └── tsconfig.json
+├── vercel.json               # Vercel 배포 설정 (랜딩 / + FastAPI /api/*)
 ├── backend/                  # FastAPI 진단 서버
 │   ├── main.py               # /api/diagnose/step1, /step2, /api/parse-slicer, /api/feedback
 │   ├── parsers/
