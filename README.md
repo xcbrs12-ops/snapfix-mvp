@@ -92,5 +92,6 @@ npx expo start
   # → app/build/outputs/bundle/release/app-release.aab
   ```
   업로드 키스토어는 `/workspace/keystores/snapfix-android-upload.jks`(커밋 금지, `app/.gitignore`에 `*.jks`·`keystore.properties` 제외).
+  `android/`는 gitignore된 생성 폴더이므로 `expo prebuild --clean` 후에는 `android/app/build.gradle`의 release signingConfig가 디버그 키로 되돌아갑니다. 로컬 릴리스 빌드 전에는 release signingConfig를 위 `SNAPFIX_KEYSTORE_*` 환경변수를 읽도록 다시 설정하거나, 서명을 자동 관리하는 EAS 빌드(`build:aab`)를 사용하세요. 로컬 빌드 시 이 환경의 Gradle 메모리 제한(4GB RAM) 때문에 `android/gradle.properties`에 `org.gradle.jvmargs=-Xmx1024m`, `org.gradle.workers.max=1`, `kotlin.compiler.execution.strategy=in-process`를 두어야 빌드가 성공했습니다.
 - 개인정보처리방침: `https://snapfix-mvp.vercel.app/privacy` (`landing/privacy.html`, 한국어/영어 전환).
 - 스토어 등록 자료(`store-assets/`): `store-listing.md`(한·영 문구, Data Safety 가이드, 앱 액세스), `play-icon-512.png`, `feature-graphic-1024x500.png`, `phone-screenshots/`, 그래픽 생성 스크립트 `tools/make_graphics.py`.
