@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import {
   DEFAULT_MODE,
   diagnoseStep1,
+  diagnoseStep2,
   getTesterStatus,
   parseManualFile,
   parseSlicerFile,
@@ -39,6 +40,7 @@ export default function HomeScreen() {
   const { locale, t } = useLocale();
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageB64, setImageB64] = useState<string | null>(null);
+  const [imageMime, setImageMime] = useState<string | null>(null);
   const [equipmentName, setEquipmentName] = useState("");
   const [modelSpec, setModelSpec] = useState("");
   const [symptom, setSymptom] = useState("");
@@ -46,6 +48,7 @@ export default function HomeScreen() {
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [directLoading, setDirectLoading] = useState(false);
   const [step1, setStep1] = useState<Step1Response | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,6 +120,7 @@ export default function HomeScreen() {
     if (!res.canceled && res.assets[0]) {
       setImageUri(res.assets[0].uri);
       setImageB64(res.assets[0].base64 || null);
+      setImageMime(res.assets[0].mimeType || null);
       setStep1(null);
       setError(null);
     }
@@ -219,6 +223,39 @@ export default function HomeScreen() {
       setLoading(false);
     }
   };
+
+  // Photo-first direct solution: skip follow-up questions and get the prescription card at once.
+  const runDirectDiagnosis = async () => {
+    if (!imageB64) return;
+    setDirectLoading(true);
+    setError(null);
+    try {
+      const data = await diagnoseStep2({
+        mode: DEFAULT_MODE,
+        equipment: equipmentHint,
+        symptom_summary: symptomText,
+        qa_pairs: [],
+        image_base64: imageB64,
+        image_mime_type: imageMime || undefined,
+        manual_context: manualContext || undefined,
+        locale,
+      });
+      router.push({
+        pathname: "/prescription",
+        params: {
+          result: JSON.stringify(data),
+          equipment: equipmentHint,
+          mode: DEFAULT_MODE,
+          symptom: symptomText,
+        },
+      });
+    } catch (e: any) {
+      setError(e?.message || t("home.directFailed"));
+    } finally {
+      setDirectLoading(false);
+    }
+  };
+  const busy = loading || directLoading;
 
   const expiryDate = formatExpiryDate(testerStatus?.expires_at);
 
@@ -332,17 +369,33 @@ export default function HomeScreen() {
       </View>
 
       {imageB64 && (
-        <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={runDiagnosis}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.primaryTxt}>{t("home.startDiagnosis")}</Text>
-          )}
-        </TouchableOpacity>
+        <View style={styles.actionBlock}>
+          <Text style={styles.directHint}>{t("home.directHint")}</Text>
+          <TouchableOpacity
+            style={[styles.primaryBtn, busy && styles.disabledBtn]}
+            onPress={runDirectDiagnosis}
+            disabled={busy}
+            activeOpacity={0.85}
+          >
+            {directLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryTxt}>{t("home.directDiagnosis")}</Text>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.secondaryBtn, busy && styles.disabledBtn]}
+            onPress={runDiagnosis}
+            disabled={busy}
+            activeOpacity={0.85}
+          >
+            {loading ? (
+              <ActivityIndicator color="#111214" />
+            ) : (
+              <Text style={styles.secondaryTxt}>{t("home.startDiagnosis")}</Text>
+            )}
+          </TouchableOpacity>
+        </View>
       )}
 
       {error && <Text style={styles.error}>{error}</Text>}
@@ -523,6 +576,17 @@ const styles = StyleSheet.create({
   removeTxt: { fontSize: 13, fontWeight: "600", color: "#DC2626" },
   primaryBtn: { backgroundColor: "#111214", padding: 16, borderRadius: 14, alignItems: "center" },
   primaryTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  actionBlock: { gap: 8 },
+  directHint: { fontSize: 12, color: "#6B7078", textAlign: "center", lineHeight: 17 },
+  secondaryBtn: {
+    backgroundColor: "#fff",
+    padding: 14,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E3E6EA",
+  },
+  secondaryTxt: { color: "#111214", fontSize: 14, fontWeight: "700" },
   error: { fontSize: 13, color: "#DC2626" },
   cardTitle: { fontSize: 16, fontWeight: "700" },
   sub: { fontSize: 14, color: "#6B7078" },

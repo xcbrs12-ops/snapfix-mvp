@@ -4,12 +4,14 @@
     { "src": "backend/main.py", "use": "@vercel/python" },
     { "src": "landing/index.html", "use": "@vercel/static" },
     { "src": "landing/admin.html", "use": "@vercel/static" },
-    { "src": "landing/app.html", "use": "@vercel/static" }
+    { "src": "landing/app.html", "use": "@vercel/static" },
+    { "src": "landing/privacy.html", "use": "@vercel/static" }
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/backend/main.py" },
     { "src": "/admin", "dest": "/landing/admin.html" },
     { "src": "^/app$", "dest": "/landing/app.html" },
+    { "src": "/privacy", "dest": "/landing/privacy.html" },
     { "src": "/(.*)", "dest": "/landing/index.html" }
   ]
 }

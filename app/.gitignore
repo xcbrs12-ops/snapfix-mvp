@@ -1,0 +1,8 @@
+# Generated native projects (Expo prebuild / Continuous Native Generation)
+/android
+/ios
+
+# Local upload keystore for Android release builds — never commit
+/keystore.properties
+*.jks
+*.keystore

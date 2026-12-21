@@ -90,6 +90,9 @@ export default function PrescriptionScreen() {
           equipment,
           solved,
           note: note.trim() ? note.trim() : null,
+          symptom_summary: symptom || null,
+          root_cause: result.root_cause || null,
+          actions: actions,
         },
         locale
       );

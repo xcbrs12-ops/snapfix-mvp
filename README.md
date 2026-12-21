@@ -56,7 +56,7 @@ snapfix-mvp/
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | backend | 둘 다 설정 시 매뉴얼 인덱싱/검색과 테스터 코드가 Supabase REST(`manual_documents`, `manual_chunks`, `tester_codes`, `tester_redemptions`)에 저장됨. 미설정 시 인메모리 저장소(`storage: "memory"`)로 동작 |
 | `ADMIN_API_KEY` | backend | `/api/codes/issue`, `/api/manuals/index`의 `X-Admin-Key` 헤더와 일치해야 하며, `/api/manuals/search`는 유효한 `X-Admin-Key` 또는 활성 테스터 기기(`X-Device-Id`)여야 함. `/api/parse-manual`은 유효한 `X-Admin-Key`이면 IP 한도 없이 허용. 미설정 시 `/api/codes/issue`·`/api/manuals/index`는 503을 반환해 차단 |
 | `TESTER_DAILY_LIMIT` | backend | 활성 테스터 코드를 등록한 기기(`X-Device-Id` 헤더)의 일일 진단·`/api/parse-manual` 한도 (기본값 `50`, `step2`는 3배) |
-| `EXPO_PUBLIC_API_URL` | app | 앱이 호출할 백엔드 주소 (기본값 `http://localhost:8000`) |
+| `EXPO_PUBLIC_API_URL` | app | 앱이 호출할 백엔드 주소 (기본값 `https://snapfix-mvp.vercel.app` — 실서버) |
 
 ## 실행
 
@@ -74,3 +74,23 @@ cd app
 npm install
 npx expo start
 ```
+
+## Android 앱 빌드·스토어 등록 준비
+
+- 앱 설정(`app/app.json`): 패키지 `com.snapfix.app`, `version` 1.0.0, `versionCode` 1, 아이콘·적응형 아이콘·스플래시(`app/assets/`), `targetSdkVersion` 35(Play 요건)·`minSdkVersion` 24(`expo-build-properties`), 권한은 `CAMERA`만 사용(`RECORD_AUDIO`·`WRITE_EXTERNAL_STORAGE`·`SYSTEM_ALERT_WINDOW` 차단).
+- API 기본 주소는 `app/lib/api.ts`의 `DEFAULT_API_BASE = https://snapfix-mvp.vercel.app`이며, `EXPO_PUBLIC_API_URL` 환경변수로 덮어쓸 수 있습니다.
+- EAS 클라우드 빌드(`app/eas.json`): `cd app && npx eas-cli@latest build -p android --profile production` → `app-bundle`(.aab) 생성. EAS 계정 로그인(`eas login`)이 먼저 필요합니다. `preview` 프로파일은 내부 테스트용 APK입니다.
+- 로컬 빌드: JDK 17 + Android SDK(platform 35, build-tools 35.0.0, NDK 26.1.10909125, CMake 3.22.1)가 필요합니다.
+  ```bash
+  cd app
+  npx expo prebuild --platform android --no-install
+  # android/app/build.gradle의 release signingConfig는 아래 환경변수를 읽습니다.
+  export SNAPFIX_KEYSTORE_FILE=/path/to/snapfix-android-upload.jks
+  export SNAPFIX_KEYSTORE_PASSWORD=...   # 금고 나은 비밀 SNAPFIX_KEYSTORE_PASSWORD
+  export SNAPFIX_KEYSTORE_ALIAS=snapfix-upload
+  cd android && ./gradlew :app:bundleRelease
+  # → app/build/outputs/bundle/release/app-release.aab
+  ```
+  업로드 키스토어는 `/workspace/keystores/snapfix-android-upload.jks`(커밋 금지, `app/.gitignore`에 `*.jks`·`keystore.properties` 제외).
+- 개인정보처리방침: `https://snapfix-mvp.vercel.app/privacy` (`landing/privacy.html`, 한국어/영어 전환).
+- 스토어 등록 자료(`store-assets/`): `store-listing.md`(한·영 문구, Data Safety 가이드, 앱 액세스), `play-icon-512.png`, `feature-graphic-1024x500.png`, `phone-screenshots/`, 그래픽 생성 스크립트 `tools/make_graphics.py`.

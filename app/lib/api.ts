@@ -1,7 +1,8 @@
 import { getDeviceId } from "./device";
 import type { Locale } from "./i18n";
 
-export const API_BASE = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000";
+export const DEFAULT_API_BASE = "https://snapfix-mvp.vercel.app";
+export const API_BASE = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_BASE).replace(/\/+$/, "");
 
 export type Mode = "maker" | "field";
 
@@ -30,6 +31,8 @@ export interface Step2RequestPayload {
   equipment: string;
   symptom_summary: string;
   qa_pairs: QAPair[];
+  image_base64?: string;
+  image_mime_type?: string;
   manual_context?: string;
   manual_document_id?: string;
   locale?: Locale;
@@ -79,6 +82,9 @@ export interface FeedbackPayload {
   equipment: string;
   solved: boolean;
   note?: string | null;
+  symptom_summary?: string | null;
+  root_cause?: string | null;
+  actions?: PrescriptionAction[] | null;
 }
 
 async function parseJsonOrThrow<T>(res: Response, locale: Locale = "en"): Promise<T> {
