@@ -14,11 +14,13 @@ import { useLocale } from "../lib/i18n";
 import { clearWorkLogs, loadWorkLogs } from "../lib/work-logs";
 import type { WorkLogEntry } from "../lib/work-logs";
 import { exportWorkLogXlsx, formatLogDateTime } from "../lib/excel";
+import Icon from "../components/Icon";
+import { colors, font, PAGE } from "../lib/theme";
 
 const TYPE_COLORS: Record<string, { bg: string; color: string }> = {
-  match: { bg: "#E8F7EE", color: "#0E7A4E" },
-  checklist: { bg: "#EEF2FF", color: "#3730A3" },
-  diagnosis: { bg: "#FFF4E0", color: "#B45309" },
+  match: { bg: colors.keySoft, color: colors.key },
+  checklist: { bg: colors.fill, color: colors.body },
+  diagnosis: { bg: colors.warnSoft, color: colors.warn },
 };
 
 export default function WorkLogsScreen() {
@@ -41,7 +43,7 @@ export default function WorkLogsScreen() {
       return () => {
         active = false;
       };
-    }, [])
+    }, []),
   );
 
   const onRefresh = async () => {
@@ -67,26 +69,30 @@ export default function WorkLogsScreen() {
 
   const confirmClear = () => {
     if (!logs.length) return;
-    Alert.alert(t("worklogs.clearConfirmTitle"), t("worklogs.clearConfirmMsg", { n: logs.length }), [
-      { text: t("home.close"), style: "cancel" },
-      {
-        text: t("worklogs.clearBtn"),
-        style: "destructive",
-        onPress: async () => {
-          await clearWorkLogs();
-          setLogs([]);
-          setStatus(null);
+    Alert.alert(
+      t("worklogs.clearConfirmTitle"),
+      t("worklogs.clearConfirmMsg", { n: logs.length }),
+      [
+        { text: t("home.close"), style: "cancel" },
+        {
+          text: t("worklogs.clearBtn"),
+          style: "destructive",
+          onPress: async () => {
+            await clearWorkLogs();
+            setLogs([]);
+            setStatus(null);
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const typeLabel = (type: string) =>
     type === "diagnosis"
       ? t("worklogs.typeDiagnosis")
       : type === "checklist"
-      ? t("worklogs.typeChecklist")
-      : t("worklogs.typeMatch");
+        ? t("worklogs.typeChecklist")
+        : t("worklogs.typeMatch");
 
   return (
     <ScrollView
@@ -95,7 +101,6 @@ export default function WorkLogsScreen() {
     >
       <View style={styles.headerRow}>
         <View style={styles.brandBlock}>
-          <Text style={styles.title}>{t("worklogs.title")}</Text>
           <Text style={styles.tagline}>{t("worklogs.subtitle")}</Text>
         </View>
         <TouchableOpacity style={styles.navPill} onPress={() => router.replace("/")}>
@@ -110,9 +115,12 @@ export default function WorkLogsScreen() {
         activeOpacity={0.85}
       >
         {exporting ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
-          <Text style={styles.exportBtnTxt}>{t("worklogs.exportBtn", { n: logs.length })}</Text>
+          <>
+            <Icon name="sheet" color={colors.white} />
+            <Text style={styles.exportBtnTxt}>{t("worklogs.exportBtn", { n: logs.length })}</Text>
+          </>
         )}
       </TouchableOpacity>
       {logs.length > 0 && (
@@ -124,7 +132,7 @@ export default function WorkLogsScreen() {
       {error && <Text style={styles.error}>{error}</Text>}
 
       {loading ? (
-        <ActivityIndicator color="#111214" style={styles.loading} />
+        <ActivityIndicator color={colors.key} style={styles.loading} />
       ) : logs.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyTxt}>{t("worklogs.empty")}</Text>
@@ -136,7 +144,9 @@ export default function WorkLogsScreen() {
             <View key={entry.id} style={styles.card}>
               <View style={styles.cardHead}>
                 <View style={[styles.typeBadge, { backgroundColor: colors.bg }]}>
-                  <Text style={[styles.typeTxt, { color: colors.color }]}>{typeLabel(entry.type)}</Text>
+                  <Text style={[styles.typeTxt, { color: colors.color }]}>
+                    {typeLabel(entry.type)}
+                  </Text>
                 </View>
                 <Text style={styles.dateTxt}>{formatLogDateTime(entry.ts)}</Text>
               </View>
@@ -145,11 +155,13 @@ export default function WorkLogsScreen() {
                 <Text style={styles.partTxt}>{entry.detectedPart || entry.equipment}</Text>
               )}
               {!!entry.symptom && <Text style={styles.bodyTxt}>{entry.symptom}</Text>}
-              {!!entry.pageOrCause && (
-                <Text style={styles.monoTxt}>{entry.pageOrCause}</Text>
-              )}
+              {!!entry.pageOrCause && <Text style={styles.monoTxt}>{entry.pageOrCause}</Text>}
               {!!entry.actions && <Text style={styles.monoTxt}>{entry.actions}</Text>}
-              {!!entry.cautions && <Text style={styles.cautionTxt}>⚠ {entry.cautions}</Text>}
+              {!!entry.cautions && (
+                <Text style={styles.cautionTxt}>
+                  {t("logs.safetyPrefix", { note: entry.cautions })}
+                </Text>
+              )}
             </View>
           );
         })
@@ -159,50 +171,60 @@ export default function WorkLogsScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 12, backgroundColor: "#F6F7F9", flexGrow: 1 },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  wrap: { padding: PAGE, paddingBottom: 44, gap: 20, backgroundColor: colors.white, flexGrow: 1 },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
   brandBlock: { flex: 1, gap: 2 },
-  title: { fontSize: 24, fontWeight: "800", color: "#111214" },
-  tagline: { fontSize: 12, color: "#6B7078" },
+  tagline: { fontFamily: font.regular, fontSize: 14, color: colors.quiet },
   navPill: {
-    backgroundColor: "#fff",
-    borderRadius: 999,
+    backgroundColor: colors.white,
+    borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
   },
-  navPillTxt: { fontSize: 12, fontWeight: "700", color: "#111214" },
+  navPillTxt: { fontFamily: font.semibold, fontSize: 13, color: colors.text },
   exportBtn: {
-    backgroundColor: "#111214",
-    borderRadius: 14,
+    backgroundColor: colors.key,
+    borderRadius: 10,
     paddingVertical: 15,
     alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  exportBtnTxt: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  clearBtn: { paddingVertical: 10, alignItems: "center" },
-  clearBtnTxt: { fontSize: 13, fontWeight: "700", color: "#DC2626" },
-  success: { fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
-  error: { fontSize: 13, color: "#DC2626" },
+  exportBtnTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 15, flexShrink: 1 },
+  clearBtn: {
+    paddingVertical: 10,
+    alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+  },
+  clearBtnTxt: { fontFamily: font.semibold, fontSize: 14, color: colors.danger, flexShrink: 1 },
+  success: { fontFamily: font.medium, fontSize: 14, color: colors.success },
+  error: { fontFamily: font.regular, fontSize: 14, color: colors.danger },
   loading: { marginTop: 12 },
-  emptyCard: { backgroundColor: "#fff", borderRadius: 16, padding: 20, alignItems: "center" },
-  emptyTxt: { fontSize: 13, color: "#6B7078" },
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 14,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: "#E3E6EA",
-  },
+  emptyCard: { backgroundColor: colors.fill, borderRadius: 12, padding: 20, gap: 12 },
+  emptyTxt: { fontFamily: font.regular, fontSize: 14, color: colors.quiet },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, gap: 6 },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  typeBadge: { borderRadius: 999, paddingVertical: 3, paddingHorizontal: 9 },
-  typeTxt: { fontSize: 11, fontWeight: "800" },
-  dateTxt: { fontSize: 11, color: "#6B7078" },
-  manualName: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
-  partTxt: { fontSize: 15, fontWeight: "800", color: "#111214" },
-  bodyTxt: { fontSize: 13, color: "#374151", lineHeight: 19 },
-  monoTxt: { fontSize: 12, color: "#374151", lineHeight: 18 },
-  cautionTxt: { fontSize: 12, color: "#B45309", lineHeight: 18 },
+  typeBadge: { borderRadius: 8, paddingVertical: 3, paddingHorizontal: 9 },
+  typeTxt: { fontFamily: font.semibold, fontSize: 13 },
+  dateTxt: { fontFamily: font.regular, fontSize: 13, color: colors.quiet },
+  manualName: { fontFamily: font.semibold, fontSize: 13, color: colors.quiet },
+  partTxt: { fontFamily: font.semibold, fontSize: 16, color: colors.text },
+  bodyTxt: { fontFamily: font.regular, fontSize: 14, color: colors.body, lineHeight: 22 },
+  monoTxt: { fontFamily: font.regular, fontSize: 13, color: colors.body, lineHeight: 21 },
+  cautionTxt: { fontFamily: font.regular, fontSize: 13, color: colors.warn, lineHeight: 21 },
   disabledBtn: { opacity: 0.4 },
 });

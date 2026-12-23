@@ -1,469 +1,311 @@
 <!DOCTYPE html>
-<html lang="en" data-wide>
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
+  <meta name="theme-color" content="#072A33">
+  <title>PartSnap: 사진으로 찾는 설비 매뉴얼</title>
+  <meta name="description" content="설비 부위를 찍으면 보관해 둔 PDF 매뉴얼에서 관련 페이지를 찾아 19개 언어로 번역해 보여 줍니다.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
   <style>
     :root {
-      --ground: #F6F7F9;
-      --card: #FFFFFF;
-      --fill: #F3F4F6;
-      --text: #111214;
-      --quiet: #6B7078;
-      --faint: #9AA0A8;
-      --key: #000000;
-      --on-key: #FFFFFF;
-      --green: #16A34A;
-      --green-bg: rgb(22 163 74 / .12);
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --ground: #101114;
-        --card: #1B1D22;
-        --fill: rgb(255 255 255 / .07);
-        --text: #F4F5F7;
-        --quiet: #B6BAC4;
-        --faint: #7E8490;
-        --key: #F4F5F7;
-        --on-key: #111214;
-        --green: #4ADE80;
-        --green-bg: rgb(74 222 128 / .15);
-      }
+      --deep: #072A33; --deep-2: #0C3D49; --brass: #CDAE74; --key: #0B3F4B;
+      --ground: #F3F5F5; --paper: #FFFFFF; --line: #DDE4E5; --text: #10201F; --quiet: #52636A; --on-deep: #BFD2D6;
+      --side: max(20px, calc((100vw - 1120px) / 2));
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
     body {
-      margin: 0;
-      background: var(--ground);
-      color: var(--text);
-      font-family: Pretendard, system-ui, -apple-system, sans-serif;
-      font-variant-numeric: tabular-nums;
-      -webkit-tap-highlight-color: transparent;
-      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+      margin: 0; background: var(--paper); color: var(--text);
+      font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      font-size: 17px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere;
+      -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
     }
-    .wrap {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 20px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    h1, h2, h3, p, dl, dd, figure { margin: 0; }
+    h1, h2, h3 { font-weight: 600; letter-spacing: -0.03em; text-wrap: balance; }
+    h2 { font-size: clamp(28px, 3.4vw, 38px); line-height: 1.25; }
+    h3 { font-size: 22px; line-height: 1.35; }
+    img { display: block; width: 100%; height: auto; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+
+    .dark { background: var(--deep); color: #FFFFFF; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding: 0 var(--side); padding-top: env(safe-area-inset-top); }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+    .mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--brass); border-radius: 8px; color: var(--brass); }
+    .langSwitch { display: flex; gap: 4px; }
+    .langSwitch button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--on-deep); font: inherit; font-size: 15px; cursor: pointer; }
+    .langSwitch button.active { color: #FFFFFF; font-weight: 600; box-shadow: inset 0 -2px 0 var(--brass); }
+
+    .hero { position: relative; overflow: hidden; padding: 56px var(--side) 72px; background: radial-gradient(70% 90% at 80% 45%, var(--deep-2) 0%, var(--deep) 100%); display: grid; gap: 52px; }
+    .heroCopy { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+    .hero h1 { font-size: clamp(35px, 4.5vw, 54px); line-height: 1.18; letter-spacing: -0.04em; }
+    .hero p { max-width: 33em; color: var(--on-deep); font-size: 18px; }
+    .ctaRow { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+    .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 26px; border: 1px solid transparent; border-radius: 10px; font-size: 17px; font-weight: 600; text-decoration: none; background: #FFFFFF; color: var(--deep); transition: background 160ms ease-out; }
+    .cta:hover { background: #E3EBEC; }
+    .cta.line { background: none; border-color: rgb(255 255 255 / .34); color: #FFFFFF; }
+    .cta.line:hover { background: rgb(255 255 255 / .09); }
+    .hero .note { font-size: 15px; }
+    .heroArt { position: absolute; width: 620px; height: 620px; right: -190px; top: -120px; color: #2C5F6B; pointer-events: none; }
+    .heroShot { position: relative; padding: 14px; }
+    .heroShot img { border-radius: 4px; }
+    .heroShot::before, .heroShot::after { content: ""; position: absolute; width: 34px; height: 34px; border: 2px solid var(--brass); }
+    .heroShot::before { left: 0; top: 0; border-width: 2px 0 0 2px; }
+    .heroShot::after { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
+
+    section { padding: 84px var(--side); }
+    .lead { max-width: 38em; margin-top: 14px; color: var(--quiet); }
+    .tint { background: var(--ground); }
+
+    .steps { list-style: none; margin: 48px 0 0; padding: 0; }
+    .steps li { display: grid; grid-template-columns: 44px 1fr; gap: 4px 16px; padding: 30px 0; border-top: 1px solid var(--line); }
+    .steps li:last-child { padding-bottom: 0; }
+    .num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #E1EAEC; color: var(--key); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .steps p, .feature p { color: var(--quiet); }
+    .steps p { margin-top: 8px; }
+    .flow { display: grid; gap: 48px; }
+    .flow figure img, .feature img { border: 1px solid var(--line); border-radius: 12px; }
+
+    .features { display: grid; gap: 56px; margin-top: 48px; }
+    .feature { display: flex; flex-direction: column; gap: 10px; }
+    .feature figure { margin-top: 18px; }
+    figcaption, .caption { margin-top: 10px; color: var(--quiet); font-size: 14px; }
+    .logs { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--line); display: grid; gap: 28px; }
+    .logs > *, .flow > *, .features > *, .hero > * { min-width: 0; }
+    .tableWrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+    th { text-align: start; font-weight: 600; color: var(--key); border-bottom: 1px solid var(--key); }
+    td { border-bottom: 1px solid var(--line); }
+    th, td { padding: 13px 18px 13px 0; white-space: nowrap; }
+
+    .facts { margin-top: 40px; }
+    .facts > div { display: grid; gap: 6px; padding: 24px 0; border-top: 1px solid var(--line); }
+    .facts dt { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .facts dd { color: var(--quiet); max-width: 42em; }
+    .dark .facts > div { border-color: rgb(255 255 255 / .16); }
+    .dark .facts dd, .dark .lead { color: var(--on-deep); }
+    .textLink { display: inline-block; margin-top: 14px; padding: 10px 0; color: var(--brass); text-underline-offset: 5px; }
+
+    .start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; }
+    .start .cta { background: var(--key); color: #FFFFFF; }
+    .start .cta:hover { background: var(--deep); }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 26px var(--side) calc(30px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--quiet); font-size: 15px; }
+    footer a { padding: 6px 0; }
+
+    @media (min-width: 900px) {
+      .hero { grid-template-columns: 1.08fr .92fr; align-items: center; gap: 64px; padding-top: 72px; padding-bottom: 104px; }
+      section { padding-top: 112px; padding-bottom: 112px; }
+      .flow { grid-template-columns: 1.1fr .9fr; gap: 80px; align-items: start; }
+      .flow figure { margin-top: 48px; }
+      .features { grid-template-columns: 1fr 1fr; gap: 72px; align-items: start; }
+      .logs { grid-template-columns: .8fr 1.2fr; gap: 72px; align-items: start; }
+      .facts > div { grid-template-columns: 300px 1fr; gap: 48px; }
     }
-    .nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 4px 2px;
+    @media (max-width: 480px) {
+      .ctaRow, .ctaRow .cta, .start .cta { width: 100%; }
+      .heroArt { width: 460px; height: 460px; }
+      section { padding-top: 68px; padding-bottom: 68px; }
     }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .brand {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .pill {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--green-bg);
-      color: var(--green);
-      white-space: nowrap;
-    }
-    .langSwitch {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 999px;
-      background: var(--fill);
-    }
-    .langSwitch button {
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--quiet);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      min-height: 28px;
-      cursor: pointer;
-      transition: background 140ms ease-out, color 140ms ease-out;
-    }
-    .langSwitch button.active {
-      background: var(--key);
-      color: var(--on-key);
-    }
-    .card {
-      background: var(--card);
-      border-radius: 20px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .hero h1 {
-      margin: 0;
-      font-size: 32px;
-      line-height: 1.15;
-      letter-spacing: -0.03em;
-      text-wrap: balance;
-    }
-    .hero p {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.55;
-      color: var(--quiet);
-    }
-    .privacy {
-      border: 1px solid rgb(22 163 74 / .28);
-    }
-    .privacyHead {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .privacyBadge {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
-      background: var(--green-bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      flex: none;
-    }
-    .privacyTitle {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.3;
-    }
-    .privacySub {
-      margin-top: 2px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--green);
-    }
-    .privacyLead {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      line-height: 1.55;
-      color: var(--text);
-    }
-    .privacyList {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .privacyList li {
-      position: relative;
-      padding-left: 22px;
-      font-size: 14px;
-      line-height: 1.5;
-      color: var(--quiet);
-    }
-    .privacyList li::before {
-      content: "✓";
-      position: absolute;
-      left: 0;
-      top: 0;
-      color: var(--green);
-      font-weight: 800;
-    }
-    .coverage {
-      margin: 0;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--quiet);
-    }
-    .testerNote {
-      margin: 0;
-      font-size: 13px;
-      color: var(--quiet);
-    }
-    .cta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 52px;
-      padding: 0 22px;
-      border: 0;
-      border-radius: 14px;
-      background: var(--key);
-      color: var(--on-key);
-      font: inherit;
-      font-size: 16px;
-      font-weight: 800;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .cta.secondary {
-      background: var(--fill);
-      color: var(--text);
-      font-size: 14px;
-      min-height: 46px;
-    }
-    .ctaRow { display: flex; flex-wrap: wrap; gap: 10px; }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    @media (min-width: 600px) {
-      .grid { grid-template-columns: repeat(3, 1fr); }
-    }
-    .tile {
-      background: var(--fill);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .tile .k {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--quiet);
-    }
-    .tile .v {
-      font-size: 15px;
-      font-weight: 700;
-    }
-    .tile .d {
-      font-size: 13px;
-      line-height: 1.45;
-      color: var(--quiet);
-    }
-    .price-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    @media (min-width: 600px) {
-      .price-grid { grid-template-columns: repeat(3, 1fr); }
-    }
-    .price-card {
-      background: var(--fill);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .price-card.featured {
-      background: var(--key);
-      color: var(--on-key);
-    }
-    .price-card.featured .d { color: inherit; opacity: .78; }
-    .price-num {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .form-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    @media (min-width: 520px) {
-      .form-row { flex-direction: row; }
-    }
-    input[type="email"] {
-      flex: 1;
-      min-height: 46px;
-      border: 0;
-      border-radius: 12px;
-      background: var(--fill);
-      color: var(--text);
-      padding: 0 14px;
-      font: inherit;
-      font-size: 15px;
-      outline: none;
-    }
-    input[type="email"]:focus {
-      box-shadow: 0 0 0 2px var(--key);
-    }
-    .btn {
-      min-height: 46px;
-      padding: 0 20px;
-      border: 0;
-      border-radius: 12px;
-      background: var(--key);
-      color: var(--on-key);
-      font: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .status {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--green);
-      display: none;
-    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cta { transition: none; } }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="nav">
-      <div class="brand">PartSnap</div>
-      <div class="nav-right">
-        <div class="langSwitch" role="group" aria-label="Language / 언어">
-          <button type="button" data-lang="ko">한국어</button>
-          <button type="button" data-lang="en">EN</button>
+  <header class="topbar dark">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M13.2 4.6 7.3 12.6h4l-1 6.8 5.9-8h-4l1-6.8z"/></svg></span>
+      PartSnap
+    </div>
+    <div class="langSwitch" role="group" aria-label="Language / 언어">
+      <button type="button" data-lang="ko" lang="ko">한국어</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero dark">
+      <svg class="heroArt" viewBox="0 0 268 268" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="134" cy="134" r="108"/><circle cx="134" cy="134" r="84" stroke-dasharray="14 4 3 4" stroke-width=".8"/><circle cx="134" cy="134" r="58"/><circle cx="134" cy="134" r="42"/><circle cx="134" cy="134" r="37"/><circle cx="211.6" cy="166.1" r="9.5"/><circle cx="211.6" cy="166.1" r="5"/><circle cx="166.1" cy="211.6" r="9.5"/><circle cx="166.1" cy="211.6" r="5"/><circle cx="101.9" cy="211.6" r="9.5"/><circle cx="101.9" cy="211.6" r="5"/><circle cx="56.4" cy="166.1" r="9.5"/><circle cx="56.4" cy="166.1" r="5"/><circle cx="101.9" cy="56.4" r="9.5"/><circle cx="101.9" cy="56.4" r="5"/><circle cx="166.1" cy="56.4" r="9.5"/><circle cx="166.1" cy="56.4" r="5"/><circle cx="211.6" cy="101.9" r="9.5"/><circle cx="211.6" cy="101.9" r="5"/><path d="M246.0 134.0L257.0 134.0M245.6 143.8L251.6 144.3M244.3 153.4L250.2 154.5M242.2 163.0L248.0 164.5M239.2 172.3L244.9 174.4M235.5 181.3L245.5 186.0M231.0 190.0L236.2 193.0M225.7 198.2L230.7 201.7M219.8 206.0L224.4 209.8M213.2 213.2L217.4 217.4M206.0 219.8L213.1 228.2M198.2 225.7L201.7 230.7M190.0 231.0L193.0 236.2M181.3 235.5L183.9 240.9M172.3 239.2L174.4 244.9M163.0 242.2L165.8 252.8M153.4 244.3L154.5 250.2M143.8 245.6L144.3 251.6M134.0 246.0L134.0 252.0M124.2 245.6L123.7 251.6M114.6 244.3L112.6 255.1M105.0 242.2L103.5 248.0M95.7 239.2L93.6 244.9M86.7 235.5L84.1 240.9M78.0 231.0L75.0 236.2M69.8 225.7L63.5 234.8M62.0 219.8L58.2 224.4M54.8 213.2L50.6 217.4M48.2 206.0L43.6 209.8M42.3 198.2L37.3 201.7M37.0 190.0L27.5 195.5M32.5 181.3L27.1 183.9M28.8 172.3L23.1 174.4M25.8 163.0L20.0 164.5M23.7 153.4L17.8 154.5M22.4 143.8L11.5 144.7M22.0 134.0L16.0 134.0M22.4 124.2L16.4 123.7M23.7 114.6L17.8 113.5M25.8 105.0L20.0 103.5M28.8 95.7L18.4 91.9M32.5 86.7L27.1 84.1M37.0 78.0L31.8 75.0M42.3 69.8L37.3 66.3M48.2 62.0L43.6 58.2M54.8 54.8L47.0 47.0M62.0 48.2L58.2 43.6M69.8 42.3L66.3 37.3M78.0 37.0L75.0 31.8M86.7 32.5L84.1 27.1M95.7 28.8L91.9 18.4M105.0 25.8L103.5 20.0M114.6 23.7L113.5 17.8M124.2 22.4L123.7 16.4M134.0 22.0L134.0 16.0M143.8 22.4L144.7 11.5M153.4 23.7L154.5 17.8M163.0 25.8L164.5 20.0M172.3 28.8L174.4 23.1M181.3 32.5L183.9 27.1M190.0 37.0L195.5 27.5M198.2 42.3L201.7 37.3M206.0 48.2L209.8 43.6M213.2 54.8L217.4 50.6M219.8 62.0L224.4 58.2M225.7 69.8L234.8 63.5M231.0 78.0L236.2 75.0M235.5 86.7L240.9 84.1M239.2 95.7L244.9 93.6M242.2 105.0L248.0 103.5M244.3 114.6L255.1 112.6M245.6 124.2L251.6 123.7" stroke-width=".8"/><path d="M134 4v260M4 134h260" stroke-dasharray="18 4 4 4" stroke-width=".7"/></svg>
+      <div class="heroCopy">
+        <h1 data-i18n="heroTitle"></h1>
+        <p data-i18n="heroBody"></p>
+        <div class="ctaRow">
+          <a class="cta" data-app href="/app?lang=ko" data-i18n="openApp"></a>
+          <a class="cta line" data-app href="/app?lang=ko&tab=diagnosis" data-i18n="openDiagnosis"></a>
         </div>
-        <div class="pill" data-i18n="earlyAccess">Early Access</div>
+        <p class="note" data-i18n="heroNote"></p>
       </div>
+      <figure class="heroShot"><img data-shot="page" width="744" height="600" alt="" data-i18n-alt="altPage"></figure>
     </div>
 
-    <div class="card hero">
-      <h1><span data-i18n="heroTitle1">Take a photo of the part.</span><br><span data-i18n="heroTitle2">Its manual page opens, translated.</span></h1>
-      <p data-i18n="heroBody">PartSnap keeps your installation manuals in the browser. Upload a PDF manual once, tap it in the library, and photograph the component, wiring, connector, or valve you are installing. PartSnap finds the matching manual page and opens it with Korean overlay translation, installation flowchart, and field checklist. A fault-diagnosis mode is included too.</p>
-      <div class="ctaRow">
-        <a class="cta" href="/app?lang=ko" data-i18n="openApp">📘 Open PartSnap (manual library)</a>
-        <a class="cta secondary" href="/app?lang=ko&tab=diagnosis" data-i18n="openDiagnosis">🔧 Fault diagnosis</a>
-      </div>
-      <div class="coverage" data-i18n="coverage">Industrial · Medical / MRI · Lab · CNC · HVAC · 3D Printing</div>
-      <div id="workflow" class="grid"></div>
-    </div>
-
-    <div class="card privacy" id="manual-privacy">
-      <div class="privacyHead">
-        <div class="privacyBadge" aria-hidden="true">🔒</div>
+    <section>
+      <div class="flow">
         <div>
-          <div class="privacyTitle" data-i18n="privacyTitle">Your manual PDFs stay on your device</div>
-          <div class="privacySub" data-i18n="privacySub">Private to you — not shared with other users</div>
+          <h2 data-i18n="flowTitle"></h2>
+          <ol class="steps">
+            <li><span class="num" aria-hidden="true">1</span><div><h3 data-i18n="step1"></h3><p data-i18n="step1d"></p></div></li>
+            <li><span class="num" aria-hidden="true">2</span><div><h3 data-i18n="step2"></h3><p data-i18n="step2d"></p></div></li>
+            <li><span class="num" aria-hidden="true">3</span><div><h3 data-i18n="step3"></h3><p data-i18n="step3d"></p></div></li>
+          </ol>
+        </div>
+        <figure>
+          <img data-shot="match" width="780" height="1076" loading="lazy" alt="" data-i18n-alt="altMatch">
+          <figcaption data-i18n="sampleNote"></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="tint">
+      <h2 data-i18n="featTitle"></h2>
+      <div class="features">
+        <div class="feature">
+          <h3 data-i18n="check"></h3>
+          <p data-i18n="checkD"></p>
+          <figure><img data-shot="checklist" width="780" height="1123" loading="lazy" alt="" data-i18n-alt="altCheck"></figure>
+        </div>
+        <div class="feature">
+          <h3 data-i18n="diag"></h3>
+          <p data-i18n="diagD"></p>
+          <figure><img data-shot="diagnosis" width="780" height="1160" loading="lazy" alt="" data-i18n-alt="altDiag"></figure>
         </div>
       </div>
-      <p class="privacyLead" data-i18n="privacyLead">Manual PDFs and extracted text you add are stored only on your device (browser IndexedDB). They are never uploaded to or saved on our server, and never shared with other users.</p>
-      <ul class="privacyList">
-        <li data-i18n="privacyBullet1">PDF files and page text live only in this device's browser storage.</li>
-        <li data-i18n="privacyBullet2">When you request translation, a checklist or a photo match, only the page text or photo needed for that request is processed — it is not stored in any shared manual database.</li>
-        <li data-i18n="privacyBullet3">Delete a manual from the library at any time. No account, no ads, no tracking.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <div style="font-size:18px;font-weight:700;" data-i18n="pricingTitle">Simple global pricing</div>
-      <div class="price-grid">
-        <div class="price-card">
-          <div style="font-size:13px;font-weight:700;" data-i18n="planFree">Free</div>
-          <div class="price-num">$0</div>
-          <div class="d" data-i18n="freeDesc">Manual library, photo match, and page translation within the daily free limit.</div>
+      <div class="logs">
+        <div class="feature">
+          <h3 data-i18n="log"></h3>
+          <p data-i18n="logD"></p>
         </div>
-        <div class="price-card featured">
-          <div style="font-size:13px;font-weight:700;" data-i18n="planPro">Pro</div>
-          <div class="price-num">$19<span style="font-size:13px;font-weight:500;" data-i18n="perMonth">/mo</span></div>
-          <div class="d" data-i18n="proDesc">Unlimited photo matching, page translation, installation checklists, and service-manual search.</div>
-        </div>
-        <div class="price-card">
-          <div style="font-size:13px;font-weight:700;" data-i18n="planTeam">Team</div>
-          <div class="price-num">$49<span style="font-size:13px;font-weight:500;" data-i18n="perMonth">/mo</span></div>
-          <div class="d" data-i18n="teamDesc">Everything in Pro + shared equipment manual library and client-ready PDF reports.</div>
+        <div>
+          <div class="tableWrap" tabindex="0" role="region" data-i18n-label="log"><table id="logTable"></table></div>
+          <p class="caption" data-i18n="logNote"></p>
         </div>
       </div>
-      <p class="testerNote" data-i18n="testerNote">Have a 30-day tester code? Redeem it in the PartSnap app for a 30-day tester pass.</p>
-    </div>
+    </section>
 
-    <div class="card">
-      <div style="font-size:18px;font-weight:700;" data-i18n="waitlistTitle">Join the waitlist</div>
-      <p style="margin:0;font-size:14px;color:var(--quiet);" data-i18n="waitlistSub">Get early access + 1 month of Pro free when we launch.</p>
-      <form id="waitlist-form" class="form-row">
-        <input id="email" type="email" placeholder="you@example.com" data-i18n-placeholder="emailPlaceholder" required>
-        <button class="btn" type="submit" data-i18n="requestAccess">Request Access</button>
-      </form>
-      <div id="status" class="status" data-i18n="waitlistDone">You're on the list! We'll send your invite soon.</div>
-    </div>
+    <section class="dark" id="manual-privacy">
+      <h2 data-i18n="dataTitle"></h2>
+      <p class="lead" data-i18n="dataLead"></p>
+      <dl class="facts" data-facts="data"></dl>
+      <a class="textLink" href="/privacy" data-i18n="privacyLink"></a>
+    </section>
 
-    <div style="text-align:center;font-size:12px;color:var(--quiet);padding:2px 0 6px;">
-      <a href="/privacy" style="color:var(--quiet);">개인정보처리방침 · Privacy Policy</a>
-    </div>
-  </div>
+    <section>
+      <h2 data-i18n="faqTitle"></h2>
+      <dl class="facts" data-facts="faq"></dl>
+    </section>
+
+    <section class="tint start">
+      <div>
+        <h2 data-i18n="startTitle"></h2>
+        <p class="lead" data-i18n="startBody"></p>
+      </div>
+      <a class="cta" data-app href="/app?lang=ko" data-i18n="openApp"></a>
+    </section>
+  </main>
+
+  <footer>
+    <span>PartSnap</span>
+    <a href="/privacy" data-i18n="privacyFoot"></a>
+  </footer>
 
   <script>
     const I18N = {
-      en: {
-        pageTitle: "PartSnap — Field Installation Manuals · Photo Part Match · Instant Translation",
-        earlyAccess: "Early Access",
-        heroTitle1: "Take a photo of the part.",
-        heroTitle2: "Its manual page opens, translated.",
-        heroBody: "PartSnap keeps your installation manuals in the browser. Upload a PDF manual once, tap it in the library, and photograph the component, wiring, connector, or valve you are installing. PartSnap finds the matching manual page and opens it with Korean overlay translation, installation flowchart, and field checklist. A fault-diagnosis mode is included too.",
-        openApp: "📘 Open PartSnap (manual library)",
-        openDiagnosis: "🔧 Fault diagnosis",
-        coverage: "Industrial · Medical / MRI · Lab · CNC · HVAC · 3D Printing",
-        privacyTitle: "Your manual PDFs stay on your device",
-        privacySub: "Private to you — not shared with other users",
-        privacyLead: "Manual PDFs and extracted text you add are stored only on your device (browser IndexedDB). They are never uploaded to or saved on our server, and never shared with other users.",
-        privacyBullet1: "PDF files and page text live only in this device's browser storage.",
-        privacyBullet2: "When you request translation, a checklist or a photo match, only the page text or photo needed for that request is processed — it is not stored in any shared manual database.",
-        privacyBullet3: "Delete a manual from the library at any time. No account, no ads, no tracking.",
-        pricingTitle: "Simple global pricing",
-        planFree: "Free",
-        planPro: "Pro",
-        planTeam: "Team",
-        perMonth: "/mo",
-        freeDesc: "Manual library, photo match, and page translation within the daily free limit.",
-        proDesc: "Unlimited photo matching, page translation, installation checklists, and service-manual search.",
-        teamDesc: "Everything in Pro + shared equipment manual library and client-ready PDF reports.",
-        testerNote: "Have a 30-day tester code? Redeem it in the PartSnap app for a 30-day tester pass.",
-        waitlistTitle: "Join the waitlist",
-        waitlistSub: "Get early access + 1 month of Pro free when we launch.",
-        emailPlaceholder: "you@example.com",
-        requestAccess: "Request Access",
-        waitlistDone: "You're on the list! We'll send your invite soon.",
-        steps: [
-          { k: "01 · MANUAL LIBRARY", v: "Upload a PDF manual once", d: "Drop an installation guide or work sheet PDF into the browser library. The file and page text stay on your device (IndexedDB) and remain as a card you can tap later — no re-upload on site." },
-          { k: "02 · PHOTO THE PART", v: "Tap the manual → take a photo", d: "Select the manual, then photograph the component, wiring, connector, valve, or label with your camera. AI reads the label and structure and ranks the matching manual pages." },
-          { k: "03 · PAGE + TRANSLATION", v: "Original page opens, translated in place", d: "The top page opens with Korean overlay translation. Toggle original/translation, step through nearby pages, and build the installation flowchart and field checklist from the same manual." }
-        ]
-      },
       ko: {
-        pageTitle: "PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역",
-        earlyAccess: "얼리 액세스",
-        heroTitle1: "부품을 찍으면,",
-        heroTitle2: "그 부위 매뉴얼 페이지가 번역되어 바로 열립니다.",
-        heroBody: "PartSnap은 설치 매뉴얼을 브라우저에 보관해 두는 현장 설치 도우미입니다. PDF 매뉴얼을 한 번 올려 목록에 저장해 두고, 설치 중인 부품·배선·커넥터·밸브를 찍으면 해당 매뉴얼에서 그 부위의 페이지를 찾아 원문 페이지와 한국어 오버레이 번역을 바로 띄웁니다. 설치 순서도·현장 체크리스트도 같은 매뉴얼로 바로 만들고, 고장 진단 모드도 함께 씁니다.",
-        openApp: "📘 PartSnap 열기 (매뉴얼 보관함)",
-        openDiagnosis: "🔧 고장 진단",
-        coverage: "산업 설비 · 의료 / MRI · 실험실 · CNC · HVAC · 3D 프린팅",
-        privacyTitle: "올린 매뉴얼 PDF는 이 기기에만 저장됩니다",
-        privacySub: "다른 사용자는 볼 수 없습니다",
-        privacyLead: "추가한 매뉴얼 PDF와 추출한 텍스트는 이 기기의 브라우저(IndexedDB)에만 저장됩니다. 서버로 업로드하거나 서버에 저장하지 않으며, 다른 사용자와 공유하지 않습니다.",
-        privacyBullet1: "PDF 원본과 페이지 텍스트는 이 기기 브라우저 저장소에만 보관됩니다.",
-        privacyBullet2: "번역·체크리스트·사진 매칭을 요청할 때는 그 순간 필요한 페이지 텍스트·사진만 처리하며, 어떤 공용 매뉴얼 DB에도 저장하지 않습니다.",
-        privacyBullet3: "매뉴얼은 보관함에서 언제든 삭제할 수 있습니다. 계정·광고·사용자 추적도 없습니다.",
-        pricingTitle: "간단한 글로벌 요금제",
-        planFree: "무료",
-        planPro: "Pro",
-        planTeam: "Team",
-        perMonth: "/월",
-        freeDesc: "매뉴얼 보관함·사진 부위 매칭·페이지 번역을 일일 무료 한도 내에서 사용.",
-        proDesc: "무제한 사진 매칭, 페이지 번역, 설치 체크리스트, 서비스 매뉴얼 검색.",
-        teamDesc: "Pro의 모든 기능 + 공유 장비 매뉴얼 보관함, 고객용 PDF 리포트.",
-        testerNote: "30일 테스터 코드가 있나요? PartSnap 앱에서 등록하면 30일 테스터 패스를 사용할 수 있어요.",
-        waitlistTitle: "웨이트리스트 신청",
-        waitlistSub: "출시와 동시에 얼리 액세스와 Pro 1개월 무료 이용권을 드립니다.",
-        emailPlaceholder: "you@example.com",
-        requestAccess: "액세스 신청",
-        waitlistDone: "신청이 완료되었습니다! 곧 초대 링크를 보내드릴게요.",
-        steps: [
-          { k: "01 · 매뉴얼 보관함", v: "PDF 매뉴얼을 한 번만 올려 저장", d: "설치 가이드·작업도 PDF를 브라우저 보관함에 넣으면 파일과 페이지 텍스트가 이 기기(IndexedDB)에 저장되고, 목록 카드로 남아 현장에서 다시 올리지 않고 클릭해 씁니다." },
-          { k: "02 · 부위 사진 촬영", v: "매뉴얼 클릭 → 바로 사진 찍기", d: "저장된 매뉴얼을 클릭하면 카메라 촬영 버튼이 바로 열립니다. 설치 중인 부품·배선·커넥터·밸브·라벨을 찍으면 AI가 라벨과 구조를 읽어 매뉴얼에서 관련 페이지 순위를 찾습니다." },
-          { k: "03 · 원문 + 번역", v: "해당 페이지가 한국어 오버레이 번역으로", d: "1순위 페이지가 원문 그대로 열리고 같은 위치에 한국어 번역이 겹쳐 표시됩니다. 원문/번역을 토글하고 앞뒤 페이지를 넘기며, 같은 매뉴얼로 설치 순서도와 현장 체크리스트도 만들 수 있습니다." }
-        ]
+        pageTitle: "PartSnap: 사진으로 찾는 설비 매뉴얼",
+        heroTitle: "설비를 찍으면 매뉴얼의 그 페이지가 열립니다",
+        heroBody: "부품, 배선, 밸브를 찍으면 보관해 둔 PDF 매뉴얼에서 관련 페이지를 찾아 19개 언어로 번역해 보여 줍니다. 설치와 정비 현장을 위한 도구입니다.",
+        openApp: "PartSnap 열기",
+        openDiagnosis: "고장 진단 열기",
+        heroNote: "회원가입 없이 휴대폰과 PC 브라우저에서 바로 쓸 수 있습니다.",
+        flowTitle: "현장에서는 이렇게 씁니다",
+        step1: "매뉴얼을 한 번 등록합니다",
+        step1d: "설치 매뉴얼이나 작업도 PDF를 추가하면 그 기기의 보관함에 남습니다. 현장에서 파일을 다시 찾을 필요가 없습니다.",
+        step2: "작업할 부위를 찍습니다",
+        step2d: "AI가 사진의 라벨과 모양을 읽고 관련 페이지를 일치도 순으로 보여 줍니다. 그 페이지를 고른 이유와 작업 주의사항도 함께 나옵니다.",
+        step3: "번역된 페이지를 확인합니다",
+        step3d: "매뉴얼 페이지의 같은 자리에 번역이 겹쳐 보입니다. 도면을 그대로 보면서 원문과 번역을 바꿔 볼 수 있습니다.",
+        sampleNote: "이 페이지의 화면은 예시 매뉴얼로 만든 것입니다.",
+        featTitle: "설치 점검부터 고장 대응, 작업 기록까지",
+        check: "설치 순서도와 체크리스트",
+        checkD: "매뉴얼 내용으로 설치 순서와 점검 항목을 만듭니다. 항목마다 기준값과 근거 페이지가 붙고, 꼭 확인할 항목은 따로 표시됩니다.",
+        diag: "고장 진단",
+        diagD: "사진과 증상을 넣고 질문 두 개에 답하면 추정 원인과 조치 순서를 알려 줍니다. 매뉴얼을 첨부하면 그 내용을 근거로 진단합니다.",
+        log: "작업 이력과 엑셀 저장",
+        logD: "사진 찾기와 진단 결과가 자동으로 기록됩니다. 엑셀 파일로 내려받아 작업 보고에 쓸 수 있습니다.",
+        logNote: "작업 이력 예시입니다. 실제 파일에는 증상, 조치사항, 주의사항도 들어갑니다.",
+        logTable: [["일시", "구분", "부품 / 장비", "매칭 페이지 / 원인"], ["12.23 09:40", "매칭", "공급관 플랜지 A", "p.2 공급관 연결"], ["12.23 13:15", "진단", "CX-200", "흡입 필터 막힘"]],
+        dataTitle: "회사 자료가 어디로 가는지 분명하게",
+        dataLead: "웹에서 PartSnap을 쓸 때 자료가 처리되는 방식입니다.",
+        data: [
+          ["매뉴얼 PDF 파일", "사용하는 기기의 브라우저에만 보관합니다. 파일을 서버에 올리지 않으며, 보관함에서 언제든 지울 수 있습니다."],
+          ["페이지 글자와 사진", "찾기, 번역, 체크리스트, 진단을 요청할 때 필요한 내용만 Google Gemini API로 보내 처리합니다. PartSnap 데이터베이스에는 저장하지 않습니다."],
+          ["진단 결과 피드백", "해결 여부를 남기면 장비명, 증상, 원인, 조치와 메모가 서버에 저장됩니다. 이 내용은 다른 사용자의 진단에도 참고되므로 회사 기밀은 적지 마세요."],
+          ["작업 이력", "사용하는 기기에 최근 200건까지 보관합니다."],
+          ["광고와 추적", "광고나 사용자 추적 도구를 쓰지 않습니다."]
+        ],
+        privacyLink: "개인정보처리방침 전체 보기",
+        faqTitle: "도입 전에 확인하세요",
+        faq: [
+          ["어떤 PDF를 쓸 수 있나요?", "글자를 선택할 수 있는 PDF가 필요합니다. 종이를 스캔한 이미지 PDF에서는 사진으로 찾기와 번역이 제대로 되지 않습니다."],
+          ["AI 결과를 그대로 따라도 되나요?", "작업 전에 원문 페이지와 현장 안전 수칙을 꼭 확인하세요. 사진 찾기와 체크리스트 결과에서는 근거 페이지를 바로 열 수 있습니다."],
+          ["여러 사람이 보관함을 함께 쓸 수 있나요?", "아직은 안 됩니다. 매뉴얼 보관함과 작업 이력은 기기마다 따로 저장됩니다."],
+          ["비용이 드나요?", "지금은 하루 사용 한도 안에서 무료입니다. 테스터 코드를 앱에 등록하면 30일 동안 한도가 늘어납니다."]
+        ],
+        startTitle: "가지고 있는 매뉴얼 한 권으로 시험해 보세요",
+        startBody: "PDF를 추가하고 설비를 한 번 찍어 보면 현장에 맞는지 바로 알 수 있습니다.",
+        privacyFoot: "개인정보처리방침",
+        altPage: "매뉴얼의 공급관 연결 페이지에 한국어 번역이 겹쳐 보이는 화면",
+        altMatch: "플랜지 사진에서 찾은 매뉴얼 2페이지와 일치도, 이유, 주의사항이 나온 화면",
+        altCheck: "기준값과 근거 페이지가 붙은 현장 체크리스트 화면",
+        altDiag: "추정 원인과 조치 순서가 나온 고장 진단 화면"
+      },
+      en: {
+        pageTitle: "PartSnap: find the manual page from a photo",
+        heroTitle: "Photograph the equipment. Its manual page opens.",
+        heroBody: "Take a photo of a part, wiring or valve. PartSnap finds the related page in your saved PDF manuals and shows it translated into any of 19 languages. Built for installation and maintenance crews.",
+        openApp: "Open PartSnap",
+        openDiagnosis: "Open fault diagnosis",
+        heroNote: "Works in a phone or PC browser, with no sign-up.",
+        flowTitle: "How it works on site",
+        step1: "Add the manual once",
+        step1d: "Add an installation manual or work drawing as a PDF and it stays in the library on that device. Nobody has to hunt for the file on site.",
+        step2: "Photograph the part",
+        step2d: "AI reads the labels and shapes in the photo and ranks the related pages by confidence. Each result says why the page was chosen and what to watch out for.",
+        step3: "Check the translated page",
+        step3d: "The translation sits in the same place on the manual page, so the drawings stay in view. Switch between the original and the translation at any time.",
+        sampleNote: "Screens on this page were made with a sample manual.",
+        featTitle: "From installation checks to repairs and records",
+        check: "Installation flowchart and checklist",
+        checkD: "PartSnap builds the installation order and the check items from your manual. Items carry their target value and source page, and critical ones are marked.",
+        diag: "Fault diagnosis",
+        diagD: "Add a photo and the symptom, answer two questions, and get a likely cause with steps to take. Attach a manual and the diagnosis draws on it.",
+        log: "Work log and Excel export",
+        logD: "Photo matches and diagnoses are recorded automatically. Download them as an Excel file for your work reports.",
+        logNote: "Sample work log. The actual file also includes symptoms, actions and cautions.",
+        logTable: [["Date", "Type", "Part / equipment", "Page / cause"], ["12.23 09:40", "Match", "Supply flange A", "p.2 Supply line connection"], ["12.23 13:15", "Diagnosis", "CX-200", "Clogged intake filter"]],
+        dataTitle: "Know where your company's documents go",
+        dataLead: "This is how PartSnap handles your material on the web.",
+        data: [
+          ["Manual PDF files", "Kept only in the browser on your device. The files are not uploaded to a server, and you can delete them from the library at any time."],
+          ["Page text and photos", "When you ask for a match, translation, checklist or diagnosis, only what that request needs is sent to the Google Gemini API. It is not stored in the PartSnap database."],
+          ["Diagnosis feedback", "If you report whether a fix worked, the equipment name, symptom, cause, actions and note are stored on the server. They also inform other users' diagnoses, so leave out confidential details."],
+          ["Work log", "The latest 200 entries are kept on your device."],
+          ["Ads and tracking", "PartSnap uses no ads and no user tracking tools."]
+        ],
+        privacyLink: "Read the full privacy policy",
+        faqTitle: "Before you roll it out",
+        faq: [
+          ["Which PDFs work?", "PDFs with selectable text. Photo matching and translation do not work properly on scanned, image-only PDFs."],
+          ["Can we follow the AI result as is?", "Always check the original page and your site safety rules before starting work. Photo match and checklist results open the source page directly."],
+          ["Can a team share one library?", "Not yet. The manual library and work log are stored separately on each device."],
+          ["What does it cost?", "It is currently free within a daily usage limit. Redeeming a tester code in the app raises the limit for 30 days."]
+        ],
+        startTitle: "Try it with one manual you already have",
+        startBody: "Add the PDF, photograph the equipment once, and see whether it fits your site.",
+        privacyFoot: "Privacy policy",
+        altPage: "Manual page on the supply line connection with the English translation placed over it",
+        altMatch: "Manual page 2 found from a flange photo, with confidence, reason and caution",
+        altCheck: "Field checklist with target values and source pages",
+        altDiag: "Fault diagnosis with a likely cause and steps to take"
       }
     };
 
@@ -482,80 +324,57 @@
       return (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
     }
 
-    let lang = detectLang();
-    let waitlistDone = false;
-
-    function t(key) {
-      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    function el(tag, text) {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      return node;
     }
 
-    function renderSteps() {
-      const wrap = document.getElementById("workflow");
-      wrap.innerHTML = "";
-      (I18N[lang].steps || []).forEach((c) => {
-        const div = document.createElement("div");
-        div.className = "tile";
-        div.innerHTML = `<div class="k">${c.k}</div><div class="v">${c.v}</div><div class="d">${c.d}</div>`;
-        wrap.appendChild(div);
-      });
-    }
-
-    function updateAppLinks() {
-      document.querySelectorAll("a.cta").forEach((a) => {
-        const base = a.getAttribute("href") || "";
+    function applyLang(lang, remember) {
+      const copy = I18N[lang];
+      if (remember) {
+        try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
         try {
-          const url = new URL(base, window.location.origin);
+          const url = new URL(window.location.href);
           url.searchParams.set("lang", lang);
-          a.setAttribute("href", url.pathname + url.search);
+          window.history.replaceState({}, "", url);
         } catch (e) {}
-      });
-    }
-
-    function applyLang(next) {
-      lang = next;
-      try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+      }
       document.documentElement.lang = lang;
-      document.title = t("pageTitle");
-      document.querySelectorAll("[data-i18n]").forEach((el) => {
-        el.textContent = t(el.getAttribute("data-i18n"));
+      document.title = copy.pageTitle;
+      document.querySelector('meta[name="description"]').content = copy.heroBody;
+      document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = copy[n.dataset.i18n]; });
+      document.querySelectorAll("[data-i18n-alt]").forEach((n) => { n.alt = copy[n.dataset.i18nAlt]; });
+      document.querySelectorAll("[data-i18n-label]").forEach((n) => { n.setAttribute("aria-label", copy[n.dataset.i18nLabel]); });
+      document.querySelectorAll("[data-shot]").forEach((n) => { n.src = `/img/${n.dataset.shot}-${lang}.webp`; });
+      document.querySelectorAll("[data-facts]").forEach((list) => {
+        list.replaceChildren(...copy[list.dataset.facts].map(([term, detail]) => {
+          const row = el("div");
+          row.append(el("dt", term), el("dd", detail));
+          return row;
+        }));
       });
-      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-        el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+      document.getElementById("logTable").replaceChildren(...copy.logTable.map((cells, i) => {
+        const row = el("tr");
+        row.append(...cells.map((c) => el(i ? "td" : "th", c)));
+        return row;
+      }));
+      document.querySelectorAll("a[data-app]").forEach((a) => {
+        const url = new URL(a.getAttribute("href"), window.location.origin);
+        url.searchParams.set("lang", lang);
+        a.setAttribute("href", url.pathname + url.search);
       });
       document.querySelectorAll(".langSwitch button").forEach((btn) => {
-        const active = btn.getAttribute("data-lang") === lang;
+        const active = btn.dataset.lang === lang;
         btn.classList.toggle("active", active);
-        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.setAttribute("aria-pressed", String(active));
       });
-      renderSteps();
-      updateAppLinks();
-      if (waitlistDone) {
-        document.getElementById("status").textContent = t("waitlistDone");
-      }
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set("lang", lang);
-        window.history.replaceState({}, "", url);
-      } catch (e) {}
     }
 
     document.querySelectorAll(".langSwitch button").forEach((btn) => {
-      btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang")));
+      btn.addEventListener("click", () => applyLang(btn.dataset.lang, true));
     });
-
-    document.getElementById("waitlist-form").onsubmit = (e) => {
-      e.preventDefault();
-      const email = document.getElementById("email").value.trim();
-      if (!email) return;
-      localStorage.setItem("waitlist_" + Date.now(), email);
-      waitlistDone = true;
-      const status = document.getElementById("status");
-      status.textContent = t("waitlistDone");
-      status.style.display = "block";
-      document.getElementById("email").value = "";
-    };
-
-    applyLang(lang);
+    applyLang(detectLang(), false);
   </script>
 </body>
 </html>

@@ -9,26 +9,17 @@ import {
   View,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import {
-  deleteDiagnosisLog,
-  loadDiagnosisLogs,
-  loadEquipmentProfiles,
-} from "../lib/local-logs";
+import { deleteDiagnosisLog, loadDiagnosisLogs, loadEquipmentProfiles } from "../lib/local-logs";
 import type { DiagnosisLog, EquipmentProfile, FixStatus } from "../lib/local-logs";
 import { useLocale } from "../lib/i18n";
 import type { MessageKey } from "../lib/i18n";
+import { colors, font, PAGE, confidenceColor } from "../lib/theme";
 
 const STATUS_META: Record<FixStatus, { labelKey: MessageKey; color: string; bg: string }> = {
-  solved: { labelKey: "logs.statusSolved", color: "#0E9F6E", bg: "#E6F6F0" },
-  unsolved: { labelKey: "logs.statusUnsolved", color: "#B45309", bg: "#FFF4E0" },
-  pending: { labelKey: "logs.statusPending", color: "#6B7078", bg: "#F1F3F5" },
+  solved: { labelKey: "logs.statusSolved", color: colors.success, bg: colors.successSoft },
+  unsolved: { labelKey: "logs.statusUnsolved", color: colors.warn, bg: colors.warnSoft },
+  pending: { labelKey: "logs.statusPending", color: colors.quiet, bg: colors.fill },
 };
-
-function confidenceColor(pct: number): string {
-  if (pct >= 80) return "#0E9F6E";
-  if (pct >= 60) return "#D97706";
-  return "#DC2626";
-}
 
 function formatDate(iso?: string): string {
   if (!iso) return "";
@@ -36,7 +27,7 @@ function formatDate(iso?: string): string {
   if (isNaN(d.getTime())) return "";
   const pad = (n: number) => `${n}`.padStart(2, "0");
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(
-    d.getHours()
+    d.getHours(),
   )}:${pad(d.getMinutes())}`;
 }
 
@@ -64,7 +55,7 @@ export default function LogsScreen() {
       return () => {
         active = false;
       };
-    }, [])
+    }, []),
   );
 
   const onRefresh = async () => {
@@ -91,7 +82,7 @@ export default function LogsScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color="#111214" />
+        <ActivityIndicator color={colors.key} />
       </View>
     );
   }
@@ -100,11 +91,10 @@ export default function LogsScreen() {
     <ScrollView
       contentContainerStyle={styles.wrap}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#111214" />
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.key} />
       }
     >
       <View>
-        <Text style={styles.title}>{t("logs.title")}</Text>
         <Text style={styles.subtitle}>{t("logs.subtitle")}</Text>
       </View>
 
@@ -182,11 +172,9 @@ export default function LogsScreen() {
           const expanded = expandedId === log.id;
           const confidence = Math.max(
             0,
-            Math.min(100, Math.round(Number(log.confidence_pct) || 0))
+            Math.min(100, Math.round(Number(log.confidence_pct) || 0)),
           );
-          const actions = Array.isArray(log.prescription?.actions)
-            ? log.prescription!.actions
-            : [];
+          const actions = Array.isArray(log.prescription?.actions) ? log.prescription!.actions : [];
           return (
             <View key={log.id} style={styles.logCard}>
               <TouchableOpacity
@@ -208,13 +196,9 @@ export default function LogsScreen() {
                   <Text style={styles.logSymptom}>{log.symptom_summary}</Text>
                 )}
                 <View style={styles.logMetaRow}>
-                  <View
-                    style={[styles.confidenceBadge, { backgroundColor: confidenceColor(confidence) }]}
-                  >
-                    <Text style={styles.confidenceTxt}>
-                      {t("logs.confidence", { n: confidence })}
-                    </Text>
-                  </View>
+                  <Text style={[styles.confidenceTxt, { color: confidenceColor(confidence) }]}>
+                    {t("logs.confidence", { n: confidence })}
+                  </Text>
                 </View>
                 {!expanded && !!log.root_cause && (
                   <Text style={styles.logRootCause} numberOfLines={2}>
@@ -289,63 +273,92 @@ export default function LogsScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
+  wrap: { padding: PAGE, paddingBottom: 44, gap: 20, backgroundColor: colors.white, flexGrow: 1 },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F6F7F9",
+    backgroundColor: colors.white,
   },
-  title: { fontSize: 26, fontWeight: "700", color: "#111214" },
-  subtitle: { fontSize: 13, color: "#6B7078", marginTop: 4, lineHeight: 19 },
-  statsRow: { flexDirection: "row", gap: 10 },
-  statCard: {
-    flex: 1,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    gap: 4,
+  subtitle: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    color: colors.quiet,
+    marginTop: 4,
+    lineHeight: 22,
   },
-  statValue: { fontSize: 20, fontWeight: "700", color: "#111214" },
-  statLabel: { fontSize: 12, fontWeight: "600", color: "#6B7078" },
-  sectionTitle: { fontSize: 17, fontWeight: "700", color: "#111214" },
-  sectionSub: { fontSize: 13, color: "#6B7078", marginTop: 4 },
+  statsRow: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
+  },
+  statCard: { flex: 1, paddingVertical: 16, alignItems: "center", gap: 4 },
+  statValue: { fontFamily: font.medium, fontSize: 24, color: colors.key },
+  statLabel: { fontFamily: font.medium, fontSize: 13, color: colors.quiet },
+  sectionTitle: { fontFamily: font.semibold, fontSize: 20, color: colors.text, marginTop: 8 },
+  sectionSub: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, marginTop: 4 },
   sectionGap: { marginTop: 6 },
-  profileCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 6 },
+  profileCard: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, gap: 6 },
   profileHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  profileMeta: { fontSize: 12, fontWeight: "600", color: "#6B7078" },
-  profileName: { fontSize: 16, fontWeight: "700", color: "#111214" },
-  profileSpec: { fontSize: 13, color: "#6B7078" },
-  profileDate: { fontSize: 12, color: "#9AA0A8" },
-  logCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 10 },
+  profileMeta: { fontFamily: font.medium, fontSize: 13, color: colors.quiet },
+  profileName: { fontFamily: font.semibold, fontSize: 16, color: colors.text },
+  profileSpec: { fontFamily: font.regular, fontSize: 14, color: colors.quiet },
+  profileDate: { fontFamily: font.regular, fontSize: 13, color: colors.quiet },
+  logCard: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, gap: 10 },
   logHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  statusBadge: { borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11 },
-  statusTxt: { fontSize: 12, fontWeight: "700" },
-  logDate: { fontSize: 12, color: "#9AA0A8" },
-  logEquipment: { fontSize: 16, fontWeight: "700", color: "#111214", marginTop: 8 },
-  logSymptom: { fontSize: 14, color: "#6B7078", lineHeight: 20, marginTop: 4 },
-  logMetaRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" },
-  confidenceBadge: { borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
-  confidenceTxt: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  logRootCause: { fontSize: 13, color: "#3A3F45", lineHeight: 19, marginTop: 8 },
-  detail: { gap: 6, borderTopWidth: 1, borderTopColor: "#EEF0F3", paddingTop: 10 },
-  detailLabel: { fontSize: 12, fontWeight: "700", color: "#6B7078", marginTop: 4 },
-  detailTxt: { fontSize: 14, color: "#111214", lineHeight: 21 },
-  detailAction: { fontSize: 14, color: "#3A3F45", lineHeight: 21 },
-  safetyNote: { fontSize: 13, color: "#92400E", lineHeight: 19, marginTop: 4 },
-  linkBtn: { paddingTop: 6 },
-  linkTxt: { fontSize: 14, fontWeight: "700", color: "#2563EB" },
-  deleteBtn: { paddingTop: 4, alignSelf: "flex-start" },
-  deleteTxt: { fontSize: 13, fontWeight: "600", color: "#DC2626" },
-  emptyCard: { backgroundColor: "#fff", padding: 18, borderRadius: 16, gap: 12 },
-  emptyTxt: { fontSize: 14, color: "#6B7078", lineHeight: 20 },
-  primaryBtn: {
-    backgroundColor: "#111214",
-    padding: 16,
-    borderRadius: 14,
-    alignItems: "center",
+  statusBadge: { borderRadius: 8, paddingVertical: 5, paddingHorizontal: 11 },
+  statusTxt: { fontFamily: font.semibold, fontSize: 13 },
+  logDate: { fontFamily: font.regular, fontSize: 13, color: colors.quiet },
+  logEquipment: { fontFamily: font.semibold, fontSize: 16, color: colors.text, marginTop: 8 },
+  logSymptom: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    color: colors.quiet,
+    lineHeight: 23,
+    marginTop: 4,
   },
-  primaryTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  logMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 8,
+    flexWrap: "wrap",
+  },
+  confidenceTxt: { fontFamily: font.medium, fontSize: 14 },
+  logRootCause: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    color: colors.body,
+    lineHeight: 22,
+    marginTop: 8,
+  },
+  detail: { gap: 6, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 },
+  detailLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.quiet, marginTop: 4 },
+  detailTxt: { fontFamily: font.regular, fontSize: 15, color: colors.text, lineHeight: 24 },
+  detailAction: { fontFamily: font.regular, fontSize: 15, color: colors.body, lineHeight: 24 },
+  safetyNote: {
+    fontFamily: font.regular,
+    fontSize: 14,
+    color: colors.warn,
+    lineHeight: 22,
+    marginTop: 4,
+  },
+  linkBtn: { paddingTop: 6 },
+  linkTxt: { fontFamily: font.semibold, fontSize: 15, color: colors.key },
+  deleteBtn: { paddingTop: 4, alignSelf: "flex-start" },
+  deleteTxt: { fontFamily: font.medium, fontSize: 14, color: colors.danger },
+  emptyCard: { backgroundColor: colors.fill, borderRadius: 12, padding: 20, gap: 12 },
+  emptyTxt: { fontFamily: font.regular, fontSize: 15, color: colors.quiet, lineHeight: 23 },
+  primaryBtn: {
+    backgroundColor: colors.key,
+    padding: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+  },
+  primaryTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
 });

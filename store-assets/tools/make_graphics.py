@@ -5,7 +5,7 @@ Run from the repo root:
     python3 store-assets/tools/make_graphics.py
 Requires Pillow and the Noto Sans CJK KR font (for the feature graphic text).
 
-PartSnap mark: camera viewfinder brackets around a green hex nut (a "part" found by photo).
+PartSnap mark: camera viewfinder brackets around a hex nut (a "part" found by photo).
 """
 import math
 from pathlib import Path
@@ -20,7 +20,8 @@ STORE_ASSETS.mkdir(parents=True, exist_ok=True)
 
 FONT_KR = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
 
-BG_DARK = (15, 17, 21, 255)        # #0F1115
+BG_DARK = (7, 42, 51, 255)         # #072A33
+BRASS = (205, 174, 116, 255)       # #CDAE74
 WHITE = (246, 247, 249, 255)       # #F6F7F9
 GREEN = (34, 197, 94, 255)         # #22C55E
 GREEN_SOFT = (74, 222, 128, 255)   # #4ADE80
@@ -34,7 +35,7 @@ def _scaled(points, size, x0, y0, w):
     return [(x0 + px * w, y0 + py * w) for px, py in points]
 
 
-def draw_mark(draw: ImageDraw.ImageDraw, size: int, box: tuple, bracket_color, part_color, width_scale=1.0, hole_color=(15, 17, 21, 255)):
+def draw_mark(draw: ImageDraw.ImageDraw, size: int, box: tuple, bracket_color, part_color, width_scale=1.0, hole_color=BG_DARK):
     """Draw the PartSnap mark: viewfinder brackets + hex nut inside box=(x0,y0,w)."""
     x0, y0, w = box
     lw = max(1, int(round(w * 0.056 * width_scale)))
@@ -73,23 +74,17 @@ def render_square_icon(px: int, mark_fraction: float = 0.80, rounded: bool = Fal
     big = px * SS
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # subtle vertical gradient background (#15191F -> #0A0C0F)
-    top = (21, 25, 32)
-    bot = (10, 12, 15)
+    # subtle vertical gradient background (#0C3D49 -> #072A33)
+    top = (12, 61, 73)
+    bot = (7, 42, 51)
     for y in range(big):
         t = y / max(1, big - 1)
         c = tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,)
         d.line([(0, y), (big, y)], fill=c)
-    # soft green glow behind the nut
-    glow = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([big * 0.20, big * 0.20, big * 0.80, big * 0.80], fill=(34, 197, 94, 46))
-    glow = glow.filter(ImageFilter.GaussianBlur(big * 0.10))
-    img = Image.alpha_composite(img, glow)
     d = ImageDraw.Draw(img)
     w = big * mark_fraction
     off = (big - w) / 2
-    draw_mark(d, big, (off, off, w), WHITE, GREEN)
+    draw_mark(d, big, (off, off, w), BRASS, WHITE)
     if rounded:
         mask = Image.new("L", (big, big), 0)
         md = ImageDraw.Draw(mask)
@@ -105,8 +100,8 @@ def render_adaptive_foreground(px: int = 1024):
     # Keep the mark within the 66% adaptive-icon safe zone; the nut hole stays transparent.
     w = big * 0.56
     off = (big - w) / 2
-    draw_mark(d, big, (off, off, w), WHITE, GREEN, hole_color=(0, 0, 0, 0))
-    # The transparent nut hole would show the dark adaptive background (#0F1115) anyway.
+    draw_mark(d, big, (off, off, w), BRASS, WHITE, hole_color=(0, 0, 0, 0))
+    # The transparent nut hole would show the adaptive background (#072A33) anyway.
     return img.resize((px, px), Image.LANCZOS)
 
 
@@ -123,7 +118,7 @@ def render_splash(px: int = 1024):
     ld.rounded_rectangle([x0, x0, x0 + tile, x0 + tile], radius=int(tile * 0.23), fill=BG_DARK)
     mw = tile * 0.78
     moff = x0 + (tile - mw) / 2
-    draw_mark(ld, big, (moff, moff, mw), WHITE, GREEN)
+    draw_mark(ld, big, (moff, moff, mw), BRASS, WHITE)
     img.paste(layer, (0, 0), mask)
     return img.resize((px, px), Image.LANCZOS)
 

@@ -10,11 +10,7 @@ import {
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  extractPhotoKeywords,
-  matchPhotoPages,
-  translateManualPage,
-} from "../lib/api";
+import { extractPhotoKeywords, matchPhotoPages, translateManualPage } from "../lib/api";
 import type { MatchPhotoResponse, PhotoDetected } from "../lib/api";
 import { useLocale } from "../lib/i18n";
 import {
@@ -29,6 +25,8 @@ import type { ManualRecord } from "../lib/manual-library";
 import { addWorkLog, buildMatchWorkLog } from "../lib/work-logs";
 import { exportMatchXlsx } from "../lib/excel";
 import TargetLangChips from "../components/TargetLangChips";
+import Icon from "../components/Icon";
+import { colors, font, PAGE } from "../lib/theme";
 
 type Params = { manualId?: string; source?: string };
 
@@ -38,7 +36,8 @@ export default function MatchScreen() {
   const { locale, t, targetLang } = useLocale();
   const params = useLocalSearchParams<Params>();
   const manualId = typeof params.manualId === "string" ? params.manualId : "";
-  const initialSource = params.source === "camera" ? "camera" : params.source === "library" ? "library" : null;
+  const initialSource =
+    params.source === "camera" ? "camera" : params.source === "library" ? "library" : null;
 
   const [manual, setManual] = useState<ManualRecord | null>(null);
   const [manualLoaded, setManualLoaded] = useState(false);
@@ -90,7 +89,7 @@ export default function MatchScreen() {
             target_lang: targetLang,
             equipment: manual.equipment || manual.name,
           },
-          locale
+          locale,
         );
         setTranslations((prev) => ({
           ...prev,
@@ -102,7 +101,7 @@ export default function MatchScreen() {
         setTranslatingPage(null);
       }
     },
-    [manual, targetLang, translations, translatingPage, locale, t]
+    [manual, targetLang, translations, translatingPage, locale, t],
   );
 
   const runMatch = useCallback(
@@ -123,7 +122,10 @@ export default function MatchScreen() {
       try {
         let candidatePages = payload.pages;
         let detectedHint: PhotoDetected | null = null;
-        if (payload.pages.length > MAX_MATCH_INLINE_PAGES || payload.totalChars > MAX_MATCH_INLINE_CHARS) {
+        if (
+          payload.pages.length > MAX_MATCH_INLINE_PAGES ||
+          payload.totalChars > MAX_MATCH_INLINE_CHARS
+        ) {
           setBusyStage("keywords");
           const kw = await extractPhotoKeywords(
             {
@@ -133,7 +135,7 @@ export default function MatchScreen() {
               equipment: manual.equipment || manual.name,
               target_lang: targetLang,
             },
-            locale
+            locale,
           );
           detectedHint = kw.detected || null;
           const filtered = prefilterMatchPages(payload.pages, kw.keywords || []);
@@ -150,7 +152,7 @@ export default function MatchScreen() {
             pages: candidatePages,
             detected: detectedHint,
           },
-          locale
+          locale,
         );
         setResult(data);
         addWorkLog(buildMatchWorkLog(manual, data)).catch(() => {});
@@ -164,7 +166,7 @@ export default function MatchScreen() {
               target_lang: targetLang,
               equipment: manual.equipment || manual.name,
             },
-            locale
+            locale,
           )
             .then((res) => {
               setTranslations((prev) => ({
@@ -186,7 +188,7 @@ export default function MatchScreen() {
         setBusyStage(null);
       }
     },
-    [manual, targetLang, locale, t]
+    [manual, targetLang, locale, t],
   );
 
   const pickPhoto = useCallback(
@@ -229,7 +231,7 @@ export default function MatchScreen() {
         setError(e?.message || t("match.failed"));
       }
     },
-    [busyStage, runMatch, t]
+    [busyStage, runMatch, t],
   );
 
   // Auto-open the native camera / album when arriving from the library buttons.
@@ -258,7 +260,7 @@ export default function MatchScreen() {
   if (!manualLoaded) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color="#111214" />
+        <ActivityIndicator color={colors.key} />
       </View>
     );
   }
@@ -301,7 +303,10 @@ export default function MatchScreen() {
             disabled={busy}
             activeOpacity={0.85}
           >
-            <Text style={styles.photoBtnTxtPrimary}>{t("lib.cameraBtn")}</Text>
+            <>
+              <Icon name="camera" color={colors.white} />
+              <Text style={styles.photoBtnTxtPrimary}>{t("lib.cameraBtn")}</Text>
+            </>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.photoBtn, styles.photoBtnSecondary, busy && styles.disabledBtn]}
@@ -309,7 +314,10 @@ export default function MatchScreen() {
             disabled={busy}
             activeOpacity={0.85}
           >
-            <Text style={styles.photoBtnTxt}>{t("lib.albumBtn")}</Text>
+            <>
+              <Icon name="image" color={colors.key} />
+              <Text style={styles.photoBtnTxt}>{t("lib.albumBtn")}</Text>
+            </>
           </TouchableOpacity>
         </View>
         {!!photoB64 && !busy && (
@@ -318,12 +326,15 @@ export default function MatchScreen() {
             onPress={() => runMatch(photoB64, photoMime)}
             activeOpacity={0.85}
           >
-            <Text style={styles.retryTxt}>{t("match.retryBtn")}</Text>
+            <>
+              <Icon name="search" color={colors.key} />
+              <Text style={styles.retryTxt}>{t("match.retryBtn")}</Text>
+            </>
           </TouchableOpacity>
         )}
         {busy && (
           <View style={styles.busyRow}>
-            <ActivityIndicator color="#111214" />
+            <ActivityIndicator color={colors.key} />
             <Text style={styles.busyTxt}>
               {busyStage === "keywords" ? t("match.analyzingPhoto") : t("match.matching")}
             </Text>
@@ -334,27 +345,28 @@ export default function MatchScreen() {
 
       {result && (
         <>
-          {detected && (detected.part || detected.summary || (detected.labels || []).length > 0) && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t("match.detectedTitle")}</Text>
-              {!!detected.part && <Text style={styles.partName}>{detected.part}</Text>}
-              {(detected.labels || []).length > 0 && (
-                <View style={styles.chipRow}>
-                  {detected.labels.map((label) => (
-                    <View key={label} style={styles.chip}>
-                      <Text style={styles.chipTxt}>{label}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-              {!!detected.summary && <Text style={styles.summary}>{detected.summary}</Text>}
-              {typeof result.pages_considered === "number" && (
-                <Text style={styles.hint}>
-                  {t("match.pagesConsidered", { n: result.pages_considered })}
-                </Text>
-              )}
-            </View>
-          )}
+          {detected &&
+            (detected.part || detected.summary || (detected.labels || []).length > 0) && (
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>{t("match.detectedTitle")}</Text>
+                {!!detected.part && <Text style={styles.partName}>{detected.part}</Text>}
+                {(detected.labels || []).length > 0 && (
+                  <View style={styles.chipRow}>
+                    {detected.labels.map((label) => (
+                      <View key={label} style={styles.chip}>
+                        <Text style={styles.chipTxt}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                {!!detected.summary && <Text style={styles.summary}>{detected.summary}</Text>}
+                {typeof result.pages_considered === "number" && (
+                  <Text style={styles.hint}>
+                    {t("match.pagesConsidered", { n: result.pages_considered })}
+                  </Text>
+                )}
+              </View>
+            )}
 
           <View style={styles.actionRow}>
             <TouchableOpacity
@@ -364,17 +376,25 @@ export default function MatchScreen() {
               activeOpacity={0.85}
             >
               {exporting ? (
-                <ActivityIndicator color="#111214" />
+                <ActivityIndicator color={colors.key} />
               ) : (
-                <Text style={styles.exportBtnTxt}>{t("match.exportBtn")}</Text>
+                <>
+                  <Icon name="sheet" color={colors.key} />
+                  <Text style={styles.exportBtnTxt}>{t("match.exportBtn")}</Text>
+                </>
               )}
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.checklistBtn}
-              onPress={() => router.push({ pathname: "/checklist", params: { manualId: manual.id } })}
+              onPress={() =>
+                router.push({ pathname: "/checklist", params: { manualId: manual.id } })
+              }
               activeOpacity={0.85}
             >
-              <Text style={styles.checklistBtnTxt}>{t("match.checklistBtn")}</Text>
+              <>
+                <Icon name="checklist" color={colors.white} />
+                <Text style={styles.checklistBtnTxt}>{t("match.checklistBtn")}</Text>
+              </>
             </TouchableOpacity>
           </View>
           {exportMsg && <Text style={styles.success}>{exportMsg}</Text>}
@@ -391,7 +411,10 @@ export default function MatchScreen() {
               const originalText = getPageText(manual, m.page);
               const isOpen = openPage === m.page;
               return (
-                <View key={`${m.page}-${idx}`} style={[styles.matchCard, idx === 0 && styles.matchCardTop]}>
+                <View
+                  key={`${m.page}-${idx}`}
+                  style={[styles.matchCard, idx === 0 && styles.matchCardTop]}
+                >
                   <View style={styles.matchHead}>
                     <View style={styles.rankBadge}>
                       <Text style={styles.rankTxt}>{t("match.rank", { n: idx + 1 })}</Text>
@@ -412,7 +435,7 @@ export default function MatchScreen() {
                       <Text style={styles.cautionTitle}>{t("match.cautionsTitle")}</Text>
                       {(m.cautions || []).map((c, i) => (
                         <Text key={i} style={styles.cautionTxt}>
-                          ⚠ {c}
+                          {c}
                         </Text>
                       ))}
                     </View>
@@ -431,9 +454,12 @@ export default function MatchScreen() {
                     }}
                     activeOpacity={0.85}
                   >
-                    <Text style={styles.openPageTxt}>
-                      {t("match.translatePage", { page: m.page })}
-                    </Text>
+                    <>
+                      <Icon name="file" color={colors.key} />
+                      <Text style={styles.openPageTxt}>
+                        {t("match.translatePage", { page: m.page })}
+                      </Text>
+                    </>
                   </TouchableOpacity>
 
                   {isOpen && (
@@ -446,7 +472,7 @@ export default function MatchScreen() {
                       </Text>
                       {translatingPage === m.page ? (
                         <View style={styles.busyRow}>
-                          <ActivityIndicator color="#111214" />
+                          <ActivityIndicator color={colors.key} />
                           <Text style={styles.busyTxt}>{t("match.translating")}</Text>
                         </View>
                       ) : translation ? (
@@ -470,7 +496,12 @@ export default function MatchScreen() {
                           onPress={() => photoB64 && translatePage(m.page, photoB64, photoMime)}
                           activeOpacity={0.85}
                         >
-                          <Text style={styles.retryTxt}>{t("match.translatePage", { page: m.page })}</Text>
+                          <>
+                            <Icon name="file" color={colors.key} />
+                            <Text style={styles.retryTxt}>
+                              {t("match.translatePage", { page: m.page })}
+                            </Text>
+                          </>
                         </TouchableOpacity>
                       )}
                       {translateError && <Text style={styles.error}>{translateError}</Text>}
@@ -487,112 +518,166 @@ export default function MatchScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
+  wrap: { padding: PAGE, paddingBottom: 44, gap: 20, backgroundColor: colors.white, flexGrow: 1 },
   center: {
     flex: 1,
     padding: 24,
     gap: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F6F7F9",
+    backgroundColor: colors.white,
   },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: "#111214" },
-  emptySub: { fontSize: 14, color: "#6B7078", textAlign: "center", lineHeight: 20 },
-  primaryBtn: { backgroundColor: "#111214", paddingVertical: 14, paddingHorizontal: 20, borderRadius: 14 },
-  primaryTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  emptyTitle: { fontFamily: font.semibold, fontSize: 18, color: colors.text },
+  emptySub: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    color: colors.quiet,
+    textAlign: "center",
+    lineHeight: 23,
+  },
+  primaryBtn: {
+    backgroundColor: colors.key,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+  },
+  primaryTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
   manualBanner: {
-    backgroundColor: "#101418",
-    borderRadius: 16,
-    padding: 14,
-    gap: 2,
+    backgroundColor: colors.deep,
+    marginHorizontal: -PAGE,
+    marginTop: -PAGE,
+    paddingHorizontal: PAGE,
+    paddingTop: 14,
+    paddingBottom: 20,
+    gap: 4,
   },
-  manualBannerLabel: { fontSize: 11, fontWeight: "800", color: "#4ADE80", letterSpacing: 1 },
-  manualBannerName: { fontSize: 16, fontWeight: "800", color: "#fff" },
-  card: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 8 },
-  label: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
-  hint: { fontSize: 12, color: "#9AA0A8", lineHeight: 17 },
-  preview: { width: "100%", height: 220, borderRadius: 14, backgroundColor: "#111214" },
+  manualBannerLabel: { fontFamily: font.regular, fontSize: 14, color: colors.onDeep },
+  manualBannerName: {
+    fontFamily: font.semibold,
+    fontSize: 20,
+    lineHeight: 27,
+    color: colors.white,
+  },
+  card: { gap: 10 },
+  label: { fontFamily: font.medium, fontSize: 14, color: colors.quiet },
+  hint: { fontFamily: font.regular, fontSize: 13, color: colors.quiet, lineHeight: 20 },
+  preview: { width: "100%", height: 220, borderRadius: 10, backgroundColor: colors.key },
   photoBtnRow: { flexDirection: "row", gap: 8 },
-  photoBtn: { flex: 1, paddingVertical: 15, borderRadius: 14, alignItems: "center" },
-  photoBtnPrimary: { backgroundColor: "#22C55E" },
-  photoBtnSecondary: { backgroundColor: "#111214" },
-  photoBtnTxtPrimary: { color: "#06210F", fontSize: 15, fontWeight: "800" },
-  photoBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  photoBtn: {
+    flex: 1,
+    paddingVertical: 15,
+    borderRadius: 10,
+    alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+  },
+  photoBtnPrimary: { backgroundColor: colors.key },
+  photoBtnSecondary: {
+    flex: 1.2,
+    paddingHorizontal: 6,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+  },
+  photoBtnTxtPrimary: {
+    color: colors.white,
+    fontFamily: font.semibold,
+    fontSize: 16,
+    flexShrink: 1,
+  },
+  photoBtnTxt: { color: colors.key, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
   retryBtn: {
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    borderRadius: 12,
+    borderColor: colors.lineStrong,
+    borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: colors.white,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  retryTxt: { fontSize: 13, fontWeight: "700", color: "#111214" },
+  retryTxt: { fontFamily: font.semibold, fontSize: 14, color: colors.text, flexShrink: 1 },
   busyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  busyTxt: { fontSize: 13, color: "#6B7078", flex: 1 },
-  error: { fontSize: 13, color: "#DC2626" },
-  success: { fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
-  cardTitle: { fontSize: 15, fontWeight: "800", color: "#111214" },
-  partName: { fontSize: 18, fontWeight: "800", color: "#111214" },
-  summary: { fontSize: 14, color: "#374151", lineHeight: 20 },
+  busyTxt: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, flex: 1 },
+  error: { fontFamily: font.regular, fontSize: 14, color: colors.danger },
+  success: { fontFamily: font.medium, fontSize: 14, color: colors.success },
+  cardTitle: { fontFamily: font.semibold, fontSize: 17, color: colors.text },
+  partName: { fontFamily: font.semibold, fontSize: 21, color: colors.text },
+  summary: { fontFamily: font.regular, fontSize: 15, color: colors.body, lineHeight: 23 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
   chip: {
-    backgroundColor: "#F1F3F5",
-    borderRadius: 999,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
+    backgroundColor: colors.keySoft,
+    borderRadius: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
   },
-  chipTxt: { fontSize: 11, color: "#4B5563", fontWeight: "600" },
+  chipTxt: { fontFamily: font.medium, fontSize: 13, color: colors.key },
   actionRow: { gap: 8 },
   exportBtn: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
+    backgroundColor: colors.white,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-  },
-  exportBtnTxt: { fontSize: 14, fontWeight: "700", color: "#111214" },
-  checklistBtn: {
-    backgroundColor: "#111214",
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  checklistBtnTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
-  matchCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
+    borderColor: colors.lineStrong,
+    minHeight: 52,
+    flexDirection: "row",
     gap: 8,
-    borderWidth: 1,
-    borderColor: "#E3E6EA",
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  matchCardTop: { borderColor: "#22C55E", borderWidth: 2 },
+  exportBtnTxt: { fontFamily: font.semibold, fontSize: 15, color: colors.text, flexShrink: 1 },
+  checklistBtn: {
+    backgroundColor: colors.key,
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+  },
+  checklistBtnTxt: { fontFamily: font.semibold, fontSize: 15, color: colors.white, flexShrink: 1 },
+  matchCard: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, gap: 10 },
+  matchCardTop: { borderTopColor: colors.key },
   matchHead: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   rankBadge: {
-    backgroundColor: "#111214",
-    borderRadius: 999,
+    backgroundColor: colors.key,
+    borderRadius: 8,
     paddingVertical: 3,
     paddingHorizontal: 9,
   },
-  rankTxt: { fontSize: 11, fontWeight: "800", color: "#fff" },
-  pageRef: { fontSize: 14, fontWeight: "800", color: "#111214" },
-  confTxt: { fontSize: 12, fontWeight: "700", color: "#0E7A4E", marginLeft: "auto" },
-  reason: { fontSize: 14, color: "#374151", lineHeight: 20 },
-  cautionBox: { backgroundColor: "#FFF7ED", borderRadius: 12, padding: 10, gap: 4 },
-  cautionTitle: { fontSize: 12, fontWeight: "800", color: "#B45309" },
-  cautionTxt: { fontSize: 13, color: "#7C2D12", lineHeight: 19 },
+  rankTxt: { fontFamily: font.semibold, fontSize: 13, color: colors.white },
+  pageRef: { fontFamily: font.semibold, fontSize: 15, color: colors.text },
+  confTxt: { fontFamily: font.semibold, fontSize: 13, color: colors.success, marginLeft: "auto" },
+  reason: { fontFamily: font.regular, fontSize: 15, color: colors.body, lineHeight: 23 },
+  cautionBox: { backgroundColor: colors.warnSoft, borderRadius: 10, padding: 10, gap: 4 },
+  cautionTitle: { fontFamily: font.semibold, fontSize: 13, color: colors.warn },
+  cautionTxt: { fontFamily: font.regular, fontSize: 14, color: colors.warn, lineHeight: 22 },
   openPageBtn: {
-    backgroundColor: "#F1F3F5",
-    borderRadius: 12,
-    paddingVertical: 12,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: 10,
+    minHeight: 48,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 10,
   },
-  openPageTxt: { fontSize: 13, fontWeight: "700", color: "#111214" },
-  pagePanel: { gap: 8, backgroundColor: "#F9FAFB", borderRadius: 12, padding: 12 },
-  pagePanelLabel: { fontSize: 11, fontWeight: "800", color: "#6B7078" },
-  originalTxt: { fontSize: 12, color: "#4B5563", lineHeight: 18 },
-  translatedTxt: { fontSize: 14, color: "#111214", lineHeight: 20, fontWeight: "600" },
-  divider: { height: 1, backgroundColor: "#E3E6EA" },
+  openPageTxt: { fontFamily: font.semibold, fontSize: 15, color: colors.key, flexShrink: 1 },
+  pagePanel: { gap: 10, backgroundColor: colors.fill, borderRadius: 10, padding: 16 },
+  pagePanelLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.quiet },
+  originalTxt: { fontFamily: font.regular, fontSize: 13, color: colors.body, lineHeight: 21 },
+  translatedTxt: { fontFamily: font.medium, fontSize: 15, color: colors.text, lineHeight: 23 },
+  divider: { height: 1, backgroundColor: colors.line },
   disabledBtn: { opacity: 0.5 },
 });

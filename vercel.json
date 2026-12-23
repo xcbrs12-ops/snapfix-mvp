@@ -7,6 +7,7 @@
     { "src": "landing/app.html", "use": "@vercel/static" },
     { "src": "landing/privacy.html", "use": "@vercel/static" },
     { "src": "landing/cluster-privacy.html", "use": "@vercel/static" },
+    { "src": "landing/img/*", "use": "@vercel/static" },
     { "src": "landing/PartSnap-1.0.0-test.apk", "use": "@vercel/static" }
   ],
   "routes": [
@@ -15,6 +16,7 @@
     { "src": "^/app$", "dest": "/landing/app.html" },
     { "src": "/privacy", "dest": "/landing/privacy.html" },
     { "src": "/cluster-privacy", "dest": "/landing/cluster-privacy.html" },
+    { "src": "/img/(.*)", "dest": "/landing/img/$1" },
     { "src": "/PartSnap-1.0.0-test.apk", "dest": "/landing/PartSnap-1.0.0-test.apk" },
     { "src": "/(.*)", "dest": "/landing/index.html" }
   ]

@@ -25,6 +25,8 @@ import {
 import type { Step1Response, TesterStatus } from "../lib/api";
 import { useLocale } from "../lib/i18n";
 import { loadManuals } from "../lib/manual-library";
+import Icon from "../components/Icon";
+import { colors, font, PAGE } from "../lib/theme";
 
 type Attachment =
   | { kind: "manual"; name: string; pages: number; manualContext: string }
@@ -179,7 +181,7 @@ export default function DiagnosisScreen() {
         if (isPdf) {
           const parsed = await parseManualFile(
             { uri: file.uri, name: name || "manual.pdf", mimeType: "application/pdf" },
-            locale
+            locale,
           );
           setAttachment({
             kind: "manual",
@@ -190,7 +192,7 @@ export default function DiagnosisScreen() {
         } else {
           const settings = await parseSlicerFile(
             { uri: file.uri, name, mimeType: file.mimeType || "application/octet-stream" },
-            locale
+            locale,
           );
           setAttachment({ kind: "slicer", name, settings });
         }
@@ -289,8 +291,7 @@ export default function DiagnosisScreen() {
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
       <View style={styles.headerRow}>
         <View style={styles.brandBlock}>
-          <Text style={styles.title}>PartSnap</Text>
-          <Text style={styles.tagline}>{t("diag.title")} · {t("home.tagline")}</Text>
+          <Text style={styles.tagline}>{t("home.tagline")}</Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -324,7 +325,7 @@ export default function DiagnosisScreen() {
         <TextInput
           style={styles.input}
           placeholder={t("home.equipmentPlaceholder")}
-          placeholderTextColor="#9AA0A8"
+          placeholderTextColor={colors.quiet}
           value={equipmentName}
           onChangeText={setEquipmentName}
           editable={!loading}
@@ -333,7 +334,7 @@ export default function DiagnosisScreen() {
         <TextInput
           style={styles.input}
           placeholder={t("home.modelPlaceholder")}
-          placeholderTextColor="#9AA0A8"
+          placeholderTextColor={colors.quiet}
           value={modelSpec}
           onChangeText={setModelSpec}
           editable={!loading}
@@ -342,7 +343,7 @@ export default function DiagnosisScreen() {
         <TextInput
           style={[styles.input, styles.symptomInput]}
           placeholder={t("home.symptomPlaceholder")}
-          placeholderTextColor="#9AA0A8"
+          placeholderTextColor={colors.quiet}
           value={symptom}
           onChangeText={setSymptom}
           editable={!loading}
@@ -353,6 +354,7 @@ export default function DiagnosisScreen() {
       <View style={styles.card}>
         <Text style={styles.label}>{t("home.photoLabel")}</Text>
         <TouchableOpacity style={styles.uploadBtn} onPress={pickImage}>
+          <Icon name="camera" color={colors.key} />
           <Text style={styles.uploadTxt}>
             {imageUri ? t("home.uploadAgain") : t("home.upload")}
           </Text>
@@ -370,11 +372,14 @@ export default function DiagnosisScreen() {
         >
           {attachmentBusy ? (
             <View style={styles.attachBusyRow}>
-              <ActivityIndicator color="#111214" />
+              <ActivityIndicator color={colors.key} />
               <Text style={styles.attachTxt}>{t("home.attachParsing")}</Text>
             </View>
           ) : (
-            <Text style={styles.attachTxt}>{t("home.attachBtn")}</Text>
+            <>
+              <Icon name="file" color={colors.key} />
+              <Text style={styles.attachTxt}>{t("home.attachBtn")}</Text>
+            </>
           )}
         </TouchableOpacity>
 
@@ -408,7 +413,7 @@ export default function DiagnosisScreen() {
             activeOpacity={0.85}
           >
             {directLoading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <Text style={styles.primaryTxt}>{t("home.directDiagnosis")}</Text>
             )}
@@ -420,7 +425,7 @@ export default function DiagnosisScreen() {
             activeOpacity={0.85}
           >
             {loading ? (
-              <ActivityIndicator color="#111214" />
+              <ActivityIndicator color={colors.key} />
             ) : (
               <Text style={styles.secondaryTxt}>{t("home.startDiagnosis")}</Text>
             )}
@@ -483,7 +488,7 @@ export default function DiagnosisScreen() {
             <TextInput
               style={styles.codeInput}
               placeholder="SNAP-XXXX-XXXX"
-              placeholderTextColor="#9AA0A8"
+              placeholderTextColor={colors.quiet}
               value={codeInput}
               onChangeText={setCodeInput}
               autoCapitalize="characters"
@@ -515,7 +520,7 @@ export default function DiagnosisScreen() {
                 activeOpacity={0.85}
               >
                 {redeeming ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={colors.white} />
                 ) : (
                   <Text style={styles.modalRedeemTxt}>{t("home.redeem")}</Text>
                 )}
@@ -529,7 +534,7 @@ export default function DiagnosisScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
+  wrap: { padding: PAGE, paddingBottom: 44, gap: 20, backgroundColor: colors.white, flexGrow: 1 },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -538,90 +543,117 @@ const styles = StyleSheet.create({
     rowGap: 8,
   },
   brandBlock: { gap: 2 },
-  title: { fontSize: 26, fontWeight: "700", color: "#111214" },
-  tagline: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
+  tagline: { fontFamily: font.regular, fontSize: 14, color: colors.quiet },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8, marginLeft: "auto" },
   testerPill: {
-    backgroundColor: "#fff",
-    borderRadius: 999,
+    backgroundColor: colors.white,
+    borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
   },
-  testerPillActive: { backgroundColor: "#E8F7EE", borderColor: "#B7E4C7" },
-  testerPillTxt: { fontSize: 12, fontWeight: "700", color: "#111214" },
-  testerPillTxtActive: { color: "#0E7A4E" },
+  testerPillActive: { backgroundColor: colors.keySoft, borderColor: colors.key },
+  testerPillTxt: { fontFamily: font.semibold, fontSize: 13, color: colors.text },
+  testerPillTxtActive: { color: colors.success },
   logsBtn: {
-    backgroundColor: "#fff",
-    borderRadius: 999,
+    backgroundColor: colors.white,
+    borderRadius: 8,
     paddingVertical: 9,
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
   },
-  logsBtnTxt: { fontSize: 13, fontWeight: "700", color: "#111214" },
-  intro: { fontSize: 13, color: "#6B7078", lineHeight: 19 },
-  card: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 8 },
-  label: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
-  hint: { fontSize: 12, color: "#9AA0A8", lineHeight: 17 },
+  logsBtnTxt: { fontFamily: font.semibold, fontSize: 14, color: colors.text, flexShrink: 1 },
+  intro: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, lineHeight: 22 },
+  card: { gap: 10 },
+  label: { fontFamily: font.medium, fontSize: 14, color: colors.quiet },
+  hint: { fontFamily: font.regular, fontSize: 13, color: colors.quiet, lineHeight: 20 },
   input: {
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    backgroundColor: "#F9FAFB",
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.white,
     paddingHorizontal: 14,
-    fontSize: 15,
-    color: "#111214",
+    fontFamily: font.regular,
+    fontSize: 16,
+    color: colors.text,
   },
   symptomInput: { minHeight: 76, paddingVertical: 10, textAlignVertical: "top" },
   uploadBtn: {
-    backgroundColor: "#F1F3F5",
+    backgroundColor: colors.fill,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
   },
-  uploadTxt: { fontSize: 15, fontWeight: "600", color: "#111214" },
-  preview: { width: "100%", height: 220, borderRadius: 14 },
+  uploadTxt: { fontFamily: font.medium, fontSize: 16, color: colors.text },
+  preview: { width: "100%", height: 220, borderRadius: 10 },
   attachBtn: {
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    backgroundColor: "#F9FAFB",
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
+    flexDirection: "row",
+    gap: 8,
   },
   attachBusyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  attachTxt: { fontSize: 14, fontWeight: "600", color: "#111214", textAlign: "center" },
+  attachTxt: { fontFamily: font.medium, fontSize: 15, color: colors.text, textAlign: "center" },
   attachmentRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
   },
-  attachmentTxt: { flex: 1, fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
-  removeTxt: { fontSize: 13, fontWeight: "600", color: "#DC2626" },
-  primaryBtn: { backgroundColor: "#111214", padding: 16, borderRadius: 14, alignItems: "center" },
-  primaryTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  attachmentTxt: { flex: 1, fontFamily: font.medium, fontSize: 14, color: colors.success },
+  removeTxt: { fontFamily: font.medium, fontSize: 14, color: colors.danger },
+  primaryBtn: {
+    backgroundColor: colors.key,
+    padding: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+  },
+  primaryTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
   actionBlock: { gap: 8 },
-  directHint: { fontSize: 12, color: "#6B7078", textAlign: "center", lineHeight: 17 },
+  directHint: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    color: colors.quiet,
+    textAlign: "center",
+    lineHeight: 20,
+  },
   secondaryBtn: {
-    backgroundColor: "#fff",
+    backgroundColor: colors.white,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
   },
-  secondaryTxt: { color: "#111214", fontSize: 14, fontWeight: "700" },
-  error: { fontSize: 13, color: "#DC2626" },
-  cardTitle: { fontSize: 16, fontWeight: "700" },
-  sub: { fontSize: 14, color: "#6B7078" },
+  secondaryTxt: { color: colors.text, fontFamily: font.semibold, fontSize: 15 },
+  error: { fontFamily: font.regular, fontSize: 14, color: colors.danger },
+  cardTitle: { fontFamily: font.semibold, fontSize: 17, color: colors.text },
+  sub: { fontFamily: font.regular, fontSize: 15, color: colors.quiet },
   linkBtn: { paddingTop: 8 },
-  linkTxt: { fontSize: 14, fontWeight: "600", color: "#2563EB" },
+  linkTxt: { fontFamily: font.medium, fontSize: 15, color: colors.key },
   backLink: { alignSelf: "flex-start" },
   disabledBtn: { opacity: 0.4 },
   modalBackdrop: {
@@ -630,48 +662,58 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 20,
   },
-  modalCard: { backgroundColor: "#fff", borderRadius: 20, padding: 20, gap: 12 },
-  modalTitle: { fontSize: 18, fontWeight: "700", color: "#111214" },
-  modalSub: { fontSize: 13, color: "#6B7078", lineHeight: 19 },
-  modalLabel: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
+  modalCard: { backgroundColor: colors.white, borderRadius: 14, padding: 20, gap: 12 },
+  modalTitle: { fontFamily: font.semibold, fontSize: 18, color: colors.text },
+  modalSub: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, lineHeight: 22 },
+  modalLabel: { fontFamily: font.semibold, fontSize: 13, color: colors.quiet },
   testerActiveBox: {
-    backgroundColor: "#E8F7EE",
-    borderRadius: 14,
+    backgroundColor: colors.keySoft,
+    borderRadius: 10,
     padding: 12,
     gap: 4,
   },
-  testerActiveTitle: { fontSize: 14, fontWeight: "700", color: "#0E7A4E" },
-  testerActiveSub: { fontSize: 12, color: "#3A6B55" },
+  testerActiveTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.success },
+  testerActiveSub: { fontFamily: font.regular, fontSize: 13, color: colors.quiet },
   codeInput: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    backgroundColor: "#F9FAFB",
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.white,
     paddingHorizontal: 14,
+    fontFamily: font.semibold,
     fontSize: 16,
-    fontWeight: "700",
     letterSpacing: 1,
-    color: "#111214",
+    color: colors.text,
   },
-  testerSuccess: { fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
+  testerSuccess: { fontFamily: font.medium, fontSize: 14, color: colors.success },
   modalBtnRow: { flexDirection: "row", gap: 10, marginTop: 2 },
   modalCancelBtn: {
     flex: 1,
     paddingVertical: 15,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
-    backgroundColor: "#F1F3F5",
+    backgroundColor: colors.fill,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  modalCancelTxt: { fontSize: 15, fontWeight: "700", color: "#111214" },
+  modalCancelTxt: { fontFamily: font.semibold, fontSize: 16, color: colors.text },
   modalRedeemBtn: {
     flex: 1.4,
     paddingVertical: 15,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
-    backgroundColor: "#111214",
+    backgroundColor: colors.key,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  modalRedeemTxt: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  modalRedeemTxt: { fontFamily: font.semibold, fontSize: 16, color: colors.white },
 });

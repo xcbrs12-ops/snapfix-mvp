@@ -2,6 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { TARGET_LANGUAGES } from "../lib/languages";
 import { useLocale } from "../lib/i18n";
+import { colors, font } from "../lib/theme";
 
 /** Horizontal chip row to pick the PartSnap translation target (19 languages). */
 export default function TargetLangChips() {
@@ -37,18 +38,18 @@ export default function TargetLangChips() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  label: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
+  wrap: { gap: 8 },
+  label: { fontFamily: font.medium, fontSize: 14, color: colors.quiet },
   row: { gap: 6, paddingRight: 8 },
   chip: {
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 999,
+    paddingVertical: 9,
+    paddingHorizontal: 13,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    backgroundColor: "#fff",
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.white,
   },
-  chipActive: { backgroundColor: "#111214", borderColor: "#111214" },
-  chipTxt: { fontSize: 12, fontWeight: "600", color: "#111214" },
-  chipTxtActive: { color: "#fff" },
+  chipActive: { backgroundColor: colors.key, borderColor: colors.key },
+  chipTxt: { fontFamily: font.medium, fontSize: 13, color: colors.text },
+  chipTxtActive: { color: colors.white },
 });

@@ -1,8 +1,10 @@
 import React from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { LocaleProvider, useLocale } from "../lib/i18n";
+import { colors, font, fontFiles } from "../lib/theme";
 
 function LanguageToggle() {
   const { locale, setLocale, t } = useLocale();
@@ -33,14 +35,14 @@ function RootNavigator() {
   const { t } = useLocale();
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: "#F6F7F9" },
+          headerStyle: { backgroundColor: colors.deep },
           headerShadowVisible: false,
-          headerTintColor: "#111214",
-          headerTitleStyle: { fontWeight: "700" },
-          contentStyle: { backgroundColor: "#F6F7F9" },
+          headerTintColor: colors.white,
+          headerTitleStyle: { fontFamily: font.semibold, fontSize: 18 },
+          contentStyle: { backgroundColor: colors.white },
           headerRight: () => <LanguageToggle />,
         }}
       >
@@ -58,6 +60,9 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  // A font failure must not block the app; the system font is used instead.
+  if (!fontsLoaded && !fontError) return null;
   return (
     <LocaleProvider>
       <RootNavigator />
@@ -69,18 +74,15 @@ const styles = StyleSheet.create({
   langSwitch: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
-    padding: 3,
     marginRight: 4,
-    borderRadius: 999,
-    backgroundColor: "#E9ECEF",
   },
   langBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 9,
-    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
   },
-  langBtnActive: { backgroundColor: "#111214" },
-  langTxt: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
-  langTxtActive: { color: "#fff" },
+  langBtnActive: { borderBottomColor: colors.brass },
+  langTxt: { fontFamily: font.medium, fontSize: 14, color: colors.onDeep },
+  langTxtActive: { color: colors.white },
 });

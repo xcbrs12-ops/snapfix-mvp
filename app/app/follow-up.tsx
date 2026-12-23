@@ -11,8 +11,15 @@ import { router, useLocalSearchParams } from "expo-router";
 import { DEFAULT_MODE, diagnoseStep2 } from "../lib/api";
 import type { FollowUpQuestion, Mode, Step1Response } from "../lib/api";
 import { useLocale } from "../lib/i18n";
+import { colors, font, PAGE } from "../lib/theme";
 
-type Params = { mode?: string; step1?: string; manual_context?: string; equipment?: string; symptom?: string };
+type Params = {
+  mode?: string;
+  step1?: string;
+  manual_context?: string;
+  equipment?: string;
+  symptom?: string;
+};
 
 function parseStep1(raw?: string): Step1Response | null {
   if (!raw) return null;
@@ -46,8 +53,7 @@ export default function FollowUpScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const allAnswered =
-    questions.length === 0 ||
-    questions.every((q, idx) => Boolean(answers[q.id || `q${idx + 1}`]));
+    questions.length === 0 || questions.every((q, idx) => Boolean(answers[q.id || `q${idx + 1}`]));
   const canSubmit = !loading && !!step1 && allAnswered;
 
   const selectAnswer = (key: string, value: string) => {
@@ -103,14 +109,14 @@ export default function FollowUpScreen() {
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.summaryCard}>
         <Text style={styles.badge}>{t("followUp.badge")}</Text>
-        <Text style={styles.equipment}>
-          {equipmentName || t("common.unknownEquipment")}
-        </Text>
+        <Text style={styles.equipment}>{equipmentName || t("common.unknownEquipment")}</Text>
         {!!symptomSummary && <Text style={styles.symptom}>{symptomSummary}</Text>}
       </View>
 
       <View>
-        <Text style={styles.sectionTitle}>{t("followUp.sectionTitle", { n: questions.length })}</Text>
+        <Text style={styles.sectionTitle}>
+          {t("followUp.sectionTitle", { n: questions.length })}
+        </Text>
         <Text style={styles.sectionSub}>{t("followUp.sectionSub")}</Text>
       </View>
 
@@ -135,9 +141,7 @@ export default function FollowUpScreen() {
                     onPress={() => selectAnswer(key, opt)}
                     activeOpacity={0.8}
                   >
-                    <Text style={[styles.chipTxt, selected && styles.chipTxtActive]}>
-                      {opt}
-                    </Text>
+                    <Text style={[styles.chipTxt, selected && styles.chipTxtActive]}>{opt}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -155,7 +159,7 @@ export default function FollowUpScreen() {
         activeOpacity={0.85}
       >
         {loading ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.white} />
         ) : (
           <Text style={styles.primaryTxt}>{t("followUp.submit")}</Text>
         )}
@@ -165,47 +169,65 @@ export default function FollowUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
+  wrap: { padding: PAGE, paddingBottom: 44, gap: 20, backgroundColor: colors.white, flexGrow: 1 },
   center: {
     flex: 1,
     padding: 24,
     gap: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F6F7F9",
+    backgroundColor: colors.white,
   },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: "#111214" },
-  emptySub: { fontSize: 14, color: "#6B7078", textAlign: "center", lineHeight: 20 },
-  summaryCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 6 },
-  badge: { fontSize: 12, fontWeight: "700", color: "#2563EB" },
-  equipment: { fontSize: 18, fontWeight: "700", color: "#111214" },
-  symptom: { fontSize: 14, color: "#6B7078", lineHeight: 20 },
-  sectionTitle: { fontSize: 17, fontWeight: "700", color: "#111214" },
-  sectionSub: { fontSize: 13, color: "#6B7078", marginTop: 4 },
-  questionCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 10 },
-  questionIdx: { fontSize: 12, fontWeight: "700", color: "#2563EB" },
-  questionTxt: { fontSize: 16, fontWeight: "600", color: "#111214", lineHeight: 22 },
+  emptyTitle: { fontFamily: font.semibold, fontSize: 18, color: colors.text },
+  emptySub: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    color: colors.quiet,
+    textAlign: "center",
+    lineHeight: 23,
+  },
+  summaryCard: {
+    backgroundColor: colors.deep,
+    marginHorizontal: -PAGE,
+    marginTop: -PAGE,
+    paddingHorizontal: PAGE,
+    paddingTop: 14,
+    paddingBottom: 22,
+    gap: 6,
+  },
+  badge: { fontFamily: font.regular, fontSize: 14, color: colors.onDeep },
+  equipment: { fontFamily: font.semibold, fontSize: 21, lineHeight: 28, color: colors.white },
+  symptom: { fontFamily: font.regular, fontSize: 15, color: colors.onDeep, lineHeight: 23 },
+  sectionTitle: { fontFamily: font.semibold, fontSize: 20, color: colors.text, marginTop: 8 },
+  sectionSub: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, marginTop: 4 },
+  questionCard: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, gap: 12 },
+  questionIdx: { fontFamily: font.semibold, fontSize: 13, color: colors.key },
+  questionTxt: { fontFamily: font.medium, fontSize: 17, color: colors.text, lineHeight: 25 },
   chipRow: { flexDirection: "row", gap: 10 },
   chip: {
     flex: 1,
     paddingVertical: 13,
     paddingHorizontal: 10,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    backgroundColor: "#F9FAFB",
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.white,
     alignItems: "center",
   },
-  chipActive: { backgroundColor: "#111214", borderColor: "#111214" },
-  chipTxt: { fontSize: 14, fontWeight: "600", color: "#3A3F45", textAlign: "center" },
-  chipTxtActive: { color: "#fff" },
-  error: { fontSize: 13, color: "#DC2626" },
+  chipActive: { backgroundColor: colors.key, borderColor: colors.key },
+  chipTxt: { fontFamily: font.medium, fontSize: 15, color: colors.body, textAlign: "center" },
+  chipTxtActive: { color: colors.white },
+  error: { fontFamily: font.regular, fontSize: 14, color: colors.danger },
   primaryBtn: {
-    backgroundColor: "#111214",
+    backgroundColor: colors.key,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
   },
   disabledBtn: { opacity: 0.4 },
-  primaryTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  primaryTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
 });

@@ -20,6 +20,8 @@ import {
   updateWorkLogStatus,
 } from "../lib/work-logs";
 import { exportDiagnosisXlsx } from "../lib/excel";
+import Icon from "../components/Icon";
+import { colors, font, PAGE, confidenceOnDeep } from "../lib/theme";
 
 type Params = { result?: string; equipment?: string; mode?: string; symptom?: string };
 
@@ -34,12 +36,6 @@ function parseResult(raw?: string): Step2Response | null {
   }
 }
 
-function confidenceColor(pct: number): string {
-  if (pct >= 80) return "#0E9F6E";
-  if (pct >= 60) return "#D97706";
-  return "#DC2626";
-}
-
 export default function PrescriptionScreen() {
   const { locale, t } = useLocale();
   const params = useLocalSearchParams<Params>();
@@ -49,7 +45,7 @@ export default function PrescriptionScreen() {
   const symptom = params.symptom || "";
   const diagnosisId = useMemo(
     () => result?.diagnosis_id || `local-${result ? Date.now() : 0}`,
-    [result]
+    [result],
   );
 
   // 처방 카드가 열리면 진단 기록을 '피드백 전' 상태로 먼저 남긴다.
@@ -110,6 +106,7 @@ export default function PrescriptionScreen() {
   }
 
   const confidence = Math.max(0, Math.min(100, Math.round(Number(result.confidence_pct) || 0)));
+  const badge = confidenceOnDeep(confidence);
   const actions = Array.isArray(result.actions) ? result.actions : [];
   const busy = submitting !== null;
 
@@ -128,7 +125,7 @@ export default function PrescriptionScreen() {
           root_cause: result.root_cause || null,
           actions: actions,
         },
-        locale
+        locale,
       );
       await saveDiagnosisLog({
         id: diagnosisId,
@@ -174,15 +171,15 @@ export default function PrescriptionScreen() {
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.heroCard}>
         <View style={styles.badgeRow}>
-          <View style={[styles.confidenceBadge, { backgroundColor: confidenceColor(confidence) }]}>
-            <Text style={styles.confidenceTxt}>{t("rx.confidence", { n: confidence })}</Text>
+          <View style={[styles.confidenceBadge, { borderColor: badge.borderColor }]}>
+            <Text style={[styles.confidenceTxt, { color: badge.color }]}>
+              {t("rx.confidence", { n: confidence })}
+            </Text>
           </View>
           {!!equipment && <Text style={styles.equipmentTxt}>{equipment}</Text>}
         </View>
         <Text style={styles.rootCauseLabel}>{t("rx.rootCauseLabel")}</Text>
-        <Text style={styles.rootCauseTxt}>
-          {result.root_cause || t("rx.rootCauseUnknown")}
-        </Text>
+        <Text style={styles.rootCauseTxt}>{result.root_cause || t("rx.rootCauseUnknown")}</Text>
       </View>
 
       <View>
@@ -217,7 +214,7 @@ export default function PrescriptionScreen() {
             <TextInput
               style={styles.noteInput}
               placeholder={t("rx.notePlaceholder")}
-              placeholderTextColor="#9AA0A8"
+              placeholderTextColor={colors.quiet}
               value={note}
               onChangeText={setNote}
               multiline
@@ -231,7 +228,7 @@ export default function PrescriptionScreen() {
                 activeOpacity={0.85}
               >
                 {submitting === true ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={colors.white} />
                 ) : (
                   <Text style={styles.solvedBtnTxt}>{t("rx.solved")}</Text>
                 )}
@@ -243,7 +240,7 @@ export default function PrescriptionScreen() {
                 activeOpacity={0.85}
               >
                 {submitting === false ? (
-                  <ActivityIndicator color="#111214" />
+                  <ActivityIndicator color={colors.key} />
                 ) : (
                   <Text style={styles.unsolvedBtnTxt}>{t("rx.unsolved")}</Text>
                 )}
@@ -270,9 +267,12 @@ export default function PrescriptionScreen() {
         activeOpacity={0.85}
       >
         {exporting ? (
-          <ActivityIndicator color="#111214" />
+          <ActivityIndicator color={colors.key} />
         ) : (
-          <Text style={styles.exportBtnTxt}>{t("diag.exportBtn")}</Text>
+          <>
+            <Icon name="sheet" color={colors.key} />
+            <Text style={styles.exportBtnTxt}>{t("diag.exportBtn")}</Text>
+          </>
         )}
       </TouchableOpacity>
       {exportMsg && <Text style={styles.exportMsg}>{exportMsg}</Text>}
@@ -286,103 +286,137 @@ export default function PrescriptionScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
+  wrap: { padding: PAGE, paddingBottom: 44, gap: 20, backgroundColor: colors.white, flexGrow: 1 },
   exportBtn: {
-    backgroundColor: "#fff",
-    borderRadius: 14,
+    backgroundColor: colors.white,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  exportBtnTxt: { fontSize: 14, fontWeight: "700", color: "#111214" },
-  exportMsg: { fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
+  exportBtnTxt: { fontFamily: font.semibold, fontSize: 15, color: colors.text, flexShrink: 1 },
+  exportMsg: { fontFamily: font.medium, fontSize: 14, color: colors.success },
   center: {
     flex: 1,
     padding: 24,
     gap: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F6F7F9",
+    backgroundColor: colors.white,
   },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: "#111214" },
-  emptySub: { fontSize: 14, color: "#6B7078", textAlign: "center", lineHeight: 20 },
-  heroCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 8 },
+  emptyTitle: { fontFamily: font.semibold, fontSize: 18, color: colors.text },
+  emptySub: {
+    fontFamily: font.regular,
+    fontSize: 15,
+    color: colors.quiet,
+    textAlign: "center",
+    lineHeight: 23,
+  },
+  heroCard: {
+    backgroundColor: colors.deep,
+    marginHorizontal: -PAGE,
+    marginTop: -PAGE,
+    paddingHorizontal: PAGE,
+    paddingTop: 18,
+    paddingBottom: 26,
+    gap: 10,
+  },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" },
-  confidenceBadge: { borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
-  confidenceTxt: { color: "#fff", fontSize: 13, fontWeight: "700" },
-  equipmentTxt: { fontSize: 13, color: "#6B7078", fontWeight: "600" },
-  rootCauseLabel: { fontSize: 12, fontWeight: "700", color: "#6B7078", marginTop: 4 },
-  rootCauseTxt: { fontSize: 18, fontWeight: "700", color: "#111214", lineHeight: 25 },
-  sectionTitle: { fontSize: 17, fontWeight: "700", color: "#111214" },
-  sectionSub: { fontSize: 13, color: "#6B7078", marginTop: 4 },
-  actionCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 10 },
+  confidenceBadge: { borderWidth: 1, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 10 },
+  confidenceTxt: { fontFamily: font.medium, fontSize: 14 },
+  equipmentTxt: { fontFamily: font.regular, fontSize: 14, color: colors.onDeep },
+  rootCauseLabel: { fontFamily: font.regular, fontSize: 14, color: colors.onDeep, marginTop: 6 },
+  rootCauseTxt: { fontFamily: font.semibold, fontSize: 24, lineHeight: 32, color: colors.white },
+  sectionTitle: { fontFamily: font.semibold, fontSize: 20, color: colors.text, marginTop: 8 },
+  sectionSub: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, marginTop: 4 },
+  actionCard: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, gap: 10 },
   actionHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   actionNum: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: "#111214",
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: colors.keySoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  actionNumTxt: { color: "#fff", fontSize: 13, fontWeight: "700" },
-  actionLabel: { flex: 1, fontSize: 15, fontWeight: "700", color: "#111214" },
-  actionInstruction: { fontSize: 14, color: "#3A3F45", lineHeight: 21 },
+  actionNumTxt: { color: colors.key, fontFamily: font.semibold, fontSize: 15 },
+  actionLabel: { flex: 1, fontFamily: font.semibold, fontSize: 16, color: colors.text },
+  actionInstruction: { fontFamily: font.regular, fontSize: 15, color: colors.body, lineHeight: 24 },
   safetyCard: {
-    backgroundColor: "#FFF7E6",
-    borderRadius: 16,
+    backgroundColor: colors.warnSoft,
+    borderRadius: 12,
     padding: 16,
     gap: 6,
     borderWidth: 1,
-    borderColor: "#F5D08A",
+    borderColor: colors.warnLine,
   },
-  safetyTitle: { fontSize: 14, fontWeight: "700", color: "#92400E" },
-  safetyTxt: { fontSize: 14, color: "#78350F", lineHeight: 20 },
-  feedbackCard: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 10 },
-  feedbackTitle: { fontSize: 16, fontWeight: "700", color: "#111214" },
-  feedbackSub: { fontSize: 13, color: "#6B7078", lineHeight: 19 },
+  safetyTitle: { fontFamily: font.semibold, fontSize: 15, color: colors.warn },
+  safetyTxt: { fontFamily: font.regular, fontSize: 15, color: colors.warn, lineHeight: 23 },
+  feedbackCard: { backgroundColor: colors.fill, padding: 18, borderRadius: 12, gap: 12 },
+  feedbackTitle: { fontFamily: font.semibold, fontSize: 16, color: colors.text },
+  feedbackSub: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, lineHeight: 22 },
   noteInput: {
     minHeight: 64,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E3E6EA",
-    backgroundColor: "#F9FAFB",
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.white,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
-    color: "#111214",
+    fontFamily: font.regular,
+    fontSize: 15,
+    color: colors.text,
     textAlignVertical: "top",
   },
   feedbackBtnRow: { flexDirection: "row", gap: 10 },
   solvedBtn: {
     flex: 1,
-    backgroundColor: "#0E9F6E",
+    backgroundColor: colors.success,
     paddingVertical: 15,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  solvedBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  solvedBtnTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
   unsolvedBtn: {
     flex: 1,
-    backgroundColor: "#F1F3F5",
+    backgroundColor: colors.fill,
     paddingVertical: 15,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E3E6EA",
+    borderColor: colors.lineStrong,
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    paddingHorizontal: 10,
   },
-  unsolvedBtnTxt: { color: "#111214", fontSize: 15, fontWeight: "700" },
+  unsolvedBtnTxt: { color: colors.text, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
   disabledBtn: { opacity: 0.5 },
   thanksBox: { gap: 4, paddingVertical: 4 },
-  thanksTitle: { fontSize: 15, fontWeight: "700", color: "#0E9F6E" },
-  thanksSub: { fontSize: 13, color: "#6B7078", lineHeight: 19 },
-  error: { fontSize: 13, color: "#DC2626" },
+  thanksTitle: { fontFamily: font.semibold, fontSize: 16, color: colors.success },
+  thanksSub: { fontFamily: font.regular, fontSize: 14, color: colors.quiet, lineHeight: 22 },
+  error: { fontFamily: font.regular, fontSize: 14, color: colors.danger },
   primaryBtn: {
-    backgroundColor: "#111214",
+    backgroundColor: colors.key,
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 10,
     alignItems: "center",
+    minHeight: 52,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
   },
-  primaryTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  primaryTxt: { color: colors.white, fontFamily: font.semibold, fontSize: 16, flexShrink: 1 },
 });

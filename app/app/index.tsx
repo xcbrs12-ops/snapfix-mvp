@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -22,7 +22,11 @@ import {
   storeManualPdf,
 } from "../lib/manual-library";
 import type { ManualRecord } from "../lib/manual-library";
+import Icon from "../components/Icon";
+import type { IconName } from "../components/Icon";
+import PartDrawing from "../components/PartDrawing";
 import TargetLangChips from "../components/TargetLangChips";
+import { PAGE, colors, font } from "../lib/theme";
 
 function formatDate(ts: number): string {
   const d = new Date(ts);
@@ -31,8 +35,34 @@ function formatDate(ts: number): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 }
 
+function MenuRow({
+  icon,
+  label,
+  onPress,
+  first,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  first?: boolean;
+}) {
+  return (
+    <TouchableOpacity
+      style={[styles.menuRow, first && styles.menuRowFirst]}
+      onPress={onPress}
+      activeOpacity={0.6}
+      accessibilityRole="button"
+    >
+      <Icon name={icon} color={colors.key} size={25} strokeWidth={1.4} />
+      <Text style={styles.menuLabel}>{label}</Text>
+      <Icon name="chevron" color={colors.quiet} size={16} />
+    </TouchableOpacity>
+  );
+}
+
 export default function LibraryScreen() {
   const { locale, t } = useLocale();
+  const scrollRef = useRef<ScrollView>(null);
   const [manuals, setManuals] = useState<ManualRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,7 +74,9 @@ export default function LibraryScreen() {
   const reload = useCallback(async () => {
     const list = await loadManuals();
     setManuals(list);
-    setSelectedId((prev) => (prev && list.some((m) => m.id === prev) ? prev : list[0]?.id ?? null));
+    setSelectedId((prev) =>
+      prev && list.some((m) => m.id === prev) ? prev : (list[0]?.id ?? null),
+    );
   }, []);
 
   useFocusEffect(
@@ -54,13 +86,15 @@ export default function LibraryScreen() {
         const list = await loadManuals();
         if (!active) return;
         setManuals(list);
-        setSelectedId((prev) => (prev && list.some((m) => m.id === prev) ? prev : list[0]?.id ?? null));
+        setSelectedId((prev) =>
+          prev && list.some((m) => m.id === prev) ? prev : (list[0]?.id ?? null),
+        );
         setLoading(false);
       })();
       return () => {
         active = false;
       };
-    }, [])
+    }, []),
   );
 
   const onRefresh = async () => {
@@ -71,7 +105,7 @@ export default function LibraryScreen() {
 
   const selected = useMemo(
     () => manuals.find((m) => m.id === selectedId) || null,
-    [manuals, selectedId]
+    [manuals, selectedId],
   );
 
   const addPdf = async () => {
@@ -97,15 +131,10 @@ export default function LibraryScreen() {
       try {
         const parsed = await parseManualFile(
           { uri: file.uri, name, mimeType: "application/pdf" },
-          locale
+          locale,
         );
         const id = makeManualId();
-        const record = manualFromParsed(
-          parsed,
-          name,
-          Number(file.size) || 0,
-          null
-        );
+        const record = manualFromParsed(parsed, name, Number(file.size) || 0, null);
         record.id = id;
         record.pdfUri = await storeManualPdf(file.uri, id);
         const next = await saveManual(record);
@@ -135,9 +164,7 @@ export default function LibraryScreen() {
         onPress: async () => {
           const next = await deleteManual(manual.id);
           setManuals(next);
-          setSelectedId((prev) =>
-            prev === manual.id ? next[0]?.id ?? null : prev
-          );
+          setSelectedId((prev) => (prev === manual.id ? (next[0]?.id ?? null) : prev));
           setStatus(null);
         },
       },
@@ -149,298 +176,296 @@ export default function LibraryScreen() {
     router.push({ pathname: "/match", params: { manualId: selected.id, source } });
   };
 
+  const selectManual = (id: string) => {
+    setSelectedId(id);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const addButtonContent = (color: string) =>
+    adding ? (
+      <>
+        <ActivityIndicator color={color} />
+        <Text style={[styles.btnTxt, { color }]}>{t("lib.adding")}</Text>
+      </>
+    ) : (
+      <>
+        <Icon name="plus" color={color} />
+        <Text style={[styles.btnTxt, { color }]}>{t("lib.addBtn")}</Text>
+      </>
+    );
+
   return (
     <ScrollView
+      ref={scrollRef}
+      style={styles.screen}
       contentContainerStyle={styles.wrap}
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.brandBlock}>
-          <Text style={styles.title}>PartSnap</Text>
-          <Text style={styles.tagline}>{t("lib.tagline")}</Text>
-        </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.navPill}
-            onPress={() => router.push("/diagnosis")}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.navPillTxt}>{t("lib.diagnosisBtn")}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.navPill}
-            onPress={() => router.push("/worklogs")}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.navPillTxt}>{t("lib.worklogsBtn")}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <TargetLangChips />
-
-      <View style={styles.card}>
-        <TouchableOpacity
-          style={[styles.addBtn, adding && styles.disabledBtn]}
-          onPress={addPdf}
-          disabled={adding}
-          activeOpacity={0.85}
-        >
-          {adding ? (
-            <View style={styles.addBtnRow}>
-              <ActivityIndicator color="#fff" />
-              <Text style={styles.addBtnTxt}>{t("lib.adding")}</Text>
+      <View style={styles.hero}>
+        <PartDrawing />
+        {selected ? (
+          <>
+            <Text style={styles.heroLabel}>{t("lib.selectedTitle")}</Text>
+            <Text style={styles.heroTitle} numberOfLines={3}>
+              {selected.name}
+            </Text>
+            <Text style={styles.heroTxt}>{t("lib.matchingHint")}</Text>
+            <View style={styles.photoBtnRow}>
+              <TouchableOpacity
+                style={[styles.btn, styles.photoBtn, styles.btnLight]}
+                onPress={() => openMatch("camera")}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Icon name="camera" color={colors.deep} />
+                <Text style={[styles.btnTxt, { color: colors.deep }]}>{t("lib.cameraBtn")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.btn, styles.photoBtn, styles.albumBtn, styles.btnOnDeep]}
+                onPress={() => openMatch("library")}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Icon name="image" color={colors.white} />
+                <Text style={[styles.btnTxt, { color: colors.white }]}>{t("lib.albumBtn")}</Text>
+              </TouchableOpacity>
             </View>
-          ) : (
-            <Text style={styles.addBtnTxt}>{t("lib.addBtn")}</Text>
-          )}
-        </TouchableOpacity>
-        <Text style={styles.hint}>{t("lib.addHint")}</Text>
-        {status && <Text style={styles.success}>{status}</Text>}
-        {error && <Text style={styles.error}>{error}</Text>}
+          </>
+        ) : (
+          !loading && (
+            <>
+              <Text style={styles.heroTitle}>{t("lib.emptyTitle")}</Text>
+              <Text style={styles.heroTxt}>{t("lib.emptySub")}</Text>
+              <TouchableOpacity
+                style={[styles.btn, styles.btnLight, adding && styles.disabledBtn]}
+                onPress={addPdf}
+                disabled={adding}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                {addButtonContent(colors.deep)}
+              </TouchableOpacity>
+            </>
+          )
+        )}
       </View>
 
-      {selected && (
-        <View style={styles.selectedCard}>
-          <Text style={styles.selectedLabel}>{t("lib.selectedTitle")}</Text>
-          <Text style={styles.selectedName} numberOfLines={2}>
-            {selected.name}
-          </Text>
-          <Text style={styles.selectedMeta}>
-            {t("lib.cardMeta", {
-              pages: selected.pageCount,
-              textPages: selected.textPages,
-              chars: selected.charCount,
-            })}
-          </Text>
-          <Text style={styles.hint}>{t("lib.matchingHint")}</Text>
-          <View style={styles.photoBtnRow}>
-            <TouchableOpacity
-              style={[styles.photoBtn, styles.photoBtnPrimary]}
-              onPress={() => openMatch("camera")}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.photoBtnTxtPrimary}>{t("lib.cameraBtn")}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.photoBtn, styles.photoBtnSecondary]}
-              onPress={() => openMatch("library")}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.photoBtnTxt}>{t("lib.albumBtn")}</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.secondaryRow}>
-            <TouchableOpacity
-              style={styles.secondaryBtn}
+      <View style={styles.sheet}>
+        <View>
+          {selected && (
+            <MenuRow
+              first
+              icon="checklist"
+              label={t("lib.checklistBtn")}
               onPress={() =>
                 router.push({ pathname: "/checklist", params: { manualId: selected.id } })
               }
-              activeOpacity={0.85}
-            >
-              <Text style={styles.secondaryBtnTxt}>{t("lib.checklistBtn")}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.secondaryBtn}
-              onPress={() =>
-                router.push({ pathname: "/diagnosis", params: { manualId: selected.id } })
-              }
-              activeOpacity={0.85}
-            >
-              <Text style={styles.secondaryBtnTxt}>{t("lib.diagnosisBtn")}</Text>
-            </TouchableOpacity>
-          </View>
+            />
+          )}
+          <MenuRow
+            first={!selected}
+            icon="wrench"
+            label={t("lib.diagnosisBtn")}
+            onPress={() =>
+              router.push(
+                selected
+                  ? { pathname: "/diagnosis", params: { manualId: selected.id } }
+                  : "/diagnosis",
+              )
+            }
+          />
+          <MenuRow
+            icon="sheet"
+            label={t("lib.worklogsBtn")}
+            onPress={() => router.push("/worklogs")}
+          />
         </View>
-      )}
 
-      <View style={styles.sectionHead}>
-        <Text style={styles.sectionTitle}>
-          {t("lib.listTitle", { n: manuals.length })}
-        </Text>
-      </View>
+        {status && <Text style={styles.success}>{status}</Text>}
+        {error && <Text style={styles.error}>{error}</Text>}
 
-      {loading ? (
-        <ActivityIndicator color="#111214" style={styles.loading} />
-      ) : manuals.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>{t("lib.emptyTitle")}</Text>
-          <Text style={styles.emptySub}>{t("lib.emptySub")}</Text>
-        </View>
-      ) : (
-        manuals.map((manual) => {
-          const active = manual.id === selectedId;
-          return (
+        <TargetLangChips />
+
+        {loading ? (
+          <ActivityIndicator color={colors.key} />
+        ) : (
+          manuals.length > 0 && (
+            <View>
+              <Text style={styles.sectionTitle}>{t("lib.listTitle", { n: manuals.length })}</Text>
+              {manuals.map((manual) => {
+                const active = manual.id === selectedId;
+                return (
+                  <TouchableOpacity
+                    key={manual.id}
+                    style={[styles.manualRow, active && styles.manualRowActive]}
+                    onPress={() => selectManual(manual.id)}
+                    activeOpacity={0.6}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Icon name="file" color={colors.key} size={24} strokeWidth={1.4} />
+                    <View style={styles.manualBody}>
+                      <View style={styles.manualHead}>
+                        <Text
+                          style={[styles.manualName, active && styles.manualNameActive]}
+                          numberOfLines={2}
+                        >
+                          {manual.name}
+                        </Text>
+                        {active && <Icon name="check" color={colors.key} strokeWidth={2} />}
+                      </View>
+                      <Text style={styles.meta}>
+                        {t("lib.cardMeta", {
+                          pages: manual.pageCount,
+                          textPages: manual.textPages,
+                          chars: manual.charCount,
+                        })}
+                      </Text>
+                      <View style={styles.manualFoot}>
+                        <Text style={styles.meta}>{formatDate(manual.addedAt)}</Text>
+                        <TouchableOpacity
+                          onPress={() => confirmDelete(manual)}
+                          hitSlop={{ top: 12, bottom: 12, left: 16, right: 16 }}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.deleteTxt}>{t("lib.delete")}</Text>
+                        </TouchableOpacity>
+                      </View>
+                      {active && manual.keywords && manual.keywords.length > 0 && (
+                        <View style={styles.keywordRow}>
+                          {manual.keywords.slice(0, 6).map((kw) => (
+                            <Text key={kw} style={styles.keyword}>
+                              {kw}
+                            </Text>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )
+        )}
+
+        <View style={styles.addBlock}>
+          {selected && (
             <TouchableOpacity
-              key={manual.id}
-              style={[styles.manualCard, active && styles.manualCardActive]}
-              onPress={() => setSelectedId(manual.id)}
+              style={[styles.btn, styles.btnOutline, adding && styles.disabledBtn]}
+              onPress={addPdf}
+              disabled={adding}
               activeOpacity={0.85}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
             >
-              <View style={styles.manualHead}>
-                <Text style={styles.manualName} numberOfLines={2}>
-                  {manual.name}
-                </Text>
-                <View style={[styles.badge, active && styles.badgeActive]}>
-                  <Text style={[styles.badgeTxt, active && styles.badgeTxtActive]}>
-                    {active ? t("lib.selected") : t("lib.select")}
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.meta}>
-                {t("lib.cardMeta", {
-                  pages: manual.pageCount,
-                  textPages: manual.textPages,
-                  chars: manual.charCount,
-                })}{" "}
-                · {formatDate(manual.addedAt)}
-              </Text>
-              {manual.keywords && manual.keywords.length > 0 && (
-                <View style={styles.keywordRow}>
-                  {manual.keywords.slice(0, 6).map((kw) => (
-                    <View key={kw} style={styles.keywordChip}>
-                      <Text style={styles.keywordTxt}>{kw}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-              <View style={styles.cardFooter}>
-                <TouchableOpacity
-                  onPress={() => confirmDelete(manual)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={styles.deleteTxt}>{t("lib.delete")}</Text>
-                </TouchableOpacity>
-                {active && (
-                  <TouchableOpacity
-                    onPress={() => openMatch("camera")}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Text style={styles.openTxt}>{t("lib.cameraBtn")}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+              {addButtonContent(colors.key)}
             </TouchableOpacity>
-          );
-        })
-      )}
-
-      <Text style={styles.footerNote}>PartSnap · Manual · Photo Match · Translate</Text>
+          )}
+          <Text style={styles.hint}>{t("lib.addHint")}</Text>
+        </View>
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
-  headerRow: {
+  screen: { backgroundColor: colors.white },
+  wrap: { flexGrow: 1, paddingBottom: 44 },
+  hero: {
+    backgroundColor: colors.deep,
+    overflow: "hidden",
+    paddingHorizontal: PAGE,
+    paddingTop: 118,
+    paddingBottom: 46,
+    gap: 10,
+  },
+  heroLabel: { fontFamily: font.regular, fontSize: 14, color: colors.onDeep },
+  heroTitle: { fontFamily: font.semibold, fontSize: 27, lineHeight: 35, color: colors.white },
+  heroTxt: { fontFamily: font.regular, fontSize: 15, lineHeight: 23, color: colors.onDeep },
+  photoBtnRow: { flexDirection: "row", gap: 10 },
+  photoBtn: { flex: 1 },
+  albumBtn: { flex: 1.2, paddingHorizontal: 6 },
+  btn: {
+    minHeight: 54,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    rowGap: 8,
+    justifyContent: "center",
+    gap: 8,
   },
-  brandBlock: { gap: 2 },
-  title: { fontSize: 28, fontWeight: "800", color: "#111214" },
-  tagline: { fontSize: 12, fontWeight: "700", color: "#6B7078" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 6, marginLeft: "auto" },
-  navPill: {
-    backgroundColor: "#fff",
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: "#E3E6EA",
-  },
-  navPillTxt: { fontSize: 12, fontWeight: "700", color: "#111214" },
-  card: { backgroundColor: "#fff", padding: 16, borderRadius: 16, gap: 8 },
-  addBtn: {
-    backgroundColor: "#111214",
-    padding: 16,
-    borderRadius: 14,
-    alignItems: "center",
-  },
-  addBtnRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  addBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
-  hint: { fontSize: 12, color: "#9AA0A8", lineHeight: 17 },
-  success: { fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
-  error: { fontSize: 13, color: "#DC2626" },
+  btnLight: { backgroundColor: colors.white },
+  btnOnDeep: { borderWidth: 1, borderColor: colors.deepLine },
+  btnOutline: { borderWidth: 1, borderColor: colors.lineStrong },
+  btnTxt: { fontFamily: font.semibold, fontSize: 15, flexShrink: 1 },
   disabledBtn: { opacity: 0.5 },
-  selectedCard: {
-    backgroundColor: "#101418",
-    padding: 16,
-    borderRadius: 18,
-    gap: 8,
+  sheet: {
+    marginTop: -18,
+    paddingHorizontal: PAGE,
+    paddingTop: 6,
+    gap: 28,
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
   },
-  selectedLabel: { fontSize: 11, fontWeight: "800", color: "#4ADE80", letterSpacing: 1 },
-  selectedName: { fontSize: 18, fontWeight: "800", color: "#fff" },
-  meta: { fontSize: 12, color: "#6B7078" },
-  selectedMeta: { fontSize: 12, color: "#9CA3AF" },
-  photoBtnRow: { flexDirection: "row", gap: 8, marginTop: 4 },
-  photoBtn: {
+  menuRow: {
+    minHeight: 66,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  menuRowFirst: { borderTopWidth: 0 },
+  menuLabel: { flex: 1, fontFamily: font.medium, fontSize: 17, color: colors.text },
+  success: { fontFamily: font.medium, fontSize: 14, color: colors.success },
+  error: { fontFamily: font.regular, fontSize: 14, color: colors.danger },
+  sectionTitle: {
+    fontFamily: font.semibold,
+    fontSize: 20,
+    color: colors.text,
+    marginBottom: 12,
+  },
+  manualRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+    paddingVertical: 17,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  manualRowActive: { borderTopColor: colors.key },
+  manualBody: { flex: 1, gap: 4 },
+  manualHead: { flexDirection: "row", gap: 10 },
+  manualName: {
     flex: 1,
-    paddingVertical: 15,
-    borderRadius: 14,
-    alignItems: "center",
+    fontFamily: font.medium,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.text,
   },
-  photoBtnPrimary: { backgroundColor: "#22C55E" },
-  photoBtnSecondary: { backgroundColor: "#1F2937", borderWidth: 1, borderColor: "#374151" },
-  photoBtnTxtPrimary: { color: "#06210F", fontSize: 15, fontWeight: "800" },
-  photoBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
-  secondaryRow: { flexDirection: "row", gap: 8 },
-  secondaryBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "#1F2937",
-    borderWidth: 1,
-    borderColor: "#374151",
-  },
-  secondaryBtnTxt: { color: "#E5E7EB", fontSize: 13, fontWeight: "700" },
-  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { fontSize: 16, fontWeight: "800", color: "#111214" },
-  loading: { marginTop: 12 },
-  emptyCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 20,
-    gap: 6,
-    alignItems: "center",
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#111214" },
-  emptySub: { fontSize: 13, color: "#6B7078", textAlign: "center", lineHeight: 19 },
-  manualCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: "#E3E6EA",
-  },
-  manualCardActive: { borderColor: "#22C55E", borderWidth: 2 },
-  manualHead: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  manualName: { flex: 1, fontSize: 15, fontWeight: "700", color: "#111214" },
-  badge: {
-    borderRadius: 999,
-    paddingVertical: 3,
+  manualNameActive: { color: colors.key },
+  manualFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  meta: { fontFamily: font.regular, fontSize: 13, lineHeight: 19, color: colors.quiet },
+  deleteTxt: { fontFamily: font.medium, fontSize: 14, color: colors.danger },
+  keywordRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
+  keyword: {
+    fontFamily: font.medium,
+    fontSize: 13,
+    color: colors.key,
+    backgroundColor: colors.keySoft,
+    borderRadius: 6,
+    paddingVertical: 4,
     paddingHorizontal: 9,
-    backgroundColor: "#F1F3F5",
+    overflow: "hidden",
   },
-  badgeActive: { backgroundColor: "#E8F7EE" },
-  badgeTxt: { fontSize: 11, fontWeight: "700", color: "#6B7078" },
-  badgeTxtActive: { color: "#0E7A4E" },
-  keywordRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
-  keywordChip: {
-    backgroundColor: "#F1F3F5",
-    borderRadius: 999,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
+  addBlock: { gap: 4 },
+  hint: {
+    fontFamily: font.regular,
+    fontSize: 13,
+    color: colors.quiet,
+    lineHeight: 20,
+    marginTop: 6,
   },
-  keywordTxt: { fontSize: 11, color: "#4B5563", fontWeight: "600" },
-  cardFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  deleteTxt: { fontSize: 12, fontWeight: "700", color: "#DC2626" },
-  openTxt: { fontSize: 12, fontWeight: "700", color: "#0E7A4E" },
-  footerNote: { fontSize: 11, color: "#9AA0A8", textAlign: "center", marginTop: 4 },
 });
