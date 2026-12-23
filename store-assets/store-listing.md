@@ -23,12 +23,19 @@
 ```
 현장 설치 매뉴얼을 저장해 두고, 부품·배선·커넥터 사진 한 장으로 해당 매뉴얼 페이지를 찾아 19개국 언어로 번역해 주는 현장 설치 도우미, PartSnap입니다.
 
+■ 매뉴얼 보안 — 올린 PDF는 이 기기에만 저장됩니다
+올린 매뉴얼 PDF와 추출한 텍스트는 이 기기에만 저장되며, 다른 사용자는 볼 수 없습니다. 매뉴얼 파일·페이지 텍스트를 서버 DB나 공용 매뉴얼 DB에 저장하는 일은 없습니다.
+- PDF 원본은 앱 저장소에, 추출한 페이지 텍스트는 기기 내부 저장소에만 보관합니다
+- 서버는 텍스트 추출을 메모리에서만 처리하며 파일과 텍스트를 저장하지 않습니다
+- 번역·체크리스트·사진 매칭을 요청할 때는 그 순간 필요한 페이지 텍스트·사진만 처리하고, 어떤 공용 매뉴얼 DB에도 저장하지 않습니다
+- 매뉴얼은 보관함에서 언제든 바로 삭제할 수 있습니다
+
 ■ 1. 매뉴얼 보관함 — 한 번 올리면 계속 씁니다
 설치 매뉴얼·작업도 PDF(최대 10MB)를 추가하면 이 기기에 저장되고, 목록에서 눌러 바로 선택할 수 있습니다. 다시 현장에 가도 PDF를 매번 찾아 올릴 필요가 없습니다.
 - 목록에서 매뉴얼을 클릭해 선택
 - 페이지 수·텍스트 페이지 수·추출 글자 수·키워드 표시
 - 원본 PDF는 앱 저장소에 보관, 삭제도 한 번에
-- 매뉴얼 파일은 서버 DB에 저장하지 않으며, 텍스트 추출과 매칭·번역에만 사용합니다.
+- 매뉴얼 파일과 추출한 텍스트는 기기 밖으로 저장되지 않으며, 내 기기에서만 매칭·번역·체크리스트에 사용합니다.
 
 ■ 2. 사진으로 부위 매칭 — 찍으면 그 부위 페이지가 열립니다
 보관함에서 매뉴얼을 고른 뒤 「📷 사진 촬영」 또는 「🖼 앨범에서 선택」으로 부품·배선·커넥터·밸브를 찍으면, AI가 사진 속 부품과 라벨을 읽고 매뉴얼에서 가장 관련 높은 페이지를 최대 3순위까지 찾아 줍니다.
@@ -70,7 +77,7 @@
 - 계정 가입·로그인 없음. 광고·사용자 추적 없음.
 
 ■ 개인정보
-사진과 매뉴얼 페이지 텍스트는 매칭·번역·체크리스트·진단 분석을 위해 PartSnap API를 거쳐 Google Gemini API로 전송되며, 매뉴얼 PDF 원본은 이 기기에 저장됩니다. 자세한 내용은 개인정보처리방침(https://snapfix-mvp.vercel.app/privacy)을 확인해 주세요.
+매뉴얼 PDF 원본과 추출한 텍스트는 이 기기에만 저장되며 다른 사용자와 공유되지 않습니다. 매칭·번역·체크리스트·진단 분석을 위해서는 그 순간 필요한 페이지 텍스트와 사진만 PartSnap API를 거쳐 Google Gemini API로 전송되고 어떤 공용 매뉴얼 DB에도 저장하지 않습니다. 자세한 내용은 개인정보처리방침(https://snapfix-mvp.vercel.app/privacy)을 확인해 주세요.
 문의: xcvrs12@gmail.com
 ```
 
@@ -88,54 +95,59 @@
 ```
 PartSnap is a field-install companion: save your installation manuals, snap a photo of a part or wire, and jump straight to the matching manual page — translated into 19 languages.
 
+■ Manual security — your uploaded PDFs stay on your device
+Manual PDFs and extracted text you add are stored only on this device, never shared with other users or saved in our server database.
+- PDF original in app storage, extracted page text on the device only
+- Text extraction runs in server memory and stores nothing
+- Translation, checklist and photo-match requests process only the page text or photo needed at that moment; nothing is stored in a shared manual database
+- Delete a manual any time
+
 ■ 1. Manual library — add once, use every visit
-Add an installation manual or work sheet PDF (up to 10 MB) and it is saved on this device, ready to tap and select from the list. No need to hunt for the PDF again on site.
-- Tap a manual in the list to select it
-- Shows page count, pages with text, extracted characters and keywords
-- The original PDF stays in the app's storage and can be deleted in one tap
-- Manual files are not stored in our database; text is used only for extraction, matching and translation.
+Add an installation manual or work sheet PDF (up to 10 MB); it is saved on this device and ready to tap from the list — no need to hunt for the PDF again on site.
+- Page count, text pages, extracted characters and keywords
+- The original PDF stays in app storage and can be deleted in one tap
 
 ■ 2. Photo part match — shoot it, open that page
-Pick a manual in the library, then tap "📷 Take Photo" or "🖼 Pick from Album" and photograph a part, wire, connector or valve. The AI reads the part and labels in the photo and ranks up to 3 matching manual pages.
+Pick a manual, tap "📷 Take Photo" or "🖼 Pick from Album" and photograph a part, wire, connector or valve. The AI reads the part and labels, ranking up to 3 matching manual pages.
 - Detected part name, read labels and a short summary
 - Ranked 1–3 matches with confidence (%) and why each page matches
-- Installation cautions for each page (e.g. "Heat the hotend to 250°C and remove the PTFE tube")
-- View the matched page original and its translation in your selected language
+- Installation cautions per page (e.g. "Heat the hotend to 250°C and remove the PTFE tube")
+- View the matched page and its translation in your language
 
 ■ 3. 19-language translation — on-site language, instantly
-Choose a translation language and the match reasons, cautions, manual pages and installation checklist are all generated and translated into it.
-Korean, English, Japanese, 简体中文, 繁體中文, Español, Deutsch, Français, Português, Italiano, Tiếng Việt, ภาษาไทย, Bahasa Indonesia, العربية, Русский, हिन्दी, Türkçe, Polski and Nederlands.
-Switching the language translates the existing checklist in place — no need to pick the PDF again.
+Pick a language and match reasons, cautions, manual pages and the checklist are generated and translated into it.
+Korean, English, Japanese, Chinese (Simplified/Traditional), Spanish, German, French, Portuguese, Italian, Vietnamese, Thai, Indonesian, Arabic, Russian, Hindi, Turkish, Polish and Dutch.
+Switching language re-translates the existing checklist in place.
 
 ■ 4. Installation flowchart and field checklist
-PartSnap builds a 4–8 stage installation flowchart and a 6–14 item field checklist grounded in the selected manual.
+PartSnap builds a 4–8 stage flowchart and a 6–14 item field checklist grounded in the selected manual.
 - Stage summary, key check, caution and reference page
 - CRITICAL badges, target values and page references per item
-- Checked items are saved on the device, so progress survives an app restart.
+- Checked items stay on the device across restarts.
 
 ■ 5. Excel (.xlsx) export and work log
-Export photo match results, the installation checklist, your work log and diagnosis results as Excel (.xlsx) files you can save or share from the device.
+Export photo matches, checklists, work log and diagnoses as Excel (.xlsx) files you can save or share.
 - Matches, checklists and diagnoses are recorded automatically in the Work Log (up to 200 entries)
 - "📊 Export Work Log Excel" downloads the whole history as one file
-- The checklist export has two sheets (checklist / flowchart) with done state, progress, CRITICAL and page refs.
+- Checklist export has two sheets (checklist / flowchart) with done state, progress, CRITICAL and page refs.
 
 ■ 6. Fault diagnosis tab
-The same app also helps with troubleshooting. Add one photo of the fault and tap "Get the Fix Now" to get the likely cause, confidence, 3 action steps and safety notes with no questions asked. Choose "Get 2 Follow-up Questions First" for two quick checks and a sharper fix.
-- Grounded in your service manual text (a library manual can be used for diagnosis)
+Add one fault photo and tap "Get the Fix Now" for the likely cause, confidence, 3 action steps and safety notes — no questions asked. "Get 2 Follow-up Questions First" adds two quick checks and a sharper fix.
+- Grounded in your service manual text (including library manuals)
 - Attach a slicer file (.gcode, .3mf) to include its settings
-- "Fixed / Not Yet" feedback becomes reference evidence for later diagnoses of the same equipment and symptom
+- "Fixed / Not Yet" feedback guides later diagnoses of the same equipment and symptom
 
 ■ 30-day tester pass
-The app works right away without any code. Enter a tester code (SNAP-XXXX-XXXX) from the operator to activate a 30-day tester pass with higher daily limits.
+The app works with no code. A tester code (SNAP-XXXX-XXXX) from the operator unlocks a 30-day pass with higher daily limits.
 
 ■ Languages and permissions
 - App UI: Korean / English · Translation target: 19 languages
-- Camera permission: for taking part/fault photos (optional, requested only when shooting). Album picks use the system photo picker.
+- Camera: for part/fault photos only (optional). Album picks use the system photo picker.
 - No microphone, contacts or location permissions.
 - No account or sign-in. No ads or user tracking.
 
 ■ Privacy
-Photos and manual page text are sent through the PartSnap API to the Google Gemini API for matching, translation, checklist and diagnosis analysis; the manual PDF itself stays on this device. See the privacy policy at https://snapfix-mvp.vercel.app/privacy.
+Your manual PDFs and extracted text stay only on this device and are not shared with other users. For matching, translation, checklists and diagnosis, only the page text or photo needed at that moment is sent via the PartSnap API to Google Gemini; nothing is stored in a shared manual database. See https://snapfix-mvp.vercel.app/privacy.
 Contact: xcvrs12@gmail.com
 ```
 
