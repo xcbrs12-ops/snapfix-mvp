@@ -728,9 +728,44 @@ class LocaleSwitchTests(BaseTest):
             mode="maker", equipment="X1", symptom_summary="clog", qa_pairs=[], locale="ko-KR"
         )
         self.assertEqual(ko_step2.locale, "ko")
-        # Unsupported locales fall back to English instead of failing the diagnosis.
+        # Any supported global language is preserved instead of falling back to English.
         fr_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA", locale="fr")
-        self.assertEqual(fr_step1.locale, "en")
+        self.assertEqual(fr_step1.locale, "fr")
+        self.assertEqual(fr_step1.resolved_locale(), "fr")
+        ja_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA", locale="ja-JP")
+        self.assertEqual(ja_step1.locale, "ja")
+        # target_lang wins over locale, and a language name is accepted too.
+        by_target = snapfix_main.Step2Request(
+            mode="maker", equipment="X1", symptom_summary="clog", qa_pairs=[],
+            locale="ko", target_lang="German",
+        )
+        self.assertEqual(by_target.resolved_locale(), "de")
+        # Truly unknown hints fall back to English instead of failing the diagnosis.
+        xx_step1 = snapfix_main.Step1Request(mode="maker", image_base64="AAAA", locale="xx")
+        self.assertEqual(xx_step1.locale, None)
+        self.assertEqual(xx_step1.resolved_locale(), "en")
+
+    def test_language_normalization_covers_global_locales(self):
+        canonical = snapfix_main._canonical_language
+        self.assertEqual(canonical("ko-KR"), "ko")
+        self.assertEqual(canonical("ja-JP"), "ja")
+        self.assertEqual(canonical("zh-CN"), "zh-CN")
+        self.assertEqual(canonical("zh-Hans-CN"), "zh-CN")
+        self.assertEqual(canonical("zh-TW"), "zh-TW")
+        self.assertEqual(canonical("zh-Hant"), "zh-TW")
+        self.assertEqual(canonical("zh-HK"), "zh-TW")
+        self.assertEqual(canonical("pt-BR"), "pt")
+        self.assertEqual(canonical("es-419"), "es")
+        self.assertEqual(canonical("Deutsch"), "de")
+        self.assertEqual(canonical("Español"), "es")
+        self.assertEqual(canonical("日本語"), "ja")
+        self.assertEqual(canonical("한국어"), "ko")
+        self.assertEqual(canonical("Tiếng Việt"), "vi")
+        self.assertEqual(canonical("العربية"), "ar")
+        self.assertEqual(canonical("हिन्दी"), "hi")
+        self.assertIsNone(canonical(""))
+        self.assertIsNone(canonical(None))
+        self.assertIsNone(canonical("xx"))
 
     def test_prompt_builders_reflect_locale(self):
         ko_step1 = snapfix_main._step1_prompt("ko")
@@ -810,6 +845,29 @@ class LocaleSwitchTests(BaseTest):
         self.assertNotIn("한국어", system_prompt)
         self.assertNotIn("Language requirement", system_prompt)
 
+    def test_non_korean_locale_gets_language_instruction(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"confidence_pct": 90, "root_cause": "ノズル詰まり", "actions": [], "safety_note": None}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self.client.post(
+                "/api/diagnose/step2",
+                json={
+                    "mode": "maker",
+                    "equipment": "Bambu Lab X1",
+                    "symptom_summary": "nozzle clog",
+                    "qa_pairs": [],
+                    "locale": "ja",
+                },
+                headers={"X-Forwarded-For": "10.40.0.41"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertIn("Language requirement: Japanese", system_prompt)
+        self.assertIn("日本語", system_prompt)
+        self.assertNotIn("Language requirement: Korean", system_prompt)
+
     def test_unknown_locale_normalizes_to_english(self):
         os.environ["GEMINI_API_KEY"] = "test-key"
         mock_gen = AsyncMock(
@@ -823,7 +881,7 @@ class LocaleSwitchTests(BaseTest):
                     "equipment": "Bambu Lab X1",
                     "symptom_summary": "nozzle clog",
                     "qa_pairs": [],
-                    "locale": "ja",
+                    "locale": "xx-unknown",
                 },
                 headers={"X-Forwarded-For": "10.40.0.4"},
             )
@@ -1219,11 +1277,63 @@ class ChecklistEndpointTests(BaseTest):
         ko_req = snapfix_main.ManualChecklistRequest(manual_context="x", locale="ko-KR")
         self.assertEqual(ko_req.locale, "ko")
         fr_req = snapfix_main.ManualChecklistRequest(manual_context="x", locale="fr")
-        self.assertEqual(fr_req.locale, "en")
+        self.assertEqual(fr_req.locale, "fr")
+        self.assertEqual(fr_req.resolved_locale(), "fr")
+        ja_req = snapfix_main.ManualChecklistRequest(manual_context="x", target_lang="Japanese")
+        self.assertEqual(ja_req.resolved_locale(), "ja")
         ko_prompt = snapfix_main._checklist_prompt("ko")
         en_prompt = snapfix_main._checklist_prompt("en")
         self.assertIn("Language requirement: Korean", ko_prompt)
         self.assertNotIn("Language requirement", en_prompt)
+
+    def test_checklist_multilingual_target_lang(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            ja_resp = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "[Page 3]\nInstall the X1 on a level surface. Torque M4 to 1.2 Nm.",
+                    "equipment": "Bambu Lab X1 Carbon",
+                    "target_lang": "ja",
+                },
+                headers={"X-Forwarded-For": "10.77.2.1"},
+            )
+        self.assertEqual(ja_resp.status_code, 200, ja_resp.text)
+        ja_system = mock_gen.await_args.args[1]
+        self.assertIn("Language requirement: Japanese (日本語)", ja_system)
+        self.assertIn("flowchart", ja_system)
+        self.assertIn("spec_or_target", ja_system)
+        self.assertNotIn("Language requirement: Korean", ja_system)
+
+        es_mock = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=es_mock):
+            es_resp = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "[Page 3]\nInstale la X1 sobre una superficie nivelada.",
+                    "locale": "es-ES",
+                },
+                headers={"X-Forwarded-For": "10.77.2.2"},
+            )
+        self.assertEqual(es_resp.status_code, 200, es_resp.text)
+        es_system = es_mock.await_args.args[1]
+        self.assertIn("Language requirement: Spanish (Español)", es_system)
+        # target_lang overrides locale when both are sent.
+        de_mock = AsyncMock(return_value=self.SAMPLE_CHECKLIST)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=de_mock):
+            de_resp = self.client.post(
+                "/api/manuals/checklist",
+                json={
+                    "manual_context": "[Page 3]\nInstalliere die X1 auf einer ebenen Fläche.",
+                    "locale": "es",
+                    "target_lang": "de",
+                },
+                headers={"X-Forwarded-For": "10.77.2.3"},
+            )
+        self.assertEqual(de_resp.status_code, 200, de_resp.text)
+        de_system = de_mock.await_args.args[1]
+        self.assertIn("Language requirement: German (Deutsch)", de_system)
 
     def test_checklist_rejects_empty_context_without_document_id(self):
         response = self.client.post(
@@ -1375,11 +1485,96 @@ class ManualTranslatePageTests(BaseTest):
         en_req = snapfix_main.ManualTranslatePageRequest(text="hello", target_locale="en-US")
         self.assertEqual(en_req.target_locale, "en")
         fr_req = snapfix_main.ManualTranslatePageRequest(text="hello", target_locale="fr")
-        self.assertEqual(fr_req.target_locale, "en")
+        self.assertEqual(fr_req.target_locale, "fr")
+        self.assertEqual(fr_req.resolved_target_locale(), "fr")
+        # target_lang wins over target_locale / locale, and accepts language names.
+        ja_req = snapfix_main.ManualTranslatePageRequest(text="hello", target_lang="Japanese")
+        self.assertEqual(ja_req.resolved_target_locale(), "ja")
+        locale_only = snapfix_main.ManualTranslatePageRequest(text="hello", locale="de-DE")
+        self.assertEqual(locale_only.resolved_target_locale(), "de")
+        target_over_locale = snapfix_main.ManualTranslatePageRequest(
+            text="hello", locale="de", target_locale="es"
+        )
+        self.assertEqual(target_over_locale.resolved_target_locale(), "es")
         ko_prompt = snapfix_main._translate_page_prompt("ko")
         en_prompt = snapfix_main._translate_page_prompt("en")
         self.assertIn("Target language: Korean", ko_prompt)
         self.assertIn("Target language: English", en_prompt)
+
+        # Prompt builders cover global languages (text page, positioned blocks, checklist).
+        ja_page = snapfix_main._translate_page_prompt("ja")
+        self.assertIn("Target language: Japanese (日本語)", ja_page)
+        self.assertIn("translated_text", ja_page)
+        de_blocks = snapfix_main._translate_page_blocks_prompt("de")
+        self.assertIn("Target language: German (Deutsch)", de_blocks)
+        self.assertIn("translated_blocks", de_blocks)
+        es_checklist = snapfix_main._translate_checklist_prompt("es")
+        self.assertIn("Target language: Spanish (Español)", es_checklist)
+        self.assertIn("spec_or_target", es_checklist)
+        zh_cn = snapfix_main._translate_page_prompt("zh-CN")
+        self.assertIn("Simplified Chinese", zh_cn)
+        zh_tw = snapfix_main._translate_page_prompt("zh-TW")
+        self.assertIn("Traditional Chinese", zh_tw)
+
+    def test_translate_page_multilingual_target_lang(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={"translated_text": "1. 電源を切り、LOTOを実施します。\n2. RST/RTSをX1に接続します。", "key_terms": ["LOTO", "RST/RTS"]}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "text": "1. Power off and apply LOTO.\n2. Connect RST/RTS to X1.",
+                    "page_number": 7,
+                    "target_lang": "ja",
+                    "equipment": "Bambu Lab X1 Carbon",
+                },
+                headers={"X-Forwarded-For": "10.88.5.1"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        data = resp.json()
+        self.assertEqual(data["target_locale"], "ja")
+        self.assertEqual(data["translated_text"], "1. 電源を切り、LOTOを実施します。\n2. RST/RTSをX1に接続します。")
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertIn("Target language: Japanese (日本語)", system_prompt)
+        self.assertNotIn("Target language: Korean", system_prompt)
+
+        # locale (instead of target_lang) also works, and blocks use the same target.
+        mock_gen_de = AsyncMock(
+            return_value={"translated_blocks": [{"id": 1, "translated": "Stromversorgung ausschalten."}], "key_terms": ["LOTO"]}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_de):
+            de_resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={
+                    "blocks": [{"id": 1, "text": "Power off."}],
+                    "page_number": 2,
+                    "locale": "de-AT",
+                },
+                headers={"X-Forwarded-For": "10.88.5.2"},
+            )
+        self.assertEqual(de_resp.status_code, 200, de_resp.text)
+        de_data = de_resp.json()
+        self.assertEqual(de_data["target_locale"], "de")
+        self.assertEqual(de_data["translated_blocks"], [{"id": 1, "translated": "Stromversorgung ausschalten."}])
+        de_system = mock_gen_de.await_args.args[1]
+        self.assertIn("Target language: German (Deutsch)", de_system)
+        self.assertIn("translated_blocks", de_system)
+
+        # Spanish language name in target_lang, targeting the text endpoint.
+        mock_gen_es = AsyncMock(
+            return_value={"translated_text": "1. Apague la unidad.", "key_terms": []}
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_es):
+            es_resp = self.client.post(
+                "/api/manuals/translate-page",
+                json={"text": "1. Power off.", "target_lang": "Spanish"},
+                headers={"X-Forwarded-For": "10.88.5.3"},
+            )
+        self.assertEqual(es_resp.status_code, 200, es_resp.text)
+        self.assertEqual(es_resp.json()["target_locale"], "es")
+        self.assertIn("Target language: Spanish (Español)", mock_gen_es.await_args.args[1])
 
     def test_translate_page_rejects_empty_text(self):
         for payload in (
@@ -1914,11 +2109,72 @@ class TranslateChecklistEndpointTests(BaseTest):
         fr_req = snapfix_main.TranslateChecklistRequest(
             checklist_data=self.SAMPLE_SOURCE, target_locale="fr"
         )
-        self.assertEqual(fr_req.target_locale, "en")
+        self.assertEqual(fr_req.target_locale, "fr")
+        self.assertEqual(fr_req.resolved_target_locale(), "fr")
+        ja_req = snapfix_main.TranslateChecklistRequest(
+            checklist_data=self.SAMPLE_SOURCE, target_lang="ja"
+        )
+        self.assertEqual(ja_req.resolved_target_locale(), "ja")
         ko_prompt = snapfix_main._translate_checklist_prompt("ko")
         en_prompt = snapfix_main._translate_checklist_prompt("en")
         self.assertIn("Target language: Korean", ko_prompt)
         self.assertIn("Target language: English", en_prompt)
+
+    def test_translate_checklist_multilingual_target_lang(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        ja_reply = {
+            "title": "X1 Carbon インストールガイド",
+            "flowchart": [
+                {
+                    "step_num": 1,
+                    "stage_title": "開梱と設置場所の準備",
+                    "summary": "プリンターを水平で丈夫な面に置きます。",
+                    "key_check": "背面クリアランス 100 mm 以上",
+                    "caution": None,
+                    "page_number": 3,
+                }
+            ],
+            "checklist": [
+                {
+                    "id": "c1",
+                    "stage": "開梱と設置場所の準備",
+                    "item": "背面クリアランスを確認",
+                    "spec_or_target": "100 mm",
+                    "critical": False,
+                    "page_number": 3,
+                }
+            ],
+        }
+        mock_gen = AsyncMock(return_value=ja_reply)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            ja_resp = self.client.post(
+                "/api/manuals/translate-checklist",
+                json={"checklist_data": self.SAMPLE_SOURCE, "target_lang": "ja"},
+                headers={"X-Forwarded-For": "10.99.5.1"},
+            )
+        self.assertEqual(ja_resp.status_code, 200, ja_resp.text)
+        ja_data = ja_resp.json()
+        self.assertEqual(ja_data["target_locale"], "ja")
+        self.assertEqual(ja_data["title"], "X1 Carbon インストールガイド")
+        self.assertEqual(ja_data["flowchart"][0]["stage_title"], "開梱と設置場所の準備")
+        self.assertEqual(len(ja_data["checklist"]), 2)
+        # Model omitted the second checklist item -> falls back to the source item text.
+        self.assertEqual(ja_data["checklist"][1]["item"], "Measure PE ground resistance at RST/RTS")
+        self.assertEqual([c["id"] for c in ja_data["checklist"]], ["c1", "c2"])
+        ja_system = mock_gen.await_args.args[1]
+        self.assertIn("Target language: Japanese (日本語)", ja_system)
+
+        # German via locale fallback.
+        mock_gen_de = AsyncMock(return_value=ja_reply)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_de):
+            de_resp = self.client.post(
+                "/api/manuals/translate-checklist",
+                json={"checklist_data": self.SAMPLE_SOURCE, "locale": "de"},
+                headers={"X-Forwarded-For": "10.99.5.2"},
+            )
+        self.assertEqual(de_resp.status_code, 200, de_resp.text)
+        self.assertEqual(de_resp.json()["target_locale"], "de")
+        self.assertIn("Target language: German (Deutsch)", mock_gen_de.await_args.args[1])
         for payload in (
             {"checklist_data": {}},
             {"checklist_data": {"title": "only title"}},
@@ -2364,6 +2620,86 @@ class PartSnapPhotoMatchTests(BaseTest):
         self.assertNotIn("x", body["keywords"])
         self.assertEqual(len(body["keywords"]), snapfix_main.MAX_MATCH_KEYWORDS)
         self.assertIn("Language requirement: Korean", mock_gen.await_args.args[1])
+
+    def test_match_photo_multilingual_locale_and_target_lang(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        de_reply = {
+            "detected": {
+                "part": "6-poliger Sensorkabelbaum",
+                "equipment": "VIDA Cooling",
+                "labels": ["CN2", "PWR"],
+                "summary": "Weißer Stecker am Treiberboard.",
+            },
+            "matches": [
+                {
+                    "manual": 0,
+                    "page": 12,
+                    "confidence_pct": 93,
+                    "section_title": "Sensorkabelbaum",
+                    "reason": "Das Etikett CN2 stimmt mit dem Foto überein.",
+                    "cautions": ["Pin 1 muss rot sein."],
+                }
+            ],
+        }
+        mock_gen = AsyncMock(return_value=de_reply)
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            de_resp = self._post_match(
+                {
+                    "image_base64": "AAAA",
+                    "manual_name": "VIDA Cooling work sheet",
+                    "equipment": "VIDA Cooling",
+                    "target_lang": "de",
+                    "pages": self.PAGES,
+                },
+                headers={"X-Forwarded-For": "10.88.6.1"},
+            )
+        self.assertEqual(de_resp.status_code, 200, de_resp.text)
+        de_body = de_resp.json()
+        self.assertEqual(de_body["target_locale"], "de")
+        self.assertEqual(de_body["matches"][0]["section_title"], "Sensorkabelbaum")
+        self.assertEqual(de_body["matches"][0]["reason"], "Das Etikett CN2 stimmt mit dem Foto überein.")
+        self.assertEqual(de_body["matches"][0]["cautions"], ["Pin 1 muss rot sein."])
+        de_system = mock_gen.await_args.args[1]
+        self.assertIn("Language requirement: German (Deutsch)", de_system)
+        self.assertNotIn("Language requirement: Korean", de_system)
+
+        # locale still works for backward compatibility (Japanese).
+        mock_gen_ja = AsyncMock(return_value={"detected": {}, "matches": []})
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_ja):
+            ja_resp = self._post_match(
+                {
+                    "image_base64": "AAAA",
+                    "locale": "ja-JP",
+                    "pages": self.PAGES,
+                },
+                headers={"X-Forwarded-For": "10.88.6.2"},
+            )
+        self.assertEqual(ja_resp.status_code, 200, ja_resp.text)
+        self.assertEqual(ja_resp.json()["target_locale"], "ja")
+        ja_system = mock_gen_ja.await_args.args[1]
+        self.assertIn("Language requirement: Japanese (日本語)", ja_system)
+
+        # photo-keywords also accepts target_lang (Spanish).
+        mock_gen_kw = AsyncMock(
+            return_value={
+                "part": "conector de 6 pines",
+                "equipment": "VIDA",
+                "labels": ["CN2"],
+                "keywords": ["cn2", "sensor harness"],
+                "summary": "Conector blanco junto a la placa.",
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen_kw):
+            kw_resp = self._post_match(
+                {"image_base64": "AAAA", "target_lang": "es"},
+                headers={"X-Forwarded-For": "10.88.6.3"},
+                url="/api/manuals/photo-keywords",
+            )
+        self.assertEqual(kw_resp.status_code, 200, kw_resp.text)
+        kw_body = kw_resp.json()
+        self.assertEqual(kw_body["target_locale"], "es")
+        self.assertEqual(kw_body["detected"]["part"], "conector de 6 pines")
+        self.assertIn("Language requirement: Spanish (Español)", mock_gen_kw.await_args.args[1])
 
     def test_match_photo_rate_limit_admin_exempt_and_free_capped(self):
         os.environ["GEMINI_API_KEY"] = "test-key"

@@ -82,7 +82,7 @@
       gap: 10px;
       padding: 4px 2px;
     }
-    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .nav-right { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
     .brand {
       font-size: 20px;
       font-weight: 800;
@@ -133,6 +133,32 @@
       background: var(--key);
       color: var(--on-key);
     }
+    .targetLangWrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 4px 2px 9px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 34px;
+      max-width: 150px;
+    }
+    .targetLangSelect {
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 2px;
+      max-width: 122px;
+      cursor: pointer;
+    }
+    .targetLangSelect:focus { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+    .targetLangSelect option { color: #111214; background: #ffffff; }
     .statusStrip {
       display: flex;
       align-items: center;
@@ -1124,6 +1150,10 @@
     <div class="nav">
       <div class="brand">PartSnap <span class="brand-sub" data-i18n="brandSub">Manual · Photo Match · Translate</span></div>
       <div class="nav-right">
+        <label class="targetLangWrap" for="targetLangSelect">
+          <span aria-hidden="true">🌐</span>
+          <select id="targetLangSelect" class="targetLangSelect" aria-label="Translation language" title="Translation language"></select>
+        </label>
         <div class="langSwitch" role="group" aria-label="Language / 언어">
           <button type="button" data-lang="ko">한국어</button>
           <button type="button" data-lang="en">EN</button>
@@ -1432,6 +1462,10 @@
           <button id="pdfNextBtn" type="button" class="btn ghost small" data-i18n="pdfModalNext">다음 ▶</button>
         </div>
         <div class="pdfModalActions">
+          <label class="targetLangWrap" for="pdfTargetLangSelect">
+            <span aria-hidden="true">🌐</span>
+            <select id="pdfTargetLangSelect" class="targetLangSelect" aria-label="Translation language" title="Translation language"></select>
+          </label>
           <button id="pdfTranslateBtn" type="button" class="btn primary small" data-i18n="pdfTranslateBtn">🌐 이 페이지 번역</button>
           <button id="pdfZoomBtn" type="button" class="btn ghost small">확대</button>
         </div>
@@ -1524,6 +1558,8 @@
           pdfModalLoading: "Loading page…",
           pdfModalLoadFailed: "Could not display this page.",
           pdfTranslateBtn: "🌐 Translate Page",
+          pdfTranslateTo: "🌐 Translate to {lang}",
+          targetLangAria: "🌐 Translation language",
           pdfTranslateShow: "📄 Show original",
           pdfTranslateBusy: "🌐 Translating…",
           pdfTranslateLoading: "Translating this page…",
@@ -1743,6 +1779,8 @@
           pdfModalLoading: "페이지 불러오는 중…",
           pdfModalLoadFailed: "이 페이지를 표시하지 못했습니다.",
           pdfTranslateBtn: "🌐 한국어로 번역",
+          pdfTranslateTo: "🌐 {lang} 번역",
+          targetLangAria: "🌐 번역 언어",
           pdfTranslateShow: "📄 원문 보기",
           pdfTranslateBusy: "🌐 번역 중…",
           pdfTranslateLoading: "이 페이지를 번역하는 중…",
@@ -1890,6 +1928,28 @@
       const ADMIN_KEY_STORAGE = "snapfix_admin_key";
       const USAGE_KEY = "snapfix_web_usage";
       const SUPPORTED = ["ko", "en"];
+      const TARGET_LANG_STORAGE_KEY = "partsnap_target_lang";
+      const TARGET_LANGUAGES = [
+        { code: "ko", label: "한국어" },
+        { code: "en", label: "English" },
+        { code: "ja", label: "日本語" },
+        { code: "zh-CN", label: "中文(简体)" },
+        { code: "zh-TW", label: "中文(繁體)" },
+        { code: "es", label: "Español" },
+        { code: "de", label: "Deutsch" },
+        { code: "fr", label: "Français" },
+        { code: "pt", label: "Português" },
+        { code: "it", label: "Italiano" },
+        { code: "vi", label: "Tiếng Việt" },
+        { code: "th", label: "ภาษาไทย" },
+        { code: "id", label: "Bahasa Indonesia" },
+        { code: "ar", label: "العربية" },
+        { code: "ru", label: "Русский" },
+        { code: "hi", label: "हिन्दी" },
+        { code: "tr", label: "Türkçe" },
+        { code: "pl", label: "Polski" },
+        { code: "nl", label: "Nederlands" }
+      ];
       const MAX_IMAGE_DIMENSION = 1280;
       const MAX_BASE64_CHARS = 3000000;
       const MANUAL_CONTEXT_MAX_CHARS = 24000;
@@ -1918,6 +1978,7 @@
       };
 
       let lang = "en";
+      let translateLang = "ko";
 
       const state = {
         step: 0,
@@ -2017,6 +2078,135 @@
           if (SUPPORTED.includes(saved)) return saved;
         } catch (e) {}
         return (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
+      }
+
+      // ---------- 🌐 Translation target language (19 global languages) ----------
+
+      function canonicalTargetLang(value) {
+        if (!value || typeof value !== "string") return "";
+        const lower = value.trim().toLowerCase().replace(/_/g, "-");
+        if (!lower) return "";
+        for (let i = 0; i < TARGET_LANGUAGES.length; i++) {
+          if (TARGET_LANGUAGES[i].code.toLowerCase() === lower) return TARGET_LANGUAGES[i].code;
+        }
+        const parts = lower.split("-");
+        const primary = parts[0];
+        if (primary === "zh") {
+          for (let i = 1; i < parts.length; i++) {
+            if (parts[i] === "hant" || parts[i] === "tw" || parts[i] === "hk" || parts[i] === "mo") return "zh-TW";
+          }
+          return "zh-CN";
+        }
+        if (primary === "pt") return "pt";
+        for (let i = 0; i < TARGET_LANGUAGES.length; i++) {
+          if (TARGET_LANGUAGES[i].code.toLowerCase() === primary) return TARGET_LANGUAGES[i].code;
+        }
+        const nameMap = {
+          korean: "ko", english: "en", japanese: "ja", spanish: "es", german: "de",
+          french: "fr", portuguese: "pt", italian: "it", vietnamese: "vi", thai: "th",
+          indonesian: "id", arabic: "ar", russian: "ru", hindi: "hi", turkish: "tr",
+          polish: "pl", dutch: "nl"
+        };
+        return nameMap[lower] || "";
+      }
+
+      function isTargetLang(code) {
+        return !!code && canonicalTargetLang(code) === code;
+      }
+
+      function targetLangLabel(code) {
+        for (let i = 0; i < TARGET_LANGUAGES.length; i++) {
+          if (TARGET_LANGUAGES[i].code === code) return TARGET_LANGUAGES[i].label;
+        }
+        return code || "English";
+      }
+
+      function browserTargetLang() {
+        const mapped = canonicalTargetLang(String(navigator.language || ""));
+        return mapped || "en";
+      }
+
+      function detectTargetLang() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const fromQuery = canonicalTargetLang(params.get("target_lang") || params.get("tl") || "");
+          if (fromQuery) return fromQuery;
+        } catch (e) {}
+        try {
+          const saved = canonicalTargetLang(localStorage.getItem(TARGET_LANG_STORAGE_KEY) || "");
+          if (saved) return saved;
+        } catch (e) {}
+        // Korean UI -> Korean target. English UI (?lang=en or non-Korean browser) -> the
+        // browser's own language when supported, otherwise English.
+        if (lang === "ko") return "ko";
+        const nav = String(navigator.language || "").toLowerCase();
+        if (nav.startsWith("ko")) return "en";
+        return browserTargetLang();
+      }
+
+      function fillTargetLangOptions() {
+        ["targetLangSelect", "pdfTargetLangSelect"].forEach(function (id) {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          if (!sel.options.length) {
+            TARGET_LANGUAGES.forEach(function (item) {
+              const opt = document.createElement("option");
+              opt.value = item.code;
+              opt.textContent = item.label;
+              sel.appendChild(opt);
+            });
+          }
+          sel.value = translateLang;
+        });
+      }
+
+      function syncTargetLangControls() {
+        ["targetLangSelect", "pdfTargetLangSelect"].forEach(function (id) {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          sel.value = translateLang;
+          sel.setAttribute("aria-label", t("targetLangAria"));
+          sel.setAttribute("title", t("targetLangAria"));
+        });
+        const wrap = document.querySelector("label.targetLangWrap[for='targetLangSelect']");
+        if (wrap) {
+          const text = t("targetLangAria");
+          wrap.setAttribute("title", text);
+        }
+      }
+
+      function applyTargetLang(next) {
+        const code = canonicalTargetLang(next) || "en";
+        if (code === translateLang) {
+          syncTargetLangControls();
+          return;
+        }
+        translateLang = code;
+        try { localStorage.setItem(TARGET_LANG_STORAGE_KEY, translateLang); } catch (e) {}
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("target_lang", translateLang);
+          window.history.replaceState({}, "", url);
+        } catch (e) {}
+        renderAll();
+        syncTargetLangControls();
+        // Existing checklist in another language: translate it into the new target right away.
+        syncChecklistLocale();
+        // Open PDF page modal: immediately translate / refresh the page in the new language.
+        if (state.pdfViewer.open) {
+          const tr = state.pdfTranslation;
+          updatePdfModalNav();
+          if (tr.open || tr.loading) {
+            requestPageTranslation(state.pdfViewer.page);
+          } else {
+            syncPdfTranslationForPage(state.pdfViewer.page);
+          }
+          updatePdfTranslateBtn();
+        }
+        // Photo match results on screen: re-run the match so reasons and cautions use the new language.
+        if (state.match.result && state.match.photo && !state.match.busy && state.selectedManualId) {
+          runPhotoMatch({ skipOpen: true });
+        }
       }
 
       function apiBase() {
@@ -2573,6 +2763,7 @@
           btn.classList.toggle("active", active);
           btn.setAttribute("aria-pressed", active ? "true" : "false");
         });
+        syncTargetLangControls();
         try {
           const url = new URL(window.location.href);
           url.searchParams.set("lang", lang);
@@ -2584,6 +2775,7 @@
           updatePdfModalNav();
           if (state.manualPdfDoc) renderPdfModalPage(state.pdfViewer.page);
         }
+        updatePdfTranslateBtn();
       }
 
       // ---------- Image handling ----------
@@ -3202,7 +3394,7 @@
           title: strVal(data && data.title) || t("checklistDefaultTitle"),
           flowchart: flowchart,
           checklist: checklist,
-          locale: SUPPORTED.includes(locale) ? locale : ""
+          locale: isTargetLang(locale) ? canonicalTargetLang(locale) : ""
         };
       }
 
@@ -3319,7 +3511,7 @@
         let key = "";
         let kind = "info";
         if (checklistViewVisible()) {
-          if (state.checklistLocaleBusy && state.manualChecklist && state.manualChecklist.locale !== lang) {
+          if (state.checklistLocaleBusy && state.manualChecklist && state.manualChecklist.locale !== translateLang) {
             key = "checklistLocaleTranslating";
           } else if (state.busy === "checklist") {
             key = "checklistLocaleReloading";
@@ -3341,12 +3533,12 @@
       function syncChecklistLocale() {
         if (!checklistViewVisible()) return;
         const cl = state.manualChecklist;
-        if (!cl || cl.locale === lang) {
+        if (!cl || cl.locale === translateLang) {
           if (state.checklistNotice && state.checklistNotice.localeSync) state.checklistNotice = null;
           renderChecklist();
           return;
         }
-        const targetLang = lang;
+        const targetLang = translateLang;
         const hash = checklistCacheHash(cl);
         const cacheKey = hash + ":" + targetLang;
         const cached = state.manualChecklistCache[cacheKey];
@@ -3364,7 +3556,7 @@
         state.checklistLocaleBusy = true;
         state.checklistLocaleRequestKey = cacheKey;
         state.checklistNotice = null;
-        if (SUPPORTED.includes(cl.locale)) {
+        if (isTargetLang(cl.locale)) {
           state.manualChecklistCache[hash + ":" + cl.locale] = cloneChecklist(cl);
         }
         const source = cloneChecklist(cl);
@@ -3384,6 +3576,7 @@
               flowchart: source.flowchart,
               checklist: source.checklist
             },
+            target_lang: targetLang,
             target_locale: targetLang
           })
         }, 60000).then(function (data) {
@@ -3393,13 +3586,13 @@
             throw new Error("empty");
           }
           state.manualChecklistCache[cacheKey] = cloneChecklist(translated);
-          if (lang === targetLang) {
+          if (translateLang === targetLang) {
             if (state.checklistNotice && state.checklistNotice.localeSync) state.checklistNotice = null;
             applyTranslatedChecklist(translated);
           }
         }).catch(function () {
           if (token !== state.checklistLocaleToken) return;
-          if (lang === targetLang) {
+          if (translateLang === targetLang) {
             state.checklistNotice = { key: "checklistLocaleTranslateFailed", kind: "error", localeSync: true };
             renderChecklist();
           }
@@ -3545,11 +3738,12 @@
           return;
         }
         const inputs = readStep0Inputs();
-        const requestLocale = lang;
+        const requestLocale = translateLang;
         const payload = {
           manual_context: manualContext,
           equipment: inputs.equipmentHint || "",
-          locale: requestLocale
+          locale: requestLocale,
+          target_lang: requestLocale
         };
         if (docId) payload.manual_document_id = docId;
         clearError();
@@ -3586,7 +3780,7 @@
           state.checklistNotice = null;
           saveChecklistState();
           renderAll();
-          if (requestLocale !== lang) syncChecklistLocale();
+          if (requestLocale !== translateLang) syncChecklistLocale();
           window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (err) {
           if (state.view === "checklist") {
@@ -3641,7 +3835,11 @@
       }
 
       function pdfTranslateLocale() {
-        return SUPPORTED.includes(lang) ? lang : "en";
+        return isTargetLang(translateLang) ? translateLang : "en";
+      }
+
+      function pdfTranslateBtnLabel() {
+        return fmt(t("pdfTranslateTo"), { lang: targetLangLabel(pdfTranslateLocale()) });
       }
 
       function pdfTranslateButtonActive() {
@@ -3666,7 +3864,7 @@
         } else if (pdfTranslateButtonActive()) {
           btn.textContent = t("pdfTranslateShow");
         } else {
-          btn.textContent = t("pdfTranslateBtn");
+          btn.textContent = pdfTranslateBtnLabel();
         }
         btn.setAttribute("aria-pressed", pdfTranslateButtonActive() ? "true" : "false");
       }
@@ -4081,6 +4279,7 @@
             body: JSON.stringify({
               blocks: sendBlocks,
               page_number: page,
+              target_lang: locale,
               target_locale: locale,
               equipment: inputs.equipmentHint || ""
             })
@@ -5430,7 +5629,7 @@
         const p1Btn = document.createElement("button");
         p1Btn.type = "button";
         p1Btn.className = "btn small";
-        p1Btn.textContent = "📄 p.1 · " + t("pdfTranslateBtn").replace(/^🌐\s*/, "");
+        p1Btn.textContent = "📄 p.1 · " + pdfTranslateBtnLabel().replace(/^🌐\s*/, "");
         p1Btn.addEventListener("click", function () {
           openPdfPageAt(manual.id, 1, { manualName: manual.name, autoTranslate: true });
         });
@@ -5574,7 +5773,8 @@
         return out;
       }
 
-      async function runPhotoMatch() {
+      async function runPhotoMatch(opts) {
+        opts = opts || {};
         const manualId = state.selectedManualId;
         const manual = getManualById(manualId);
         const photo = state.match.photo;
@@ -5625,7 +5825,8 @@
                 image_mime_type: photo.mimeType,
                 manual_name: manual.name,
                 equipment: manual.equipment || manual.name,
-                locale: pdfTranslateLocale()
+                locale: pdfTranslateLocale(),
+                target_lang: pdfTranslateLocale()
               })
             }, 60000);
             if (token !== state.match.token) return;
@@ -5645,6 +5846,7 @@
               manual_name: manual.name,
               equipment: manual.equipment || manual.name,
               locale: pdfTranslateLocale(),
+              target_lang: pdfTranslateLocale(),
               pages: candidatePages,
               detected: detectedHint
             })
@@ -5673,7 +5875,7 @@
           state.match.error = null;
           bumpUsage();
           renderMatch();
-          if (matches.length) {
+          if (matches.length && !opts.skipOpen) {
             openPdfPageAt(manualId, matches[0].page, { manualName: manual.name, autoTranslate: true });
           }
         } catch (err) {
@@ -5867,7 +6069,7 @@
           renderLibrary();
           return;
         }
-        const requestLocale = lang;
+        const requestLocale = translateLang;
         const prevChecked = Object.assign({}, state.checklistChecked || {});
         state.checklistNotice = null;
         state.busy = "checklist";
@@ -5882,7 +6084,8 @@
             body: JSON.stringify({
               manual_context: context,
               equipment: manual.equipment || manual.name,
-              locale: requestLocale
+              locale: requestLocale,
+              target_lang: requestLocale
             })
           }, 90000);
           bumpUsage();
@@ -5900,7 +6103,7 @@
           state.view = "checklist";
           saveChecklistState();
           renderAll();
-          if (requestLocale !== lang) syncChecklistLocale();
+          if (requestLocale !== translateLang) syncChecklistLocale();
           window.scrollTo({ top: 0, behavior: "smooth" });
         } catch (err) {
           const spec = errorSpec(err, "errChecklist");
@@ -6067,6 +6270,13 @@
             applyLang(btn.getAttribute("data-lang"));
           });
         });
+        ["targetLangSelect", "pdfTargetLangSelect"].forEach(function (id) {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          sel.addEventListener("change", function () {
+            applyTargetLang(sel.value);
+          });
+        });
 
         const appTabs = document.getElementById("appTabs");
         if (appTabs) {
@@ -6197,6 +6407,8 @@
 
       function init() {
         lang = detectLang();
+        translateLang = detectTargetLang();
+        fillTargetLangOptions();
         try {
           state.adminKey = sessionStorage.getItem(ADMIN_KEY_STORAGE) || "";
         } catch (e) {

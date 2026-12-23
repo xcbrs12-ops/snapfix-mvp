@@ -195,11 +195,133 @@ async def _generate_json_with_gemini(api_key: str, system_prompt: str, parts: li
     return json.loads(text)
 
 
-def _normalize_locale(value) -> str:
-    """Normalize a client locale hint to the supported 'ko' / 'en' values."""
-    if isinstance(value, str) and value.strip().lower().startswith("ko"):
-        return "ko"
-    return "en"
+# --- PartSnap: worldwide language support ---
+# Canonical language code -> {english: English name, native: native name}. These are the
+# languages offered by the /app translation selector; Gemini can still translate the manual
+# page text, checklist, and photo-match output into any of them (plus zh-CN / zh-TW variants).
+SUPPORTED_LANGUAGES: dict[str, dict[str, str]] = {
+    "ko": {"english": "Korean", "native": "한국어"},
+    "en": {"english": "English", "native": "English"},
+    "ja": {"english": "Japanese", "native": "日本語"},
+    "zh-CN": {"english": "Simplified Chinese", "native": "简体中文"},
+    "zh-TW": {"english": "Traditional Chinese", "native": "繁體中文"},
+    "es": {"english": "Spanish", "native": "Español"},
+    "de": {"english": "German", "native": "Deutsch"},
+    "fr": {"english": "French", "native": "Français"},
+    "pt": {"english": "Portuguese", "native": "Português"},
+    "it": {"english": "Italian", "native": "Italiano"},
+    "vi": {"english": "Vietnamese", "native": "Tiếng Việt"},
+    "th": {"english": "Thai", "native": "ภาษาไทย"},
+    "id": {"english": "Indonesian", "native": "Bahasa Indonesia"},
+    "ar": {"english": "Arabic", "native": "العربية"},
+    "ru": {"english": "Russian", "native": "Русский"},
+    "hi": {"english": "Hindi", "native": "हिन्दी"},
+    "tr": {"english": "Turkish", "native": "Türkçe"},
+    "pl": {"english": "Polish", "native": "Polski"},
+    "nl": {"english": "Dutch", "native": "Nederlands"},
+}
+DEFAULT_LOCALE = "en"
+DEFAULT_TRANSLATE_LOCALE = "ko"
+
+# Language names (English, native, and common aliases) accepted in target_lang / locale.
+_LANGUAGE_NAME_ALIASES: dict[str, str] = {
+    "korean": "ko", "english": "en", "japanese": "ja",
+    "chinese": "zh-CN", "chinese (simplified)": "zh-CN", "simplified chinese": "zh-CN",
+    "chinese simplified": "zh-CN", "chinese (traditional)": "zh-TW",
+    "traditional chinese": "zh-TW", "chinese traditional": "zh-TW",
+    "spanish": "es", "german": "de", "french": "fr", "portuguese": "pt",
+    "italian": "it", "vietnamese": "vi", "thai": "th", "indonesian": "id",
+    "arabic": "ar", "russian": "ru", "hindi": "hi", "turkish": "tr",
+    "polish": "pl", "dutch": "nl",
+    "한국어": "ko", "한국말": "ko", "영어": "en", "일본어": "ja", "중국어": "zh-CN",
+    "독일어": "de", "스페인어": "es", "프랑스어": "fr", "포르투갈어": "pt",
+    "이탈리아어": "it", "베트남어": "vi", "태국어": "th", "인도네시아어": "id",
+    "아랍어": "ar", "러시아어": "ru", "힌디어": "hi", "튀르키예어": "tr",
+    "터키어": "tr", "폴란드어": "pl", "네덜란드어": "nl",
+    "日本語": "ja", "日文": "ja", "简体中文": "zh-CN", "中文(简体)": "zh-CN",
+    "中文（简体）": "zh-CN", "繁體中文": "zh-TW", "中文(繁體)": "zh-TW",
+    "中文（繁體）": "zh-TW", "español": "es", "espanol": "es", "deutsch": "de",
+    "français": "fr", "francais": "fr", "português": "pt", "portugues": "pt",
+    "italiano": "it", "tiếng việt": "vi", "tieng viet": "vi", "ภาษาไทย": "th",
+    "bahasa indonesia": "id", "العربية": "ar", "русский": "ru", "हिन्दी": "hi",
+    "हिंदी": "hi", "türkçe": "tr", "turkce": "tr", "polski": "pl",
+    "nederlands": "nl",
+    # Common country-style short hints
+    "kr": "ko", "jp": "ja", "cn": "zh-CN", "tw": "zh-TW", "zh": "zh-CN",
+    "zh-hans": "zh-CN", "zh-hant": "zh-TW",
+}
+
+_LOCALE_TAG_RE = re.compile(r"^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$")
+
+
+def _canonical_language(value) -> Optional[str]:
+    """Resolve a locale code or language name to a supported language code, or None."""
+    if value is None or isinstance(value, bool):
+        return None
+    raw = value.strip() if isinstance(value, str) else str(value).strip()
+    if not raw:
+        return None
+    lower = raw.lower().replace("_", "-")
+    for code in SUPPORTED_LANGUAGES:
+        if code.lower() == lower:
+            return code
+    alias = _LANGUAGE_NAME_ALIASES.get(lower)
+    if alias:
+        return alias
+    if _LOCALE_TAG_RE.match(lower):
+        parts = lower.split("-")
+        primary = parts[0]
+        if primary == "zh":
+            if any(part in ("hant", "tw", "hk", "mo") for part in parts[1:]):
+                return "zh-TW"
+            return "zh-CN"
+        if primary in SUPPORTED_LANGUAGES:
+            return primary
+    return None
+
+
+def _normalize_locale(value, default: str = DEFAULT_LOCALE) -> str:
+    """Normalize a client locale / target_lang hint to a supported language code."""
+    return _canonical_language(value) or default
+
+
+def _clean_locale_hint(value) -> Optional[str]:
+    """Pydantic validator helper: canonical code, or None for empty/unsupported hints."""
+    return _canonical_language(value)
+
+
+def _resolve_locale(target_lang, locale, default: str = DEFAULT_LOCALE) -> str:
+    """Pick the first recognized language from target_lang then locale, else default."""
+    for candidate in (target_lang, locale):
+        code = _canonical_language(candidate)
+        if code:
+            return code
+    return default
+
+
+def _language_label(lang: str) -> str:
+    """Human-readable target language label for prompts, e.g. 'Japanese (日本語)'."""
+    code = _normalize_locale(lang)
+    info = SUPPORTED_LANGUAGES[code]
+    if code == "en":
+        return "English"
+    return f"{info['english']} ({info['native']})"
+
+
+def _language_requirement(lang: str, fields: str, extra_rules: str = "") -> str:
+    """Generic 'Language requirement' block for any supported target language."""
+    label = _language_label(lang)
+    text = (
+        f"Language requirement: {label}.\n"
+        f"Write every user-facing string value ({fields}) in clear, natural {label} "
+        "using standard technical terms.\n"
+        "Keep exact model names, port names, commands, error codes, parameter names, values, "
+        "numbers, and units intact (for example: RST, X1, esc -> ht, 220V, Nozzle 220C -> 205C). "
+        "Keep the JSON keys exactly as specified."
+    )
+    if extra_rules:
+        text += "\n" + extra_rules
+    return text
 
 
 class Step1Request(BaseModel):
@@ -213,12 +335,16 @@ class Step1Request(BaseModel):
     manual_context: Optional[str] = None
     manual_document_id: Optional[str] = None
     symptom_summary: Optional[str] = None
-    locale: Literal["en", "ko"] = "en"
+    locale: Optional[str] = "en"
+    target_lang: Optional[str] = None
 
-    @field_validator("locale", mode="before")
+    @field_validator("locale", "target_lang", mode="before")
     @classmethod
     def _validate_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_locale(self) -> str:
+        return _resolve_locale(self.target_lang, self.locale, default=DEFAULT_LOCALE)
 
     def resolved_equipment(self) -> str:
         """Equipment text from either the new `equipment` field or legacy `equipment_hint`."""
@@ -245,12 +371,16 @@ class Step2Request(BaseModel):
     image_mime_type: Optional[str] = None
     manual_context: Optional[str] = None
     manual_document_id: Optional[str] = None
-    locale: Literal["en", "ko"] = "en"
+    locale: Optional[str] = "en"
+    target_lang: Optional[str] = None
 
-    @field_validator("locale", mode="before")
+    @field_validator("locale", "target_lang", mode="before")
     @classmethod
     def _validate_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_locale(self) -> str:
+        return _resolve_locale(self.target_lang, self.locale, default=DEFAULT_LOCALE)
 
     @model_validator(mode="after")
     def _require_any_input(self):
@@ -264,13 +394,17 @@ class Step2Request(BaseModel):
 class ManualChecklistRequest(BaseModel):
     manual_context: str
     equipment: Optional[str] = ""
-    locale: Literal["en", "ko"] = "en"
+    locale: Optional[str] = "en"
+    target_lang: Optional[str] = None
     manual_document_id: Optional[str] = None
 
-    @field_validator("locale", mode="before")
+    @field_validator("locale", "target_lang", mode="before")
     @classmethod
     def _validate_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_locale(self) -> str:
+        return _resolve_locale(self.target_lang, self.locale, default=DEFAULT_LOCALE)
 
     @model_validator(mode="after")
     def _require_manual_source(self):
@@ -507,13 +641,29 @@ class ManualTranslatePageRequest(BaseModel):
     text: Optional[str] = ""
     blocks: Optional[list[dict]] = None
     page_number: Optional[int] = None
-    target_locale: Literal["en", "ko"] = "ko"
+    target_lang: Optional[str] = None
+    target_locale: Optional[str] = "ko"
+    locale: Optional[str] = None
     equipment: Optional[str] = ""
 
-    @field_validator("target_locale", mode="before")
+    @field_validator("target_lang", "target_locale", "locale", mode="before")
     @classmethod
     def _validate_target_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_target_locale(self) -> str:
+        """target_lang wins, then an explicitly sent target_locale, then locale, then 'ko'."""
+        candidates = []
+        if "target_lang" in self.model_fields_set:
+            candidates.append(self.target_lang)
+        if "target_locale" in self.model_fields_set:
+            candidates.append(self.target_locale)
+        candidates.append(self.locale)
+        for candidate in candidates:
+            code = _canonical_language(candidate)
+            if code:
+                return code
+        return _canonical_language(self.target_locale) or DEFAULT_TRANSLATE_LOCALE
 
     def resolved_blocks(self) -> list[dict]:
         return _normalize_translate_blocks(self.blocks)
@@ -527,12 +677,28 @@ class ManualTranslatePageRequest(BaseModel):
 
 class TranslateChecklistRequest(BaseModel):
     checklist_data: dict
-    target_locale: Literal["en", "ko"] = "en"
+    target_lang: Optional[str] = None
+    target_locale: Optional[str] = "en"
+    locale: Optional[str] = None
 
-    @field_validator("target_locale", mode="before")
+    @field_validator("target_lang", "target_locale", "locale", mode="before")
     @classmethod
     def _validate_target_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_target_locale(self) -> str:
+        """target_lang wins, then an explicitly sent target_locale, then locale, then 'en'."""
+        candidates = []
+        if "target_lang" in self.model_fields_set:
+            candidates.append(self.target_lang)
+        if "target_locale" in self.model_fields_set:
+            candidates.append(self.target_locale)
+        candidates.append(self.locale)
+        for candidate in candidates:
+            code = _canonical_language(candidate)
+            if code:
+                return code
+        return _canonical_language(self.target_locale) or DEFAULT_LOCALE
 
     @model_validator(mode="after")
     def _require_checklist_content(self):
@@ -565,12 +731,16 @@ class ManualPhotoKeywordsRequest(BaseModel):
     image_mime_type: Optional[str] = None
     manual_name: Optional[str] = ""
     equipment: Optional[str] = ""
-    locale: Literal["en", "ko"] = "ko"
+    locale: Optional[str] = "ko"
+    target_lang: Optional[str] = None
 
-    @field_validator("locale", mode="before")
+    @field_validator("locale", "target_lang", mode="before")
     @classmethod
     def _validate_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_locale(self) -> str:
+        return _resolve_locale(self.target_lang, self.locale, default=DEFAULT_TRANSLATE_LOCALE)
 
     @model_validator(mode="after")
     def _require_image(self):
@@ -592,14 +762,18 @@ class ManualMatchPhotoRequest(BaseModel):
     image_mime_type: Optional[str] = None
     manual_name: Optional[str] = ""
     equipment: Optional[str] = ""
-    locale: Literal["en", "ko"] = "ko"
+    locale: Optional[str] = "ko"
+    target_lang: Optional[str] = None
     pages: list[MatchPhotoPage] = Field(default_factory=list)
     detected: Optional[dict] = None
 
-    @field_validator("locale", mode="before")
+    @field_validator("locale", "target_lang", mode="before")
     @classmethod
     def _validate_locale(cls, value):
-        return _normalize_locale(value)
+        return _clean_locale_hint(value)
+
+    def resolved_locale(self) -> str:
+        return _resolve_locale(self.target_lang, self.locale, default=DEFAULT_TRANSLATE_LOCALE)
 
     @model_validator(mode="after")
     def _require_photo_and_pages(self):
@@ -1086,63 +1260,138 @@ def _normalize_image_payload(
 
 def _step1_prompt(locale: str = "en") -> str:
     prompt = SYSTEM_PROMPT_STEP1.strip()
-    if _normalize_locale(locale) == "ko":
+    code = _normalize_locale(locale)
+    if code == "ko":
         prompt = f"{prompt}\n{STEP1_KOREAN_INSTRUCTION.strip()}"
+    elif code != "en":
+        prompt = f"{prompt}\n" + _language_requirement(
+            code,
+            "equipment_detected, symptom_summary, and each follow_up_questions question and option",
+            "Keep the JSON keys exactly as specified.",
+        )
     return prompt
 
 
 def _step2_prompt(locale: str = "en") -> str:
     prompt = SYSTEM_PROMPT_STEP2.strip()
-    if _normalize_locale(locale) == "ko":
+    code = _normalize_locale(locale)
+    if code == "ko":
         prompt = f"{prompt}\n{STEP2_KOREAN_INSTRUCTION.strip()}"
+    elif code != "en":
+        prompt = f"{prompt}\n" + _language_requirement(
+            code,
+            "root_cause, each action label and instruction, and safety_note",
+            "Keep the JSON keys exactly as specified, and use null for safety_note only when "
+            "there is no safety note.",
+        )
     return prompt
 
 
 def _checklist_prompt(locale: str = "en") -> str:
     prompt = SYSTEM_PROMPT_CHECKLIST.strip()
-    if _normalize_locale(locale) == "ko":
+    code = _normalize_locale(locale)
+    if code == "ko":
         prompt = f"{prompt}\n{CHECKLIST_KOREAN_INSTRUCTION.strip()}"
+    elif code != "en":
+        prompt = f"{prompt}\n" + _language_requirement(
+            code,
+            "title, stage_title, summary, key_check, caution, stage, item, spec_or_target",
+            'Keep the JSON keys, "id", and "page_number" values (an integer or null) exactly '
+            'as specified, and use null for "caution" only when there is no caution.',
+        )
     return prompt
 
 
 def _translate_page_prompt(target_locale: str = "ko") -> str:
     prompt = SYSTEM_PROMPT_TRANSLATE_PAGE.strip()
-    if _normalize_locale(target_locale) == "ko":
+    code = _normalize_locale(target_locale)
+    if code == "ko":
         prompt = f"{prompt}\n{TRANSLATE_PAGE_KOREAN_INSTRUCTION.strip()}"
-    else:
+    elif code == "en":
         prompt = f"{prompt}\n{TRANSLATE_PAGE_ENGLISH_INSTRUCTION.strip()}"
+    else:
+        label = _language_label(code)
+        prompt = f"{prompt}\n" + (
+            f"Target language: {label}.\n"
+            f"Write \"translated_text\" in clear, natural {label} using standard technical terms, and keep exact\n"
+            "port names, part numbers, commands, error codes, numbers, and units intact\n"
+            "(for example: RST, X1, E-04, 220V, 1.2 Nm, esc -> ht).\n"
+            f"Write each \"key_terms\" entry in {label} but keep exact identifiers unchanged.\n"
+            "Keep the line breaks, bullet lists, and numbering from the source text.\n"
+        )
     return prompt
 
 
 def _translate_page_blocks_prompt(target_locale: str = "ko") -> str:
     prompt = SYSTEM_PROMPT_TRANSLATE_PAGE_BLOCKS.strip()
-    if _normalize_locale(target_locale) == "ko":
+    code = _normalize_locale(target_locale)
+    if code == "ko":
         prompt = f"{prompt}\n{TRANSLATE_PAGE_BLOCKS_KOREAN_INSTRUCTION.strip()}"
-    else:
+    elif code == "en":
         prompt = f"{prompt}\n{TRANSLATE_PAGE_BLOCKS_ENGLISH_INSTRUCTION.strip()}"
+    else:
+        label = _language_label(code)
+        prompt = f"{prompt}\n" + (
+            f"Target language: {label}.\n"
+            f"Write every \"translated\" value in clear, natural {label} using standard technical terms, and\n"
+            "keep exact port names, part numbers, commands, error codes, numbers, and units intact\n"
+            "(for example: RST, X1, E-04, 220V, 1.2 Nm, esc -> ht).\n"
+            "Keep each translation concise so it fits inside the original PDF text box without overflowing.\n"
+            f"Write each \"key_terms\" entry in {label} but keep exact identifiers unchanged.\n"
+        )
     return prompt
 
 
 def _translate_checklist_prompt(target_locale: str = "en") -> str:
     prompt = SYSTEM_PROMPT_TRANSLATE_CHECKLIST.strip()
-    if _normalize_locale(target_locale) == "ko":
+    code = _normalize_locale(target_locale)
+    if code == "ko":
         prompt = f"{prompt}\n{TRANSLATE_CHECKLIST_KOREAN_INSTRUCTION.strip()}"
-    else:
+    elif code == "en":
         prompt = f"{prompt}\n{TRANSLATE_CHECKLIST_ENGLISH_INSTRUCTION.strip()}"
+    else:
+        label = _language_label(code)
+        prompt = f"{prompt}\n" + (
+            f"Target language: {label}.\n"
+            f"Write every translated string value in clear, natural {label} using standard technical terms,\n"
+            "and keep exact model names, port names, part numbers, commands, error codes, numbers, and\n"
+            "units intact (for example: RST, X1, E-04, 220V, 1.2 Nm, esc -> ht).\n"
+            "Keep each \"stage_title\" short like the source, and keep \"item\" and \"spec_or_target\" concise\n"
+            "for field use.\n"
+        )
     return prompt
 
 
 def _match_keywords_prompt(locale: str = "ko") -> str:
     prompt = SYSTEM_PROMPT_MATCH_PHOTO_KEYWORDS.strip()
-    if _normalize_locale(locale) == "ko":
+    code = _normalize_locale(locale)
+    if code == "ko":
         prompt = f"{prompt}\n{MATCH_KEYWORDS_KOREAN_INSTRUCTION.strip()}"
+    elif code != "en":
+        label = _language_label(code)
+        prompt = f"{prompt}\n" + (
+            f"Language requirement: {label}.\n"
+            f"Write \"part\" and \"summary\" in natural {label}. Keep \"keywords\" mostly in English "
+            "(and any other\nlanguage printed in the manual) because they are used to search the manual "
+            "text. Keep \"labels\"\nexactly as printed on the part.\n"
+        )
     return prompt
 
 
 def _match_photo_prompt(locale: str = "ko") -> str:
     prompt = SYSTEM_PROMPT_MATCH_PHOTO.strip()
-    if _normalize_locale(locale) == "ko":
+    code = _normalize_locale(locale)
+    if code == "ko":
         prompt = f"{prompt}\n{MATCH_PHOTO_KOREAN_INSTRUCTION.strip()}"
+    elif code != "en":
+        label = _language_label(code)
+        prompt = f"{prompt}\n" + (
+            f"Language requirement: {label}.\n"
+            "Write every human-readable string (detected.part, detected.summary, section_title, reason, "
+            f"each\ncautions entry, and labels that are not printed text) in clear, natural {label}. "
+            "Keep printed\nlabels, port names, part numbers, commands, error codes, numbers, and units "
+            "exactly as shown.\nKeep JSON keys and \"manual\"/\"page\" values unchanged.\n"
+        )
     return prompt
 
 
@@ -1192,7 +1441,7 @@ async def diagnose_step1(req: Step1Request, request: Request):
                     }
                 }
             )
-        return await _generate_json_with_gemini(api_key, _step1_prompt(req.locale), parts)
+        return await _generate_json_with_gemini(api_key, _step1_prompt(req.resolved_locale()), parts)
     except HTTPException:
         raise
     except Exception as e:
@@ -1250,7 +1499,7 @@ async def diagnose_step2(req: Step2Request, request: Request):
                     }
                 }
             )
-        prescription = await _generate_json_with_gemini(api_key, _step2_prompt(req.locale), parts)
+        prescription = await _generate_json_with_gemini(api_key, _step2_prompt(req.resolved_locale()), parts)
         # 피드백(/api/feedback)에서 처방과 결과를 연결할 수 있도록 진단 ID를 부여한다.
         prescription.setdefault("diagnosis_id", str(uuid.uuid4()))
         prescription["matched_fixes_count"] = len(similar_fixes)
@@ -2170,7 +2419,7 @@ async def build_manual_checklist(req: ManualChecklistRequest, request: Request):
             manual_context=manual_context[:MAX_MANUAL_CHARS]
         )
         parts = [{"text": prompt}]
-        result = await _generate_json_with_gemini(api_key, _checklist_prompt(req.locale), parts)
+        result = await _generate_json_with_gemini(api_key, _checklist_prompt(req.resolved_locale()), parts)
         return _normalize_checklist_page_numbers(result)
     except HTTPException:
         raise
@@ -2192,6 +2441,7 @@ async def translate_manual_page(req: ManualTranslatePageRequest, request: Reques
         )
     api_key = _get_gemini_api_key()
     try:
+        target_locale = req.resolved_target_locale()
         blocks = req.resolved_blocks()
         equipment = (req.equipment or "").strip()
         if blocks:
@@ -2205,7 +2455,7 @@ async def translate_manual_page(req: ManualTranslatePageRequest, request: Reques
             )
             parts = [{"text": prompt}]
             result = await _generate_json_with_gemini(
-                api_key, _translate_page_blocks_prompt(req.target_locale), parts
+                api_key, _translate_page_blocks_prompt(target_locale), parts
             )
             translated_blocks: list[dict] = []
             key_terms: list[str] = []
@@ -2219,7 +2469,7 @@ async def translate_manual_page(req: ManualTranslatePageRequest, request: Reques
             )
             return {
                 "page_number": req.page_number,
-                "target_locale": req.target_locale,
+                "target_locale": target_locale,
                 "translated_blocks": translated_blocks,
                 "translated_text": translated_text,
                 "key_terms": key_terms,
@@ -2235,7 +2485,7 @@ async def translate_manual_page(req: ManualTranslatePageRequest, request: Reques
         )
         parts = [{"text": prompt}]
         result = await _generate_json_with_gemini(
-            api_key, _translate_page_prompt(req.target_locale), parts
+            api_key, _translate_page_prompt(target_locale), parts
         )
         translated = ""
         key_terms = []
@@ -2248,7 +2498,7 @@ async def translate_manual_page(req: ManualTranslatePageRequest, request: Reques
             key_terms = _sanitize_key_terms(result.get("key_terms"))
         return {
             "page_number": req.page_number,
-            "target_locale": req.target_locale,
+            "target_locale": target_locale,
             "translated_text": translated,
             "key_terms": key_terms,
         }
@@ -2276,11 +2526,12 @@ async def translate_manual_checklist(req: TranslateChecklistRequest, request: Re
         checklist_json = json.dumps(source, ensure_ascii=False)
         prompt = TRANSLATE_CHECKLIST_USER_TEMPLATE.format(checklist_json=checklist_json)
         parts = [{"text": prompt}]
+        target_locale = req.resolved_target_locale()
         result = await _generate_json_with_gemini(
-            api_key, _translate_checklist_prompt(req.target_locale), parts
+            api_key, _translate_checklist_prompt(target_locale), parts
         )
         translated = _merge_translated_checklist(source, result)
-        translated["target_locale"] = req.target_locale
+        translated["target_locale"] = target_locale
         return translated
     except HTTPException:
         raise
@@ -2475,13 +2726,14 @@ async def extract_manual_photo_keywords(req: ManualPhotoKeywordsRequest, request
             {"inlineData": {"mimeType": mime_type, "data": image_data}},
         ]
         result = await _generate_json_with_gemini(
-            api_key, _match_keywords_prompt(req.locale), parts
+            api_key, _match_keywords_prompt(req.resolved_locale()), parts
         )
         result = result if isinstance(result, dict) else {}
         detected = _sanitize_detected(result)
         return {
             "detected": detected,
             "keywords": _sanitize_match_keywords(result.get("keywords")),
+            "target_locale": req.resolved_locale(),
         }
     except HTTPException:
         raise
@@ -2529,10 +2781,11 @@ async def match_manual_photo_to_pages(req: ManualMatchPhotoRequest, request: Req
             {"text": prompt},
             {"inlineData": {"mimeType": mime_type, "data": image_data}},
         ]
-        result = await _generate_json_with_gemini(api_key, _match_photo_prompt(req.locale), parts)
+        result = await _generate_json_with_gemini(api_key, _match_photo_prompt(req.resolved_locale()), parts)
         normalized = _normalize_match_photo_result(result, pages, fallback)
         normalized["pages_considered"] = len(pages)
         normalized["manual_name"] = manual_name
+        normalized["target_locale"] = req.resolved_locale()
         return normalized
     except HTTPException:
         raise
