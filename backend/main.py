@@ -1,3 +1,4 @@
+import asyncio
 import hmac
 import io
 import json
@@ -179,20 +180,58 @@ def _get_gemini_api_key() -> str:
     return api_key
 
 
+GEMINI_FALLBACK_MODELS = [GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+RETRYABLE_GEMINI_STATUS = {404, 429, 500, 502, 503, 504}
+
+
 async def _generate_json_with_gemini(api_key: str, system_prompt: str, parts: list[dict]) -> dict:
-    """Call Gemini generateContent with JSON output mode and parse the JSON reply."""
+    """Call Gemini generateContent with JSON output mode, retrying transient 503/429
+    errors and falling back across backup Gemini models when the primary is overloaded."""
     payload = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseMimeType": "application/json"},
     }
     headers = {"x-goog-api-key": api_key}
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(GEMINI_API_URL, headers=headers, json=payload)
-        resp.raise_for_status()
-        data = resp.json()
-    text = data["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text)
+    attempts = [
+        (GEMINI_MODEL, 0.0),
+        (GEMINI_MODEL, 0.7),
+        ("gemini-2.5-flash", 0.3),
+        ("gemini-2.5-flash-lite", 0.3),
+    ]
+    last_error: Optional[Exception] = None
+    async with httpx.AsyncClient(timeout=28.0) as client:
+        for model_name, delay in attempts:
+            if delay > 0:
+                await asyncio.sleep(delay)
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                if model_name != GEMINI_MODEL
+                else GEMINI_API_URL
+            )
+            try:
+                resp = await client.post(url, headers=headers, json=payload)
+                if resp.status_code in RETRYABLE_GEMINI_STATUS:
+                    logger.warning("Gemini %s returned HTTP %s; trying next fallback", model_name, resp.status_code)
+                    last_error = httpx.HTTPStatusError(
+                        f"Gemini {model_name} HTTP {resp.status_code}",
+                        request=resp.request,
+                        response=resp,
+                    )
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
+                return json.loads(text)
+            except (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError) as exc:
+                logger.warning("Gemini %s transient network error: %s", model_name, exc)
+                last_error = exc
+                continue
+    logger.error("All Gemini attempts failed: %s", last_error)
+    raise HTTPException(
+        status_code=503,
+        detail="AI server is temporarily busy. Please try again in a moment.",
+    )
 
 
 # --- PartSnap: worldwide language support ---
