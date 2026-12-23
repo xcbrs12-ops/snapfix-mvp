@@ -5740,6 +5740,7 @@
 
       let xlsxLoaderPromise = null;
       let exportStatusTimer = null;
+      let xlLocaleOverride = "";
 
       function pad2(n) {
         return (n < 10 ? "0" : "") + n;
@@ -5767,7 +5768,7 @@
       }
 
       function xl(key, vars) {
-        const code = exportLang();
+        const code = (xlLocaleOverride && EXPORT_I18N[xlLocaleOverride]) ? xlLocaleOverride : exportLang();
         const dict = EXPORT_I18N[code] || {};
         const fallback = EXPORT_I18N.en || {};
         const ko = EXPORT_I18N.ko || {};
@@ -6326,29 +6327,47 @@
         return rows;
       }
 
+      function withXlLocale(code, task) {
+        xlLocaleOverride = canonicalTargetLang(code) || "";
+        return Promise.resolve().then(task).then(function (result) {
+          xlLocaleOverride = "";
+          return result;
+        }, function (err) {
+          xlLocaleOverride = "";
+          throw err;
+        });
+      }
+
+      // Diagnosis content is generated in the UI language (ko/en); match, checklist and
+      // page translation content follow the selected translation language.
       function exportDiagnosisWorkbook() {
         if (!state.prescription) return;
         const snapshot = buildDiagnosisWorkLog();
         snapshot.status = state.feedbackDone === true ? "solved" : (state.feedbackDone === false ? "unsolved" : "check");
         snapshot.note = state.feedbackNote || "";
-        runExport(async function () {
-          await saveWorkbook([{ name: xl("sheetDiag"), rows: buildDiagnosisSheetRows(snapshot) }], "PartSnap_Diagnosis");
+        runExport(function () {
+          return withXlLocale(lang, async function () {
+            await saveWorkbook([{ name: xl("sheetDiag"), rows: buildDiagnosisSheetRows(snapshot) }], "PartSnap_Diagnosis");
+          });
         });
       }
 
       function exportMatchWorkbook() {
         const snapshot = buildMatchWorkLog();
         if (!snapshot) return;
-        runExport(async function () {
-          await saveWorkbook([{ name: xl("sheetMatch"), rows: buildMatchSheetRows(snapshot) }], "PartSnap_PhotoMatch");
+        runExport(function () {
+          return withXlLocale(translateLang, async function () {
+            await saveWorkbook([{ name: xl("sheetMatch"), rows: buildMatchSheetRows(snapshot) }], "PartSnap_PhotoMatch");
+          });
         });
       }
 
       function exportChecklistWorkbook() {
         if (!state.manualChecklist) return;
-        const sheets = buildChecklistSheets();
-        runExport(async function () {
-          await saveWorkbook(sheets, "PartSnap_Checklist");
+        runExport(function () {
+          return withXlLocale(translateLang, async function () {
+            await saveWorkbook(buildChecklistSheets(), "PartSnap_Checklist");
+          });
         });
       }
 
@@ -6357,9 +6376,11 @@
           showExportStatus("workLogEmpty", "info");
           return;
         }
-        const rows = buildWorkLogSheetRows();
-        runExport(async function () {
-          await saveWorkbook([{ name: xl("sheetLog"), rows: rows, autofilterRow: 3 }], "PartSnap_WorkLog");
+        runExport(function () {
+          return withXlLocale(lang, async function () {
+            const rows = buildWorkLogSheetRows();
+            await saveWorkbook([{ name: xl("sheetLog"), rows: rows, autofilterRow: 3 }], "PartSnap_WorkLog");
+          });
         });
       }
 
