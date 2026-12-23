@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>SnapFix — Physical AI Debugger</title>
+  <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
   <style>
     :root {
       --ground: #F6F7F9;
@@ -132,6 +132,30 @@
       font-size: 13px;
       color: var(--quiet);
     }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--key);
+      color: var(--on-key);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .cta.secondary {
+      background: var(--fill);
+      color: var(--text);
+      font-size: 14px;
+      min-height: 46px;
+    }
+    .ctaRow { display: flex; flex-wrap: wrap; gap: 10px; }
     .grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -234,7 +258,7 @@
 <body>
   <div class="wrap">
     <div class="nav">
-      <div class="brand">SnapFix</div>
+      <div class="brand">PartSnap</div>
       <div class="nav-right">
         <div class="langSwitch" role="group" aria-label="Language / 언어">
           <button type="button" data-lang="ko">한국어</button>
@@ -245,8 +269,12 @@
     </div>
 
     <div class="card hero">
-      <h1><span data-i18n="heroTitle1">One photo.</span><br><span data-i18n="heroTitle2">Exact fix. Zero guesswork.</span></h1>
-      <p data-i18n="heroBody">SnapFix is a unified AI debugger for industrial, medical/MRI, lab, CNC, HVAC, and 3D printing equipment. Add a photo and symptom, answer two follow-up checks, and get a 3-step prescription with safety warnings — grounded in your service manuals.</p>
+      <h1><span data-i18n="heroTitle1">Take a photo of the part.</span><br><span data-i18n="heroTitle2">Its manual page opens, translated.</span></h1>
+      <p data-i18n="heroBody">PartSnap keeps your installation manuals in the browser. Upload a PDF manual once, tap it in the library, and photograph the component, wiring, connector, or valve you are installing. PartSnap finds the matching manual page and opens it with Korean overlay translation, installation flowchart, and field checklist. A fault-diagnosis mode is included too.</p>
+      <div class="ctaRow">
+        <a class="cta" href="/app?lang=ko" data-i18n="openApp">📘 Open PartSnap (manual library)</a>
+        <a class="cta secondary" href="/app?lang=ko&tab=diagnosis" data-i18n="openDiagnosis">🔧 Fault diagnosis</a>
+      </div>
       <div class="coverage" data-i18n="coverage">Industrial · Medical / MRI · Lab · CNC · HVAC · 3D Printing</div>
       <div id="workflow" class="grid"></div>
     </div>
@@ -257,20 +285,20 @@
         <div class="price-card">
           <div style="font-size:13px;font-weight:700;" data-i18n="planFree">Free</div>
           <div class="price-num">$0</div>
-          <div class="d" data-i18n="freeDesc">3 diagnoses / month. Share a fix card to unlock +2 bonus scans.</div>
+          <div class="d" data-i18n="freeDesc">Manual library, photo match, and page translation within the daily free limit.</div>
         </div>
         <div class="price-card featured">
           <div style="font-size:13px;font-weight:700;" data-i18n="planPro">Pro</div>
           <div class="price-num">$19<span style="font-size:13px;font-weight:500;" data-i18n="perMonth">/mo</span></div>
-          <div class="d" data-i18n="proDesc">Unlimited photo scans, service-manual RAG, and 3-step prescriptions with safety warnings.</div>
+          <div class="d" data-i18n="proDesc">Unlimited photo matching, page translation, installation checklists, and service-manual search.</div>
         </div>
         <div class="price-card">
           <div style="font-size:13px;font-weight:700;" data-i18n="planTeam">Team</div>
           <div class="price-num">$49<span style="font-size:13px;font-weight:500;" data-i18n="perMonth">/mo</span></div>
-          <div class="d" data-i18n="teamDesc">Everything in Pro + shared equipment library and client-ready PDF reports.</div>
+          <div class="d" data-i18n="teamDesc">Everything in Pro + shared equipment manual library and client-ready PDF reports.</div>
         </div>
       </div>
-      <p class="testerNote" data-i18n="testerNote">Have a 30-day tester code? Redeem it in the SnapFix app for a 30-day tester pass.</p>
+      <p class="testerNote" data-i18n="testerNote">Have a 30-day tester code? Redeem it in the PartSnap app for a 30-day tester pass.</p>
     </div>
 
     <div class="card">
@@ -291,57 +319,61 @@
   <script>
     const I18N = {
       en: {
-        pageTitle: "SnapFix — Equipment & Field Service AI Debugger",
+        pageTitle: "PartSnap — Field Installation Manuals · Photo Part Match · Instant Translation",
         earlyAccess: "Early Access",
-        heroTitle1: "One photo.",
-        heroTitle2: "Exact fix. Zero guesswork.",
-        heroBody: "SnapFix is a unified AI debugger for industrial, medical/MRI, lab, CNC, HVAC, and 3D printing equipment. Add a photo and symptom, answer two follow-up checks, and get a 3-step prescription with safety warnings — grounded in your service manuals.",
+        heroTitle1: "Take a photo of the part.",
+        heroTitle2: "Its manual page opens, translated.",
+        heroBody: "PartSnap keeps your installation manuals in the browser. Upload a PDF manual once, tap it in the library, and photograph the component, wiring, connector, or valve you are installing. PartSnap finds the matching manual page and opens it with Korean overlay translation, installation flowchart, and field checklist. A fault-diagnosis mode is included too.",
+        openApp: "📘 Open PartSnap (manual library)",
+        openDiagnosis: "🔧 Fault diagnosis",
         coverage: "Industrial · Medical / MRI · Lab · CNC · HVAC · 3D Printing",
         pricingTitle: "Simple global pricing",
         planFree: "Free",
         planPro: "Pro",
         planTeam: "Team",
         perMonth: "/mo",
-        freeDesc: "3 diagnoses / month. Share a fix card to unlock +2 bonus scans.",
-        proDesc: "Unlimited photo scans, service-manual RAG, and 3-step prescriptions with safety warnings.",
-        teamDesc: "Everything in Pro + shared equipment library and client-ready PDF reports.",
-        testerNote: "Have a 30-day tester code? Redeem it in the SnapFix app for a 30-day tester pass.",
+        freeDesc: "Manual library, photo match, and page translation within the daily free limit.",
+        proDesc: "Unlimited photo matching, page translation, installation checklists, and service-manual search.",
+        teamDesc: "Everything in Pro + shared equipment manual library and client-ready PDF reports.",
+        testerNote: "Have a 30-day tester code? Redeem it in the PartSnap app for a 30-day tester pass.",
         waitlistTitle: "Join the waitlist",
         waitlistSub: "Get early access + 1 month of Pro free when we launch.",
         emailPlaceholder: "you@example.com",
         requestAccess: "Request Access",
         waitlistDone: "You're on the list! We'll send your invite soon.",
         steps: [
-          { k: "01 · PHOTO + SYMPTOM", v: "Equipment & fault capture", d: "Snap a nameplate, error code, wiring panel, or failed print and add the equipment name, model/spec, and symptom." },
-          { k: "02 · FOLLOW-UP Q&A + MANUAL RAG", v: "Two sharp checks, manual-grounded", d: "Answer two targeted yes/no checks and pull the exact ports, voltages, and procedures from your uploaded service manual." },
-          { k: "03 · 3-STEP PRESCRIPTION + SAFETY", v: "Numbers you can type", d: "Returns a 3-step fix with exact parameter changes or part specs, plus safety warnings (LOTO, interlocks, cryogen)." }
+          { k: "01 · MANUAL LIBRARY", v: "Upload a PDF manual once", d: "Drop an installation guide or work sheet PDF into the browser library. The file and page text stay on your device (IndexedDB) and remain as a card you can tap later — no re-upload on site." },
+          { k: "02 · PHOTO THE PART", v: "Tap the manual → take a photo", d: "Select the manual, then photograph the component, wiring, connector, valve, or label with your camera. AI reads the label and structure and ranks the matching manual pages." },
+          { k: "03 · PAGE + TRANSLATION", v: "Original page opens, translated in place", d: "The top page opens with Korean overlay translation. Toggle original/translation, step through nearby pages, and build the installation flowchart and field checklist from the same manual." }
         ]
       },
       ko: {
-        pageTitle: "SnapFix — 현장·장비 AI 디버거",
+        pageTitle: "PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역",
         earlyAccess: "얼리 액세스",
-        heroTitle1: "사진 한 장.",
-        heroTitle2: "정확한 해결책. 추측은 끝.",
-        heroBody: "SnapFix는 산업 설비, 의료·MRI, 실험실 장비, CNC, HVAC, 3D 프린터까지 모든 장비를 하나의 흐름으로 진단하는 AI 디버거입니다. 사진과 증상을 올리고 확인 질문 2개에 답하면 서비스 매뉴얼에 근거한 3단계 처방과 안전 경고를 받아볼 수 있습니다.",
+        heroTitle1: "부품을 찍으면,",
+        heroTitle2: "그 부위 매뉴얼 페이지가 번역되어 바로 열립니다.",
+        heroBody: "PartSnap은 설치 매뉴얼을 브라우저에 보관해 두는 현장 설치 도우미입니다. PDF 매뉴얼을 한 번 올려 목록에 저장해 두고, 설치 중인 부품·배선·커넥터·밸브를 찍으면 해당 매뉴얼에서 그 부위의 페이지를 찾아 원문 페이지와 한국어 오버레이 번역을 바로 띄웁니다. 설치 순서도·현장 체크리스트도 같은 매뉴얼로 바로 만들고, 고장 진단 모드도 함께 씁니다.",
+        openApp: "📘 PartSnap 열기 (매뉴얼 보관함)",
+        openDiagnosis: "🔧 고장 진단",
         coverage: "산업 설비 · 의료 / MRI · 실험실 · CNC · HVAC · 3D 프린팅",
         pricingTitle: "간단한 글로벌 요금제",
         planFree: "무료",
         planPro: "Pro",
         planTeam: "Team",
         perMonth: "/월",
-        freeDesc: "월 3회 진단. 해결 카드를 공유하면 추가 스캔 2회를 드립니다.",
-        proDesc: "무제한 사진 스캔 + 서비스 매뉴얼 RAG + 안전 경고 포함 3단계 처방.",
-        teamDesc: "Pro의 모든 기능 + 공유 장비 라이브러리, 고객용 PDF 리포트.",
-        testerNote: "30일 테스터 코드가 있나요? SnapFix 앱에서 등록하면 30일 테스터 패스를 사용할 수 있어요.",
+        freeDesc: "매뉴얼 보관함·사진 부위 매칭·페이지 번역을 일일 무료 한도 내에서 사용.",
+        proDesc: "무제한 사진 매칭, 페이지 번역, 설치 체크리스트, 서비스 매뉴얼 검색.",
+        teamDesc: "Pro의 모든 기능 + 공유 장비 매뉴얼 보관함, 고객용 PDF 리포트.",
+        testerNote: "30일 테스터 코드가 있나요? PartSnap 앱에서 등록하면 30일 테스터 패스를 사용할 수 있어요.",
         waitlistTitle: "웨이트리스트 신청",
         waitlistSub: "출시와 동시에 얼리 액세스와 Pro 1개월 무료 이용권을 드립니다.",
         emailPlaceholder: "you@example.com",
         requestAccess: "액세스 신청",
         waitlistDone: "신청이 완료되었습니다! 곧 초대 링크를 보내드릴게요.",
         steps: [
-          { k: "01 · 사진 + 증상", v: "장비·고장 부위 촬영", d: "명판, 에러 코드, 배선반, 출력 실패 부위를 찍고 장비명·모델·스펙·증상을 적습니다." },
-          { k: "02 · 역추적 Q&A + 매뉴얼 RAG", v: "질문 2개와 서비스 매뉴얼 근거", d: "핵심 질문 2개에 답하면 업로드한 서비스 매뉴얼의 실제 포트·전압·절차를 찾아냅니다." },
-          { k: "03 · 3단계 처방 + 안전 경고", v: "바로 입력할 수 있는 수치", d: "정확한 파라미터 변경값이나 부품 스펙을 3단계로 제시하고, LOTO·인터록·극저온 등 안전 경고를 함께 알려 줍니다." }
+          { k: "01 · 매뉴얼 보관함", v: "PDF 매뉴얼을 한 번만 올려 저장", d: "설치 가이드·작업도 PDF를 브라우저 보관함에 넣으면 파일과 페이지 텍스트가 이 기기(IndexedDB)에 저장되고, 목록 카드로 남아 현장에서 다시 올리지 않고 클릭해 씁니다." },
+          { k: "02 · 부위 사진 촬영", v: "매뉴얼 클릭 → 바로 사진 찍기", d: "저장된 매뉴얼을 클릭하면 카메라 촬영 버튼이 바로 열립니다. 설치 중인 부품·배선·커넥터·밸브·라벨을 찍으면 AI가 라벨과 구조를 읽어 매뉴얼에서 관련 페이지 순위를 찾습니다." },
+          { k: "03 · 원문 + 번역", v: "해당 페이지가 한국어 오버레이 번역으로", d: "1순위 페이지가 원문 그대로 열리고 같은 위치에 한국어 번역이 겹쳐 표시됩니다. 원문/번역을 토글하고 앞뒤 페이지를 넘기며, 같은 매뉴얼로 설치 순서도와 현장 체크리스트도 만들 수 있습니다." }
         ]
       }
     };
@@ -379,6 +411,17 @@
       });
     }
 
+    function updateAppLinks() {
+      document.querySelectorAll("a.cta").forEach((a) => {
+        const base = a.getAttribute("href") || "";
+        try {
+          const url = new URL(base, window.location.origin);
+          url.searchParams.set("lang", lang);
+          a.setAttribute("href", url.pathname + url.search);
+        } catch (e) {}
+      });
+    }
+
     function applyLang(next) {
       lang = next;
       try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
@@ -396,6 +439,7 @@
         btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
       renderSteps();
+      updateAppLinks();
       if (waitlistDone) {
         document.getElementById("status").textContent = t("waitlistDone");
       }

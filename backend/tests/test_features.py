@@ -2229,5 +2229,160 @@ class FeedbackLoopTests(BaseTest):
         self.assertEqual([row["id"] for row in fixes], ["1"])
 
 
+class PartSnapPhotoMatchTests(BaseTest):
+    PAGES = [
+        {"manual": 0, "page": 3, "text": "3.2 Power wiring. Connect the X1 connector from the main controller to J4 on the driver board. Torque M4 screws to 1.2 Nm."},
+        {"manual": 0, "page": 7, "text": "4.1 Cooling water loop. Open the blue return valve before starting the pump. Check for leaks at the quick coupler."},
+        {"manual": 0, "page": 12, "text": "7.3 Sensor harness. Plug the white 6-pin connector into CN2. Verify pin 1 is red."},
+    ]
+
+    def _post_match(self, payload, headers=None, url="/api/manuals/match-photo"):
+        hdrs = {"X-Forwarded-For": "10.88.0.1"}
+        if headers:
+            hdrs.update(headers)
+        return self.client.post(url, json=payload, headers=hdrs)
+
+    def test_match_photo_ranks_valid_pages_and_ignores_hallucinated_pages(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(
+            return_value={
+                "detected": {
+                    "part": "6-pin sensor harness",
+                    "equipment": "VIDA Cooling",
+                    "labels": ["CN2", "PWR"],
+                    "summary": "White connector near the driver board.",
+                },
+                "matches": [
+                    {"manual": 0, "page": 12, "confidence_pct": 93, "section_title": "Sensor harness", "reason": "CN2 matches the label in the photo.", "cautions": ["Pin 1 must be red."]},
+                    {"manual": 0, "page": 99, "confidence_pct": 80, "section_title": "Bogus", "reason": "not provided", "cautions": []},
+                    {"manual": 0, "page": 12, "confidence_pct": 50, "section_title": "Duplicate", "reason": "dup", "cautions": []},
+                    {"manual": 0, "page": 3, "confidence_pct": 140, "section_title": "Power wiring", "reason": "X1 connector visible.", "cautions": []},
+                ],
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self._post_match(
+                {
+                    "image_base64": "data:image/jpeg;base64,AAAA",
+                    "manual_name": "VIDA Cooling work sheet",
+                    "equipment": "VIDA Cooling",
+                    "locale": "ko-KR",
+                    "pages": self.PAGES,
+                }
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual([(m["page"], m["manual"]) for m in body["matches"]], [(12, 0), (3, 0)])
+        self.assertEqual(body["matches"][0]["confidence_pct"], 93)
+        self.assertEqual(body["matches"][0]["cautions"], ["Pin 1 must be red."])
+        self.assertEqual(body["matches"][1]["confidence_pct"], 100)
+        self.assertEqual(body["detected"]["part"], "6-pin sensor harness")
+        self.assertEqual(body["pages_considered"], 3)
+        system_prompt = mock_gen.await_args.args[1]
+        parts = mock_gen.await_args.args[2]
+        self.assertIn("PartSnap", system_prompt)
+        self.assertIn("Language requirement: Korean", system_prompt)
+        self.assertIn("VIDA Cooling work sheet", parts[0]["text"])
+        self.assertIn("[manual 0 | page 12]", parts[0]["text"])
+        self.assertEqual(parts[1]["inlineData"]["mimeType"], "image/jpeg")
+        self.assertEqual(parts[1]["inlineData"]["data"], "AAAA")
+
+    def test_match_photo_en_prompt_and_detected_fallback(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        mock_gen = AsyncMock(return_value={"detected": {}, "matches": []})
+        fallback = {
+            "part": "cooling return valve",
+            "equipment": "VIDA Cooling",
+            "labels": ["BLUE RETURN"],
+            "summary": "Blue valve on the rear panel.",
+        }
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self._post_match(
+                {
+                    "image_base64": "BBBB",
+                    "image_mime_type": "image/png",
+                    "locale": "en",
+                    "pages": self.PAGES,
+                    "detected": fallback,
+                },
+                headers={"X-Forwarded-For": "10.88.0.2"},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["matches"], [])
+        self.assertEqual(body["detected"]["part"], "cooling return valve")
+        self.assertEqual(body["detected"]["labels"], ["BLUE RETURN"])
+        system_prompt = mock_gen.await_args.args[1]
+        self.assertNotIn("Language requirement: Korean", system_prompt)
+        prompt_text = mock_gen.await_args.args[2][0]["text"]
+        self.assertIn("Photo pre-analysis", prompt_text)
+        self.assertEqual(mock_gen.await_args.args[2][1]["inlineData"]["mimeType"], "image/png")
+
+    def test_match_photo_validation_and_size_limit(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        missing_image = self._post_match(
+            {"pages": self.PAGES}, headers={"X-Forwarded-For": "10.88.0.3"}
+        )
+        self.assertEqual(missing_image.status_code, 422, missing_image.text)
+        no_pages = self._post_match(
+            {"image_base64": "AAAA", "pages": []}, headers={"X-Forwarded-For": "10.88.0.3"}
+        )
+        self.assertEqual(no_pages.status_code, 422, no_pages.text)
+        huge_pages = [
+            {"manual": 0, "page": i + 1, "text": ("Installation step. " * 120)} for i in range(80)
+        ]
+        too_big = self._post_match(
+            {"image_base64": "AAAA", "pages": huge_pages},
+            headers={"X-Forwarded-For": "10.88.0.3"},
+        )
+        self.assertEqual(too_big.status_code, 413, too_big.text)
+        self.assertIn("photo-keywords", too_big.json()["detail"])
+
+    def test_photo_keywords_cleans_and_caps_terms(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        raw_keywords = ["  CN2 ", "cn2", "x"] + [f"term{i}" for i in range(40)]
+        mock_gen = AsyncMock(
+            return_value={
+                "part": "6-pin connector",
+                "equipment": "VIDA",
+                "labels": ["CN2", " ", 5],
+                "keywords": raw_keywords,
+                "summary": "White connector.",
+            }
+        )
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            response = self._post_match(
+                {"image_base64": "AAAA", "manual_name": "VIDA work sheet", "locale": "ko"},
+                headers={"X-Forwarded-For": "10.88.0.4"},
+                url="/api/manuals/photo-keywords",
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["detected"]["part"], "6-pin connector")
+        self.assertEqual(body["detected"]["labels"], ["CN2"])
+        self.assertNotIn("cn2", body["keywords"][1:])
+        self.assertNotIn("x", body["keywords"])
+        self.assertEqual(len(body["keywords"]), snapfix_main.MAX_MATCH_KEYWORDS)
+        self.assertIn("Language requirement: Korean", mock_gen.await_args.args[1])
+
+    def test_match_photo_rate_limit_admin_exempt_and_free_capped(self):
+        os.environ["GEMINI_API_KEY"] = "test-key"
+        os.environ["DIAGNOSE_DAILY_LIMIT"] = "1"
+        mock_gen = AsyncMock(return_value={"detected": {}, "matches": []})
+        payload = {"image_base64": "AAAA", "pages": self.PAGES}
+        limit = 1 * snapfix_main.STEP2_LIMIT_MULTIPLIER * 2
+        with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
+            for _ in range(limit):
+                ok = self._post_match(payload, headers={"X-Forwarded-For": "10.88.0.5"})
+                self.assertEqual(ok.status_code, 200, ok.text)
+            limited = self._post_match(payload, headers={"X-Forwarded-For": "10.88.0.5"})
+            self.assertEqual(limited.status_code, 429, limited.text)
+            admin_headers = self._auth_admin()
+            admin_headers["X-Forwarded-For"] = "10.88.0.5"
+            for _ in range(limit + 2):
+                ok = self._post_match(payload, headers=admin_headers)
+                self.assertEqual(ok.status_code, 200, ok.text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>SnapFix 개인정보처리방침 · Privacy Policy</title>
-  <meta name="description" content="SnapFix 개인정보처리방침 / Privacy Policy">
+  <title>PartSnap 개인정보처리방침 · Privacy Policy</title>
+  <meta name="description" content="PartSnap 개인정보처리방침 / Privacy Policy">
   <style>
     :root {
       --ground: #F6F7F9;
@@ -75,7 +75,7 @@
 <body>
   <div class="wrap">
     <div class="nav">
-      <a class="brand" href="/">SnapFix</a>
+      <a class="brand" href="/">PartSnap</a>
       <div class="nav-right">
         <div class="langSwitch" role="group" aria-label="Language / 언어">
           <button type="button" data-set-lang="ko">한국어</button>
@@ -86,26 +86,26 @@
     </div>
 
     <div class="card" data-lang="ko">
-      <h1>SnapFix 개인정보처리방침</h1>
-      <p class="meta">시행일: 2026년 12월 21일 · 적용 대상: SnapFix Android 앱(com.snapfix.app) 및 웹 서비스(https://snapfix-mvp.vercel.app)</p>
-      <p>SnapFix(이하 "서비스")는 사진 한 장으로 장비 고장의 원인과 조치를 안내하는 장비·현장 서비스 AI 디버거입니다. 서비스는 회원가입이나 로그인이 없으며, 이 방침은 서비스가 어떤 정보를 어떤 목적으로 처리하고 어떻게 보호하는지 설명합니다.</p>
+      <h1>PartSnap 개인정보처리방침</h1>
+      <p class="meta">시행일: 2026년 12월 23일 · 적용 대상: PartSnap Android 앱(com.snapfix.app) 및 웹 서비스(https://snapfix-mvp.vercel.app)</p>
+      <p>PartSnap(이하 "서비스")은 현장 설치 매뉴얼을 보관해 두고, 부품·배선·커넥터·밸브 사진을 찍으면 해당 부위의 매뉴얼 페이지를 찾아 번역으로 보여 주는 현장 설치 보조 서비스입니다. 고장 진단 기능도 함께 제공합니다. 서비스는 회원가입이나 로그인이 없으며, 이 방침은 서비스가 어떤 정보를 어떤 목적으로 처리하고 어떻게 보호하는지 설명합니다.</p>
 
       <h2>1. 수집·이용하는 정보</h2>
       <ul>
-        <li><strong>사진</strong>: 사용자가 카메라로 촬영하거나 갤러리에서 선택한 고장·이상 부위 사진. 진단 결과를 만들기 위해 서버를 거쳐 Google Gemini API로 전송되어 분석됩니다. 서비스는 진단 이미지를 자체 데이터베이스에 저장하지 않습니다.</li>
+        <li><strong>사진</strong>: 사용자가 카메라로 촬영하거나 갤러리에서 선택한 부품·배선·설치 부위 또는 고장 부위 사진. 매뉴얼 페이지 매칭, 번역, 진단 결과를 만들기 위해 서버를 거쳐 Google Gemini API로 전송되어 분석됩니다. 서비스는 사진을 자체 데이터베이스에 저장하지 않습니다.</li>
         <li><strong>사용자가 입력한 내용</strong>: 장비명, 모델·스펙, 증상 메모, 해결 여부 피드백과 선택 메모. 진단 및 해결 사례 생성에 사용됩니다.</li>
-        <li><strong>선택 첨부 파일</strong>: 서비스 매뉴얼 PDF와 슬라이서 설정 파일(.gcode, .3mf). 슬라이서 파일은 서버 메모리에서 설정값만 추출하고 저장하지 않습니다. PDF 매뉴얼은 웹(/app)에서는 사용자 브라우저 안에서만 읽어 필요한 발췌 텍스트를 만들고, 모바일 앱에서는 서버 메모리에서 텍스트를 추출합니다. 파일 자체는 저장하지 않으며, 진단을 위해 추출된 발췌 텍스트만 Google Gemini API로 전송됩니다.</li>
+        <li><strong>매뉴얼 PDF와 첨부 파일</strong>: 서비스 매뉴얼 PDF와 슬라이서 설정 파일(.gcode, .3mf). 웹(/app)의 매뉴얼 보관함에 추가한 PDF는 사용자 브라우저의 저장 공간(IndexedDB)에만 보관되며 서버로 업로드되지 않습니다. 부위 사진 매칭, 페이지 번역, 설치 체크리스트 생성을 위해 브라우저에서 뽑아낸 페이지 텍스트와 요청한 사진만 Google Gemini API로 전송됩니다. 관리자가 서버 인덱싱을 실행한 경우에만 추출 텍스트가 Supabase에 저장됩니다. 슬라이서 파일은 서버 메모리에서 설정값만 추출하고 저장하지 않습니다.</li>
         <li><strong>진단 피드백</strong>: 진단 ID, 장비명, 해결/미해결 여부, 선택 메모, 증상 요약, 추정 원인, 조치 단계. Supabase의 <code>feedback_logs</code> 테이블에 저장되며, 같은 장비·증상의 다음 진단에 참고되고 해결된 사례는 이후 진단의 참고 자료로 사용됩니다.</li>
         <li><strong>기기 식별자(X-Device-Id)</strong>: 앱 또는 브라우저가 무작위로 만들어 기기에 저장하는 값(예: <code>sf-xxxxxxxx-xxxx</code>). 로그인 없이 일일 무료 사용 한도를 적용하고 30일 테스터 패스를 연결하는 데 쓰입니다. 광고나 사용자 추적에는 사용하지 않습니다.</li>
         <li><strong>테스터 코드 정보</strong>: 등록한 테스터 코드, 기기 식별자, (입력한 경우) 이메일 주소, 활성화일·만료일. Supabase의 <code>tester_codes</code>·<code>tester_redemptions</code> 테이블에 저장됩니다. 모바일 앱은 코드 등록 시 이메일을 입력받지 않습니다.</li>
         <li><strong>접속 IP 주소</strong>: 무료 이용 한도(24시간 기준) 적용과 부정 이용 방지를 위해 서버에서 일시적으로 처리되며, 24시간 한도가 지나면 함께 사라집니다.</li>
-        <li><strong>기기에만 저장되는 정보</strong>: 기기 식별자, 언어 설정, 오늘 사용 횟수, 설치 체크리스트 상태, 진단 기록과 장비 프로필(모바일 앱의 "내 장비 DB"), 웹 랜딩의 웨이트리스트 이메일. 이러한 정보는 사용자 기기 또는 브라우저의 저장 공간에만 보관되며 서버로 전송되지 않습니다.</li>
+        <li><strong>기기에만 저장되는 정보</strong>: 기기 식별자, 언어 설정, 오늘 사용 횟수, 설치 체크리스트 상태, 매뉴얼 보관함의 PDF 파일과 페이지별 추출 텍스트(IndexedDB), 진단 기록과 장비 프로필(모바일 앱의 "내 장비 DB"), 웹 랜딩의 웨이트리스트 이메일. 이러한 정보는 사용자 기기 또는 브라우저의 저장 공간에만 보관되며 서버로 전송되지 않습니다.</li>
         <li><strong>관리자 전용 매뉴얼 인덱스</strong>: 관리자가 <code>/admin</code>에서 직접 등록한 서비스 매뉴얼 문서와 텍스트 조각은 Supabase의 <code>manual_documents</code>·<code>manual_chunks</code> 테이블에 저장됩니다. 일반 사용자가 첨부한 PDF는 이곳에 저장되지 않습니다.</li>
       </ul>
 
       <h2>2. 정보를 처리하는 제3자 서비스</h2>
       <ul>
-        <li><strong>Google Gemini API (Google LLC)</strong>: 사진, 입력 텍스트, 매뉴얼 발췌를 전송하여 진단, 해결책 생성, 체크리스트·번역 결과를 요청합니다. 전송된 정보는 Google의 API 약관 및 개인정보처리방침에 따라 처리됩니다.</li>
+        <li><strong>Google Gemini API (Google LLC)</strong>: 사진, 입력 텍스트, 매뉴얼 페이지 텍스트를 전송하여 부위 매칭, 페이지 번역, 설치 체크리스트, 진단·해결책 결과를 요청합니다. 전송된 정보는 Google의 API 약관 및 개인정보처리방침에 따라 처리됩니다.</li>
         <li><strong>Supabase (Supabase Inc.)</strong>: 진단 피드백, 테스터 코드 정보, 관리자 매뉴얼 인덱스를 저장합니다. 프로젝트 리전은 eu-west-2(영국 런던)입니다.</li>
         <li><strong>Vercel Inc.</strong>: 웹 페이지와 API 서버를 호스팅합니다.</li>
       </ul>
@@ -118,7 +118,7 @@
       <ul>
         <li>진단 피드백(해결 사례 DB): 해결 사례 참고 목적으로 보관하며, 삭제를 요청하면 지체 없이 삭제합니다.</li>
         <li>테스터 코드 정보: 만료 후에도 보관할 수 있으며, 삭제를 요청하면 삭제합니다.</li>
-        <li>진단 사진, 매뉴얼 PDF, 슬라이서 파일: 서버에 저장하지 않습니다.</li>
+        <li>사진, 매뉴얼 PDF 파일, 슬라이서 파일: 서버에 저장하지 않습니다. 웹 매뉴얼 보관함의 PDF는 브라우저 저장 공간(IndexedDB)에만 있습니다.</li>
         <li>기기에만 저장되는 정보: 앱을 삭제하거나 브라우저 저장 데이터를 삭제하면 바로 지워집니다.</li>
         <li>IP 한도 기록: 최대 24시간 동안만 유지됩니다.</li>
       </ul>
@@ -140,32 +140,32 @@
 
       <h2>10. 문의처</h2>
       <div class="contact">
-        SnapFix · 이메일: <a href="mailto:xcvrs12@gmail.com">xcvrs12@gmail.com</a><br>
+        PartSnap · 이메일: <a href="mailto:xcvrs12@gmail.com">xcvrs12@gmail.com</a><br>
         <span class="quiet">Google Play 개발자: 황구할배</span>
       </div>
     </div>
 
     <div class="card" data-lang="en">
-      <h1>SnapFix Privacy Policy</h1>
-      <p class="meta">Effective date: December 21, 2026 · Applies to: SnapFix Android app (com.snapfix.app) and the web service (https://snapfix-mvp.vercel.app)</p>
-      <p>SnapFix ("the Service") is an AI debugger for industrial, medical, lab, and field-service equipment: you add one photo and get the likely cause and concrete actions. The Service has no sign-up or login. This policy explains what information the Service processes, why, and how it is protected.</p>
+      <h1>PartSnap Privacy Policy</h1>
+      <p class="meta">Effective date: December 23, 2026 · Applies to: PartSnap Android app (com.snapfix.app) and the web service (https://snapfix-mvp.vercel.app)</p>
+      <p>PartSnap ("the Service") helps field technicians keep installation manuals on hand: photograph a component, wiring, connector, or valve and the Service finds the matching manual page and shows it with translation. It also includes a fault-diagnosis mode. The Service has no sign-up or login. This policy explains what information the Service processes, why, and how it is protected.</p>
 
       <h2>1. Information we process</h2>
       <ul>
-        <li><strong>Photos</strong>: a photo of the fault that you take with the camera or pick from your gallery. It is sent through our server to the Google Gemini API to generate the diagnosis. We do not store diagnosis photos in our database.</li>
+        <li><strong>Photos</strong>: a photo of an installed part, wiring, or fault that you take with the camera or pick from your gallery. It is sent through our server to the Google Gemini API to match manual pages, translate, and generate the diagnosis. We do not store photos in our database.</li>
         <li><strong>Text you enter</strong>: equipment name, model/spec, symptom notes, and fix feedback with an optional note. Used to generate diagnoses and the solved-fix database.</li>
-        <li><strong>Optional attachments</strong>: a service manual PDF and slicer settings files (.gcode, .3mf). Slicer files are parsed in server memory for settings only and are not stored. PDF manuals are read only inside your browser on the web app (/app), or parsed in server memory on the mobile app. The file itself is not stored; only the extracted excerpt text is sent to the Google Gemini API for diagnosis.</li>
+        <li><strong>Manual PDFs and attachments</strong>: a service manual PDF and slicer settings files (.gcode, .3mf). PDFs added to the web app's manual library (/app) stay only in your browser storage (IndexedDB) and are not uploaded to the server. Only the page text extracted in your browser, together with the photo you request matching for, is sent to the Google Gemini API for page matching, translation, and installation checklists. Extracted text is stored in Supabase only when an administrator runs server indexing. Slicer files are parsed in server memory for settings only and are not stored.</li>
         <li><strong>Diagnosis feedback</strong>: diagnosis ID, equipment name, solved/not-solved flag, optional note, symptom summary, likely root cause, and action steps. Stored in the Supabase <code>feedback_logs</code> table and used to improve future diagnoses for the same equipment and symptom; solved cases are used as reference for later diagnoses.</li>
         <li><strong>Device identifier (X-Device-Id)</strong>: a random value the app or browser creates and keeps on your device (e.g. <code>sf-xxxxxxxx-xxxx</code>). Used to apply the daily free limit without an account and to link a 30-day tester pass. It is not used for advertising or tracking.</li>
         <li><strong>Tester code information</strong>: the redeemed tester code, device identifier, email address (if entered), and activation/expiry dates. Stored in Supabase <code>tester_codes</code> and <code>tester_redemptions</code>. The mobile app does not ask for an email when redeeming a code.</li>
         <li><strong>IP address</strong>: processed transiently on the server to apply the 24-hour free usage limit and prevent abuse; it disappears when the 24-hour window ends.</li>
-        <li><strong>Information kept only on your device</strong>: device identifier, language setting, daily usage count, checklist state, diagnosis history and equipment profiles (the mobile app's "My Fix DB"), and the waitlist email on the website. This stays in your device or browser storage and is not sent to the server.</li>
+        <li><strong>Information kept only on your device</strong>: device identifier, language setting, daily usage count, checklist state, manual library PDF files and extracted page text (IndexedDB), diagnosis history and equipment profiles (the mobile app's "My Fix DB"), and the waitlist email on the website. This stays in your device or browser storage and is not sent to the server.</li>
         <li><strong>Admin-only manual index</strong>: service manuals and text chunks uploaded directly by an administrator on <code>/admin</code> are stored in Supabase <code>manual_documents</code> and <code>manual_chunks</code>. PDFs attached by ordinary users are not stored there.</li>
       </ul>
 
       <h2>2. Third-party services</h2>
       <ul>
-        <li><strong>Google Gemini API (Google LLC)</strong>: receives photos, entered text, and manual excerpts to generate diagnoses, fix steps, checklists, and translations. The data is processed under Google's API terms and privacy policy.</li>
+        <li><strong>Google Gemini API (Google LLC)</strong>: receives photos, entered text, and manual page text to match parts to manual pages, translate pages, build installation checklists, and generate diagnoses and fix steps. The data is processed under Google's API terms and privacy policy.</li>
         <li><strong>Supabase (Supabase Inc.)</strong>: stores diagnosis feedback, tester code information, and the admin manual index. The project region is eu-west-2 (London, United Kingdom).</li>
         <li><strong>Vercel Inc.</strong>: hosts the website and API server.</li>
       </ul>
@@ -178,7 +178,7 @@
       <ul>
         <li>Diagnosis feedback (solved-fix database): kept as reference for solved cases; deleted promptly when you request deletion.</li>
         <li>Tester code information: may be kept after expiry; deleted when you request deletion.</li>
-        <li>Diagnosis photos, manual PDFs, and slicer files: not stored on the server.</li>
+        <li>Photos, manual PDF files, and slicer files: not stored on the server. Web manual library PDFs live only in browser storage (IndexedDB).</li>
         <li>On-device information: removed as soon as you uninstall the app or clear your browser data.</li>
         <li>IP rate-limit records: kept for at most 24 hours.</li>
       </ul>
@@ -200,13 +200,13 @@
 
       <h2>10. Contact</h2>
       <div class="contact">
-        SnapFix · Email: <a href="mailto:xcvrs12@gmail.com">xcvrs12@gmail.com</a><br>
+        PartSnap · Email: <a href="mailto:xcvrs12@gmail.com">xcvrs12@gmail.com</a><br>
         <span class="quiet">Google Play developer: 황구할배</span>
       </div>
     </div>
 
     <div class="foot">
-      <a class="top-link" href="/">← SnapFix</a>
+      <a class="top-link" href="/">← PartSnap</a>
     </div>
   </div>
 
@@ -223,7 +223,7 @@
         document.querySelectorAll(".langSwitch button").forEach(function (btn) {
           btn.classList.toggle("active", btn.getAttribute("data-set-lang") === next);
         });
-        document.title = next === "ko" ? "SnapFix 개인정보처리방침" : "SnapFix Privacy Policy";
+        document.title = next === "ko" ? "PartSnap 개인정보처리방침" : "PartSnap Privacy Policy";
       }
       document.querySelectorAll(".langSwitch button").forEach(function (btn) {
         btn.addEventListener("click", function () {

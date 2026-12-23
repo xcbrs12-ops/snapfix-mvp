@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <title>SnapFix — Web Tester</title>
+  <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
   <style>
     :root {
       --ground: #F6F7F9;
@@ -911,12 +911,218 @@
       word-break: break-word;
     }
     .pdfTranslateStatus.is-error { color: var(--red, #b42318); }
+
+    /* ---------- PartSnap manual library ---------- */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--fill);
+      overflow-x: auto;
+    }
+    .tabs button {
+      flex: 1 1 auto;
+      min-height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--quiet);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tabs button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+    select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      padding: 0 12px;
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+    select:focus { box-shadow: 0 0 0 2px var(--key); }
+    .libList { display: flex; flex-direction: column; gap: 10px; }
+    .libEmptyBox {
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--quiet);
+    }
+    .libItem {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 140ms ease-out, background 140ms ease-out;
+    }
+    .libItem:active { transform: scale(.995); }
+    .libItem.selected { border-color: var(--key); background: var(--card); box-shadow: 0 0 0 1px var(--key) inset; }
+    .libItemTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .libName { font-size: 15px; font-weight: 800; line-height: 1.35; word-break: break-word; }
+    .libMeta { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+    .libTapHint { font-size: 12px; font-weight: 800; color: var(--blue); white-space: nowrap; }
+    .libKeywords { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .libKeyword {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .selectedPanel {
+      border: 2px solid var(--key);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--card);
+    }
+    .selectedHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .selectedKicker { font-size: 11px; font-weight: 800; color: var(--quiet); letter-spacing: .02em; }
+    .selectedName { font-size: 16px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+    .photoBtns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .photoBtns .btn { flex: 1 1 140px; }
+    .quickRow { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quickRow .btn { flex: 1 1 130px; }
+    .matchStatus { }
+    .matchDetected {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .matchDetectedTitle { font-size: 11px; font-weight: 800; color: var(--quiet); letter-spacing: .02em; }
+    .matchPart { font-size: 16px; font-weight: 800; line-height: 1.35; }
+    .matchLabels { display: flex; flex-wrap: wrap; gap: 5px; }
+    .matchSummary { font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .matchList { display: flex; flex-direction: column; gap: 10px; }
+    .matchResult { display: flex; flex-direction: column; gap: 10px; }
+    .matchCard {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .matchCard.rank1 { border-color: var(--green); }
+    .matchCardHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .matchRank {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--quiet);
+    }
+    .matchCard.rank1 .matchRank { background: var(--green-bg); color: var(--green); }
+    .matchPageRef { font-size: 15px; font-weight: 800; }
+    .matchConf { font-size: 12px; font-weight: 700; color: var(--quiet); margin-left: auto; }
+    .matchReason { font-size: 14px; line-height: 1.5; }
+    .matchCautions { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .matchCautions li {
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 600;
+      color: var(--amber-text);
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-line);
+      border-radius: 9px;
+      padding: 6px 9px;
+    }
+    .pageList {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pageList button {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+    .pageList button:last-child { border-bottom: 0; }
+    .pageList button:hover { background: var(--fill); }
+    .pageList .pgNum { font-weight: 800; color: var(--quiet); flex-shrink: 0; min-width: 36px; }
+    .pageList .pgTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .searchHit { display: flex; flex-direction: column; gap: 2px; }
+    .searchHitMeta { font-size: 11px; font-weight: 800; color: var(--quiet); }
+    .searchHitText { font-size: 13px; line-height: 1.45; }
+    .searchHitText mark { background: var(--amber-bg); color: var(--amber-text); border-radius: 3px; padding: 0 1px; }
+    details.libDetails { border: 1px solid var(--line); border-radius: 12px; padding: 0; }
+    details.libDetails > summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--quiet);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.libDetails > summary::-webkit-details-marker { display: none; }
+    details.libDetails > summary::after { content: "▾"; font-size: 12px; }
+    details.libDetails[open] > summary::after { content: "▴"; }
+    details.libDetails > .libDetailsBody { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .clEmptyBox {
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: stretch;
+      text-align: center;
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="nav">
-      <div class="brand">SnapFix <span class="brand-sub" data-i18n="brandSub">Web Tester</span></div>
+      <div class="brand">PartSnap <span class="brand-sub" data-i18n="brandSub">Manual · Photo Match · Translate</span></div>
       <div class="nav-right">
         <div class="langSwitch" role="group" aria-label="Language / 언어">
           <button type="button" data-lang="ko">한국어</button>
@@ -926,10 +1132,45 @@
       </div>
     </div>
 
+    <nav class="tabs" id="appTabs" role="tablist" aria-label="PartSnap">
+      <button type="button" class="tab active" data-tab="library" role="tab" aria-selected="true" data-i18n="tabLibrary">📘 매뉴얼 보관함</button>
+      <button type="button" class="tab" data-tab="checklist" role="tab" aria-selected="false" data-i18n="tabChecklist">✅ 설치 체크리스트</button>
+      <button type="button" class="tab" data-tab="diagnosis" role="tab" aria-selected="false" data-i18n="tabDiagnosis">🔧 고장 진단</button>
+    </nav>
+
     <div class="statusStrip">
       <span id="quotaText" class="quotaText"></span>
       <a class="homeLink" href="/" data-i18n="homeLink">← Landing</a>
     </div>
+
+    <!-- PartSnap — Manual library (home) -->
+    <section id="libraryView" class="card" aria-labelledby="libTitle">
+      <div class="cardHead">
+        <div class="badge">📘</div>
+        <div>
+          <h2 id="libTitle" data-i18n="libTitle">설치 매뉴얼 보관함</h2>
+          <p class="hint" data-i18n="libHint">PDF 매뉴얼을 한 번 올리면 이 브라우저에 저장됩니다. 목록에서 매뉴얼을 클릭하고 사진을 찍으면 그 부위의 매뉴얼 페이지와 한국어 번역이 바로 열립니다.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="libPdfInput" data-i18n="libAddLabel">📄 매뉴얼 PDF 추가 (여러 개 선택 가능)</label>
+        <input id="libPdfInput" type="file" accept=".pdf,application/pdf" multiple>
+        <div id="libStatus" class="status hidden" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="selectedPanel" class="selectedPanel hidden" aria-live="polite"></div>
+
+      <div id="libList" class="libList"></div>
+      <div id="libEmpty" class="libEmptyBox" data-i18n="libEmpty">아직 저장된 매뉴얼이 없습니다. 위에서 설치 매뉴얼 PDF를 올려 주세요. 한 번 올리면 다음부터는 목록에서 바로 클릭해 씁니다.</div>
+
+      <div class="field">
+        <label for="libSearch" data-i18n="libSearchLabel">🔎 보관함 전체에서 내용 검색 (선택)</label>
+        <input id="libSearch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="libSearchPlaceholder" placeholder="부품명 · 커넥터 · 밸브 · 에러코드">
+      </div>
+      <div id="libSearchResults" class="libList"></div>
+      <p class="small" data-i18n="libLocalNote">매뉴얼 파일과 추출한 텍스트는 이 기기 브라우저(IndexedDB)에만 저장됩니다. 서버로 업로드되지 않습니다.</p>
+    </section>
 
     <ol id="stepper" class="stepper" aria-label="Progress">
       <li data-step="0"><span class="num">1</span><span data-i18n="stepInput">Input</span></li>
@@ -1064,9 +1305,16 @@
         </div>
       </div>
 
+      <div id="clEmpty" class="clEmptyBox">
+        <span data-i18n="clEmptyText">아직 만든 설치 체크리스트가 없습니다. 매뉴얼 보관함에서 매뉴얼을 선택하고 「설치 체크리스트 만들기」를 누르면 순서도와 현장 체크리스트가 만들어집니다.</span>
+        <button id="clGoLibraryBtn" type="button" class="btn primary small" data-i18n="clGoLibrary">📘 매뉴얼 보관함으로 가기</button>
+      </div>
+      <div id="clBody">
       <div id="clLocaleNotice" class="status info hidden" role="status" aria-live="polite"></div>
 
+      <div id="clManualName" class="small"></div>
       <div id="clManualTitle" class="clManualTitle"></div>
+      <div id="clSourceRow" class="quickRow"></div>
 
       <div>
         <div class="clSectionTitle" data-i18n="checklistFlowTitle">Installation Flowchart</div>
@@ -1091,6 +1339,7 @@
       <div class="clActions">
         <button id="clResetBtn" type="button" class="btn ghost" data-i18n="checklistReset">Reset</button>
         <button id="clBackBtn" type="button" class="btn primary" data-i18n="checklistBack">Back</button>
+      </div>
       </div>
     </section>
 
@@ -1197,11 +1446,11 @@
 
       const I18N = {
         en: {
-          pageTitle: "SnapFix — Web Tester",
-          brandSub: "Web Tester",
+          pageTitle: "PartSnap — Field Install Manuals · Photo Part Match · Instant Translation",
+          brandSub: "Manual · Photo Match · Translate",
           planFree: "Free mode",
           planTester: "Tester pass",
-          quotaFree: "No code needed · {count} diagnosis run(s) today in this browser",
+          quotaFree: "No code needed · {count} run(s) today in this browser",
           quotaTester: "Tester pass active · {days} day(s) left",
           quotaLoading: "Checking tester status…",
           homeLink: "← Landing",
@@ -1353,14 +1602,74 @@
           manualHint: "Sent with the diagnosis request. Leave blank to diagnose without a manual.",
           deviceIdLabel: "Device ID (X-Device-Id)",
           deviceIdHint: "Stored in this browser and linked to your tester pass.",
-          footerNote: "Photos and text are sent to the SnapFix API only to generate your diagnosis."
+          footerNote: "Photos and text are sent to the PartSnap API only to run manual matching, translation and diagnosis.",
+          tabLibrary: "📘 Manuals",
+          tabChecklist: "✅ Checklist",
+          tabDiagnosis: "🔧 Diagnosis",
+          libTitle: "Installation Manual Library",
+          libHint: "Upload a PDF manual once and it stays saved in this browser. Tap the manual in the list, take a photo, and the matching manual page opens right away with Korean overlay translation.",
+          libAddLabel: "📄 Add manual PDF (multiple files allowed)",
+          libEmpty: "No saved manuals yet. Upload an installation manual PDF above. Once saved, tap it in the list whenever you need it.",
+          libSearchLabel: "🔎 Search inside all manuals (optional)",
+          libSearchPlaceholder: "part name · connector · valve · error code",
+          libLocalNote: "Manual files and extracted text are stored only in this browser (IndexedDB) on this device. They are not uploaded to the server.",
+          libReadingFile: "Reading {name}…",
+          libReading: "Reading PDF… {current} / {total} pages",
+          libSaved: "Saved to this browser: {name} ({pages} pages)",
+          libSaveFailed: "Could not save this PDF in the browser.",
+          libInvalidType: "Only PDF files (.pdf) can be added.",
+          libNoText: "Scanned PDF: no extractable text. You can still open and translate pages, but photo matching needs text.",
+          libMeta: "{pages} pages · text on {textPages} · {size}",
+          libTextPagesNone: "0 (scanned)",
+          libAddedOn: "added {date}",
+          libTapHint: "Tap to select →",
+          libDelete: "Delete",
+          libDeleteConfirm: "Delete this manual from this browser?",
+          libDeleted: "Deleted.",
+          libUnavailable: "This browser does not allow local storage (IndexedDB), so the manual library cannot be used.",
+          libIndexServer: "Index on server",
+          libIndexBusy: "Indexing…",
+          libIndexedOk: "Indexed on server · ID {id}",
+          libIndexFailed: "Server indexing failed. Check your admin key.",
+          selectedKicker: "SELECTED MANUAL",
+          selectedPhotoTitle: "Take a photo of the part",
+          selectedPhotoHint: "Photograph the component, wiring, connector, valve or label. The matching page of this manual opens right away with Korean overlay translation.",
+          btnCamera: "📷 Take photo",
+          btnAlbum: "🖼 Choose from album",
+          btnMatchAgain: "Find pages again",
+          btnRemovePhoto: "Remove photo",
+          btnPages: "📄 All pages",
+          btnChecklistFor: "✅ Install checklist",
+          btnDeselect: "Close",
+          pagesTitle: "Page list ({n})",
+          pagesEmpty: "This PDF has no extractable text (scanned image). Open p.1 to view and translate it.",
+          pagesLoading: "Loading pages…",
+          matchBusy: "Analyzing the photo and finding the manual page…",
+          matchKeywordsBusy: "Large manual: reading the photo first…",
+          matchNoPages: "This manual has no extractable text, so photo matching is not available. You can still open pages and translate them.",
+          matchFailed: "Could not match the photo to a page. Please try again.",
+          matchRateLimit: "Daily photo-match limit reached. Try again tomorrow or redeem a tester code.",
+          matchDetectedTitle: "What AI read from the photo",
+          matchRank: "Match {n}",
+          matchConf: "Confidence {n}%",
+          matchOpenPage: "📄 Open p.{page} · translate",
+          matchNoResult: "No page in this manual clearly matches the photo. Take a closer photo of the label or part, or browse the page list.",
+          matchCautionsTitle: "Install cautions",
+          matchLabelsTitle: "Labels read",
+          clEmptyText: "No installation checklist yet. Select a manual in the library and tap “Install checklist” to build the flowchart and field checklist.",
+          clGoLibrary: "📘 Go to Manual Library",
+          clFromManual: "Manual: {name}",
+          checklistRebuild: "🔄 Rebuild checklist",
+          checklistBuilding: "Building checklist…",
+          noSearchResults: "No matches found in the manual library.",
+          libIndexBadge: "server index"
         },
         ko: {
-          pageTitle: "SnapFix — 웹 테스터",
-          brandSub: "웹 테스터",
+          pageTitle: "PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역",
+          brandSub: "매뉴얼 · 사진 매칭 · 번역",
           planFree: "무료 체험",
           planTester: "테스터 패스",
-          quotaFree: "코드 없이 바로 사용 · 오늘 이 브라우저에서 {count}회 진단",
+          quotaFree: "코드 없이 바로 사용 · 오늘 이 브라우저에서 {count}회 사용",
           quotaTester: "테스터 패스 활성 · {days}일 남음",
           quotaLoading: "테스터 상태 확인 중…",
           homeLink: "← 랜딩",
@@ -1433,7 +1742,7 @@
           pdfModalReselect: "📄 PDF 파일 다시 선택",
           pdfModalLoading: "페이지 불러오는 중…",
           pdfModalLoadFailed: "이 페이지를 표시하지 못했습니다.",
-          pdfTranslateBtn: "🌐 이 페이지 번역",
+          pdfTranslateBtn: "🌐 한국어로 번역",
           pdfTranslateShow: "📄 원문 보기",
           pdfTranslateBusy: "🌐 번역 중…",
           pdfTranslateLoading: "이 페이지를 번역하는 중…",
@@ -1512,7 +1821,67 @@
           manualHint: "진단 요청에 함께 전송됩니다. 비워 두면 매뉴얼 없이 진단합니다.",
           deviceIdLabel: "기기 ID (X-Device-Id)",
           deviceIdHint: "이 브라우저에 저장되며 테스터 패스와 연결됩니다.",
-          footerNote: "사진과 텍스트는 진단 생성 용도로만 SnapFix API로 전송됩니다."
+          footerNote: "사진과 텍스트는 매뉴얼 매칭·번역·진단 용도로만 PartSnap API로 전송됩니다.",
+          tabLibrary: "📘 매뉴얼 보관함",
+          tabChecklist: "✅ 설치 체크리스트",
+          tabDiagnosis: "🔧 고장 진단",
+          libTitle: "설치 매뉴얼 보관함",
+          libHint: "PDF 매뉴얼을 한 번 올리면 이 브라우저에 저장됩니다. 목록에서 매뉴얼을 클릭하고 사진을 찍으면 그 부위의 매뉴얼 페이지와 한국어 번역이 바로 열립니다.",
+          libAddLabel: "📄 매뉴얼 PDF 추가 (여러 개 선택 가능)",
+          libEmpty: "아직 저장된 매뉴얼이 없습니다. 위에서 설치 매뉴얼 PDF를 올려 주세요. 한 번 올리면 다음부터는 목록에서 바로 클릭해 씁니다.",
+          libSearchLabel: "🔎 보관함 전체에서 내용 검색 (선택)",
+          libSearchPlaceholder: "부품명 · 커넥터 · 밸브 · 에러코드",
+          libLocalNote: "매뉴얼 파일과 추출한 텍스트는 이 기기 브라우저(IndexedDB)에만 저장됩니다. 서버로 업로드되지 않습니다.",
+          libReadingFile: "{name} 읽는 중…",
+          libReading: "PDF 읽는 중… {current} / {total}페이지",
+          libSaved: "이 브라우저에 저장됨: {name} ({pages}페이지)",
+          libSaveFailed: "PDF를 브라우저에 저장하지 못했습니다.",
+          libInvalidType: "PDF 파일(.pdf)만 추가할 수 있습니다.",
+          libNoText: "스캔 PDF라 추출된 텍스트가 없습니다. 페이지 열람·번역은 되지만 사진 매칭에는 텍스트가 필요합니다.",
+          libMeta: "{pages}페이지 · 텍스트 {textPages} · {size}",
+          libTextPagesNone: "0(스캔)",
+          libAddedOn: "{date} 추가",
+          libTapHint: "눌러서 선택 →",
+          libDelete: "삭제",
+          libDeleteConfirm: "이 매뉴얼을 이 브라우저에서 삭제할까요?",
+          libDeleted: "삭제했습니다.",
+          libUnavailable: "이 브라우저에서 로컬 저장(IndexedDB)을 사용할 수 없어 매뉴얼 보관함을 쓸 수 없습니다.",
+          libIndexServer: "서버 인덱싱",
+          libIndexBusy: "인덱싱 중…",
+          libIndexedOk: "서버 인덱싱됨 · ID {id}",
+          libIndexFailed: "서버 인덱싱 실패. 관리자 키를 확인하세요.",
+          selectedKicker: "선택한 매뉴얼",
+          selectedPhotoTitle: "부위 사진 찍기",
+          selectedPhotoHint: "부품·배선·커넥터·밸브·라벨을 찍으면 이 매뉴얼에서 해당 페이지가 바로 열리고 한국어 번역이 표시됩니다.",
+          btnCamera: "📷 카메라로 촬영",
+          btnAlbum: "🖼 앨범에서 선택",
+          btnMatchAgain: "이 사진으로 다시 찾기",
+          btnRemovePhoto: "사진 삭제",
+          btnPages: "📄 전체 페이지",
+          btnChecklistFor: "✅ 설치 체크리스트",
+          btnDeselect: "닫기",
+          pagesTitle: "페이지 목록 ({n})",
+          pagesEmpty: "이 PDF는 추출된 텍스트가 없습니다(스캔 이미지). p.1 원문을 열어 번역해 보세요.",
+          pagesLoading: "페이지 불러오는 중…",
+          matchBusy: "사진을 분석해 매뉴얼 페이지를 찾는 중…",
+          matchKeywordsBusy: "대용량 매뉴얼: 사진에서 검색어를 먼저 뽑는 중…",
+          matchNoPages: "이 매뉴얼은 추출된 텍스트가 없어 사진 매칭을 할 수 없습니다. 페이지 열람·번역은 그대로 됩니다.",
+          matchFailed: "사진으로 페이지를 찾지 못했습니다. 다시 시도해 주세요.",
+          matchRateLimit: "오늘 사진 매칭 한도에 도달했습니다. 내일 다시 시도하거나 테스터 코드를 등록해 주세요.",
+          matchDetectedTitle: "사진에서 AI가 읽은 내용",
+          matchRank: "{n}순위",
+          matchConf: "일치도 {n}%",
+          matchOpenPage: "📄 p.{page} 원문 · 번역 열기",
+          matchNoResult: "사진과 딱 맞는 페이지를 찾지 못했습니다. 라벨이나 부품을 더 가까이 찍어 다시 시도하거나 페이지 목록에서 찾아보세요.",
+          matchCautionsTitle: "설치 주의사항",
+          matchLabelsTitle: "읽어낸 라벨",
+          clEmptyText: "아직 만든 설치 체크리스트가 없습니다. 매뉴얼 보관함에서 매뉴얼을 선택하고 「✅ 설치 체크리스트」를 누르면 순서도와 현장 체크리스트가 만들어집니다.",
+          clGoLibrary: "📘 매뉴얼 보관함으로 가기",
+          clFromManual: "체크리스트 매뉴얼: {name}",
+          checklistRebuild: "🔄 체크리스트 다시 만들기",
+          checklistBuilding: "체크리스트 만드는 중…",
+          noSearchResults: "보관함에서 검색 결과가 없습니다.",
+          libIndexBadge: "서버 인덱스"
         }
       };
 
@@ -1532,6 +1901,14 @@
       const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.worker.min.js";
       const MAX_TRANSLATE_BLOCKS = 120;
       const MAX_TRANSLATE_CHARS = 15000;
+      const LIB_DB_NAME = "partsnap_library_v1";
+      const LIB_DB_VERSION = 1;
+      const MAX_MATCH_PAGE_CHARS = 2000;
+      const MAX_MATCH_INLINE_CHARS = 60000;
+      const MAX_MATCH_INLINE_PAGES = 100;
+      const MATCH_PREFILTER_CHARS = 45000;
+      const MATCH_PREFILTER_PAGES = 60;
+      const MAX_MATCH_PAGES_COLLECT = 600;
       const MANUAL_KEYWORD_STOPWORDS = {
         a: 1, an: 1, the: 1, and: 1, or: 1, of: 1, to: 1, in: 1, on: 1, at: 1, by: 1, for: 1,
         with: 1, from: 1, is: 1, are: 1, was: 1, were: 1, be: 1, been: 1, this: 1, that: 1,
@@ -1545,6 +1922,35 @@
       const state = {
         step: 0,
         view: "diagnosis",
+        tab: "library",
+        checklistManualId: null,
+        checklistReturnTab: "library",
+        selectedManualId: null,
+        library: {
+          ready: false,
+          available: true,
+          manuals: [],
+          busy: false,
+          status: null,
+          search: "",
+          results: [],
+          pagesOpenFor: null,
+          pagesCache: null,
+          indexBusyId: null
+        },
+        libTexts: {},
+        match: {
+          photo: null,
+          photoBusy: false,
+          busy: false,
+          stage: null,
+          result: null,
+          error: null,
+          token: 0,
+          manualId: null
+        },
+        pdfLibraryId: null,
+        localPdfBlob: null,
         manualChecklist: null,
         checklistKeyBase: "",
         checklistStorageKey: "",
@@ -1560,7 +1966,7 @@
         manualPdfDoc: null,
         manualPageTranslations: {},
         pdfBlockCache: {},
-        pdfViewer: { open: false, page: 1, pendingPage: null, zoom: 1, scale: 1, pageBlocks: [], token: 0, renderTask: null },
+        pdfViewer: { open: false, page: 1, pendingPage: null, zoom: 1, scale: 1, pageBlocks: [], token: 0, renderTask: null, pendingAutoTranslate: null, manualName: "" },
         pdfTranslation: { open: false, page: null, locale: null, loading: false, blocks: [], keyTerms: [], msgKey: null, error: null, token: 0 },
         step1: null,
         answers: [],
@@ -1768,13 +2174,25 @@
       }
 
       function renderStepVisibility() {
-        const checklist = state.view === "checklist" && !!state.manualChecklist;
+        const tab = state.tab || "library";
+        state.view = tab === "checklist" ? "checklist" : "diagnosis";
         const stepper = document.getElementById("stepper");
-        if (stepper) stepper.classList.toggle("hidden", checklist);
+        if (stepper) stepper.classList.toggle("hidden", tab !== "diagnosis");
         ["step0", "step1", "step2"].forEach(function (id, idx) {
-          document.getElementById(id).classList.toggle("hidden", checklist || state.step !== idx);
+          document.getElementById(id).classList.toggle("hidden", tab !== "diagnosis" || state.step !== idx);
         });
-        document.getElementById("checklistView").classList.toggle("hidden", !checklist);
+        const lib = document.getElementById("libraryView");
+        if (lib) lib.classList.toggle("hidden", tab !== "library");
+        const check = document.getElementById("checklistView");
+        if (check) check.classList.toggle("hidden", tab !== "checklist");
+        const tabs = document.getElementById("appTabs");
+        if (tabs) {
+          tabs.querySelectorAll("button[data-tab]").forEach(function (btn) {
+            const active = btn.getAttribute("data-tab") === tab;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-selected", active ? "true" : "false");
+          });
+        }
       }
 
       function renderStatus() {
@@ -2119,6 +2537,11 @@
       function renderAll() {
         renderStepper();
         renderStepVisibility();
+        renderLibrary();
+        renderSelectedPanel();
+        renderMatch();
+        renderLibSearchResults();
+        renderChecklistTab();
         renderStatus();
         renderManualGate();
         renderDeviceId();
@@ -2558,6 +2981,8 @@
         state.manualJobId += 1;
         const jobId = state.manualJobId;
         releaseManualPdfDoc();
+        state.pdfLibraryId = null;
+        state.localPdfBlob = null;
         state.manualBusy = true;
         state.manual = null;
         state.manualPages = [];
@@ -2616,9 +3041,13 @@
               manualContext: buildManualContext(result.pages, inputs.equipmentHint, inputs.symptom),
               source: "local"
             };
+            state.pdfLibraryId = "local";
+            try { state.localPdfBlob = file.slice(0, file.size, "application/pdf"); } catch (e) { state.localPdfBlob = file; }
             state.manualMsg = null;
           } else if (result && result.manualContext && result.manualContext.trim()) {
             state.manualPages = [];
+            state.pdfLibraryId = null;
+            state.localPdfBlob = null;
             state.manual = {
               filename: result.filename,
               pageCount: result.pageCount,
@@ -2655,6 +3084,7 @@
                   state.manualPdfDoc.numPages || 1
                 );
                 state.pdfViewer.pendingPage = null;
+                state.pdfViewer.manualName = (state.manual && state.manual.filename) || "";
                 showPdfModalDocState(true);
                 renderPdfModalPage(target);
               } else {
@@ -2810,6 +3240,8 @@
           checklist: state.manualChecklist.checklist,
           locale: state.manualChecklist.locale || "",
           checked: state.checklistChecked,
+          manualId: state.checklistManualId || null,
+          manualName: state.checklistManualName || "",
           savedAt: Date.now()
         };
         try {
@@ -2835,7 +3267,9 @@
         state.checklistStorageKey = key;
         state.checklistChecked = record.checked && typeof record.checked === "object" ? record.checked : {};
         pruneCheckedToChecklist();
-        state.view = "checklist";
+        state.checklistManualId = typeof record.manualId === "string" && record.manualId ? record.manualId : null;
+        state.checklistManualName = typeof record.manualName === "string" ? record.manualName : "";
+        state.checklistReturnTab = state.checklistManualId ? "library" : "diagnosis";
         return true;
       }
 
@@ -2846,7 +3280,7 @@
       }
 
       function checklistViewVisible() {
-        return state.view === "checklist" && !!state.manualChecklist;
+        return state.tab === "checklist" && !!state.manualChecklist;
       }
 
       function checklistCacheHash(cl) {
@@ -3144,6 +3578,10 @@
           state.checklistChecked =
             saved && saved.checked && typeof saved.checked === "object" ? saved.checked : {};
           pruneCheckedToChecklist();
+          state.checklistManualId = null;
+          state.checklistManualName = state.manual && state.manual.filename ? state.manual.filename : "";
+          state.checklistReturnTab = "diagnosis";
+          state.tab = "checklist";
           state.view = "checklist";
           state.checklistNotice = null;
           saveChecklistState();
@@ -3173,11 +3611,8 @@
       }
 
       function backFromChecklist() {
-        state.view = "diagnosis";
         state.checklistNotice = null;
-        try { localStorage.removeItem(CHECKLIST_LAST_KEY); } catch (e) {}
-        renderAll();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        switchTab(state.checklistReturnTab === "diagnosis" ? "diagnosis" : "library");
       }
 
       // ---------- PDF page viewer modal ----------
@@ -3196,7 +3631,7 @@
         btn.addEventListener("click", function (ev) {
           ev.preventDefault();
           ev.stopPropagation();
-          openPdfPageModal(pageNum);
+          openChecklistPage(pageNum);
         });
         return btn;
       }
@@ -3731,7 +4166,11 @@
         const v = state.pdfViewer;
         const total = pdfTotalPages();
         const title = pdfEl("pdfModalTitle");
-        if (title) title.textContent = fmt(t("pdfModalTitle"), { page: v.page || 1 });
+        if (title) {
+          const pageLabel = fmt(t("pdfModalTitle"), { page: v.page || 1 });
+          const name = (v.manualName || "").trim();
+          title.textContent = name ? (name + " · " + pageLabel) : pageLabel;
+        }
         const indicator = pdfEl("pdfPageIndicator");
         if (indicator) {
           indicator.textContent = total > 0
@@ -3798,6 +4237,7 @@
         const v = state.pdfViewer;
         v.open = false;
         v.pendingPage = null;
+        v.pendingAutoTranslate = null;
         cancelPdfModalRender();
         const tr = state.pdfTranslation;
         tr.open = false;
@@ -3902,6 +4342,13 @@
           if (wrap) wrap.classList.remove("hidden");
           if (body) body.scrollTop = 0;
           renderPdfTranslationUi();
+          const autoPage = v.pendingAutoTranslate;
+          if (autoPage === page) {
+            v.pendingAutoTranslate = null;
+            if (!pdfTranslateButtonActive() && !state.pdfTranslation.loading) {
+              requestPageTranslation(page);
+            }
+          }
           try { if (typeof pdfPage.cleanup === "function") pdfPage.cleanup(); } catch (e) {}
         } catch (err) {
           if (err && err.name === "RenderingCancelledException") return;
@@ -4277,6 +4724,1341 @@
         }
       }
 
+      // ---------- PartSnap: tabs ----------
+
+      function switchTab(tab) {
+        if (tab !== "library" && tab !== "checklist" && tab !== "diagnosis") tab = "library";
+        const changed = state.tab !== tab;
+        state.tab = tab;
+        state.view = tab === "checklist" ? "checklist" : "diagnosis";
+        renderAll();
+        if (tab === "checklist") syncChecklistLocale();
+        if (changed) {
+          try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+        }
+      }
+
+      // ---------- PartSnap: IndexedDB manual library ----------
+
+      let libDbPromise = null;
+
+      function libIdbOpen() {
+        if (libDbPromise) return libDbPromise;
+        libDbPromise = new Promise(function (resolve, reject) {
+          if (!window.indexedDB) { reject(new Error("indexeddb-unavailable")); return; }
+          const req = window.indexedDB.open(LIB_DB_NAME, LIB_DB_VERSION);
+          req.onupgradeneeded = function () {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("manuals")) db.createObjectStore("manuals", { keyPath: "id" });
+            if (!db.objectStoreNames.contains("files")) db.createObjectStore("files", { keyPath: "id" });
+            if (!db.objectStoreNames.contains("texts")) db.createObjectStore("texts", { keyPath: "id" });
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error || new Error("indexeddb-open")); };
+        }).catch(function (err) {
+          libDbPromise = null;
+          throw err;
+        });
+        return libDbPromise;
+      }
+
+      function libReq(request) {
+        return new Promise(function (resolve, reject) {
+          request.onsuccess = function () { resolve(request.result); };
+          request.onerror = function () { reject(request.error || new Error("indexeddb-request")); };
+        });
+      }
+
+      function libGet(store, key) {
+        return libIdbOpen().then(function (db) {
+          return libReq(db.transaction(store, "readonly").objectStore(store).get(key));
+        });
+      }
+
+      function libGetAll(store) {
+        return libIdbOpen().then(function (db) {
+          return libReq(db.transaction(store, "readonly").objectStore(store).getAll());
+        });
+      }
+
+      function libPut(store, value) {
+        return libIdbOpen().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            const tx = db.transaction(store, "readwrite");
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { reject(tx.error || new Error("indexeddb-put")); };
+            tx.onabort = function () { reject(tx.error || new Error("indexeddb-abort")); };
+            tx.objectStore(store).put(value);
+          });
+        });
+      }
+
+      function libRemove(store, key) {
+        return libIdbOpen().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            const tx = db.transaction(store, "readwrite");
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { reject(tx.error || new Error("indexeddb-delete")); };
+            tx.objectStore(store).delete(key);
+          });
+        });
+      }
+
+      async function loadLibrary() {
+        try {
+          const manuals = await libGetAll("manuals");
+          state.library.available = true;
+          state.library.manuals = (manuals || []).slice().sort(function (a, b) {
+            return (b.addedAt || 0) - (a.addedAt || 0);
+          });
+        } catch (err) {
+          state.library.available = false;
+        }
+        state.library.ready = true;
+        renderLibrary();
+        renderSelectedPanel();
+      }
+
+      function getManualById(id) {
+        const list = state.library.manuals || [];
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].id === id) return list[i];
+        }
+        return null;
+      }
+
+      async function getManualTexts(id) {
+        if (Object.prototype.hasOwnProperty.call(state.libTexts, id)) return state.libTexts[id] || [];
+        try {
+          const rec = await libGet("texts", id);
+          const pages = rec && Array.isArray(rec.pages) ? rec.pages : [];
+          state.libTexts[id] = pages;
+          return pages;
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function formatLibSize(bytes) {
+        const n = Number(bytes) || 0;
+        if (n >= 1024 * 1024) return (Math.round((n / (1024 * 1024)) * 10) / 10) + " MB";
+        if (n >= 1024) return Math.round(n / 1024) + " KB";
+        return n + " B";
+      }
+
+      function formatLibDate(ts) {
+        const d = new Date(Number(ts) || Date.now());
+        return d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
+      }
+
+      function extractManualKeywords(pages) {
+        const stop = MANUAL_KEYWORD_STOPWORDS;
+        const counts = {};
+        const display = {};
+        (pages || []).forEach(function (p) {
+          const tokens = String(p.text || "").match(/[A-Za-z][A-Za-z0-9_\-]{2,}|[가-힣]{2,}/g) || [];
+          tokens.forEach(function (tok) {
+            const key = tok.toLowerCase();
+            if (key.length < 3 || stop[key] || /^\d+$/.test(key)) return;
+            counts[key] = (counts[key] || 0) + 1;
+            if (!display[key]) display[key] = tok;
+          });
+        });
+        return Object.keys(counts)
+          .sort(function (a, b) { return counts[b] - counts[a] || (a < b ? -1 : 1); })
+          .slice(0, 12)
+          .map(function (k) { return display[k] || k; });
+      }
+
+      function pageTitleFromText(text) {
+        const lines = String(text || "").split("\n");
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (line) return line.length > 72 ? line.slice(0, 72) + "…" : line;
+        }
+        return "";
+      }
+
+      async function extractPdfPagesForLibrary(file, onProgress, prefetchedBuffer) {
+        const pdfjsLib = await loadPdfJs();
+        const buffer = prefetchedBuffer || await readFileAsArrayBuffer(file);
+        let task = pdfjsLib.getDocument({ data: buffer });
+        let pdf = null;
+        try {
+          try {
+            pdf = await task.promise;
+          } catch (openErr) {
+            if (openErr && openErr.name === "PasswordException") {
+              task = pdfjsLib.getDocument({ data: buffer, password: "" });
+              pdf = await task.promise;
+            } else {
+              throw openErr;
+            }
+          }
+          const total = pdf.numPages || 0;
+          if (onProgress) onProgress(0, total);
+          const pages = [];
+          let totalChars = 0;
+          let textPages = 0;
+          for (let pageNo = 1; pageNo <= total; pageNo++) {
+            const page = await pdf.getPage(pageNo);
+            const content = await page.getTextContent();
+            const text = joinPdfTextItems(content && content.items);
+            if (text) {
+              pages.push({ page: pageNo, text: text });
+              totalChars += text.length;
+              textPages += 1;
+            }
+            if (typeof page.cleanup === "function") page.cleanup();
+            if (onProgress) onProgress(pageNo, total);
+            await new Promise(function (resolve) { setTimeout(resolve, 0); });
+          }
+          return { pages: pages, pageCount: total, totalChars: totalChars, textPages: textPages };
+        } finally {
+          try {
+            if (pdf && typeof pdf.destroy === "function") await pdf.destroy();
+            else if (task && typeof task.destroy === "function") await task.destroy();
+          } catch (e) {}
+        }
+      }
+
+      function resetMatchState() {
+        state.match.token += 1;
+        state.match.photo = null;
+        state.match.photoBusy = false;
+        state.match.busy = false;
+        state.match.stage = null;
+        state.match.result = null;
+        state.match.error = null;
+        state.match.manualId = null;
+      }
+
+      function selectLibraryManual(id) {
+        const manual = getManualById(id);
+        if (!manual || state.library.busy) return;
+        if (state.selectedManualId === id) {
+          const panel = document.getElementById("selectedPanel");
+          if (panel && panel.scrollIntoView) { try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
+          return;
+        }
+        state.selectedManualId = id;
+        state.library.pagesOpenFor = null;
+        resetMatchState();
+        renderLibrary();
+        renderSelectedPanel();
+      }
+
+      function deselectLibraryManual() {
+        state.selectedManualId = null;
+        state.library.pagesOpenFor = null;
+        resetMatchState();
+        renderLibrary();
+        renderSelectedPanel();
+      }
+
+      async function handleLibraryPdfFiles(inputEl) {
+        const files = Array.prototype.slice.call((inputEl && inputEl.files) || []);
+        if (!files.length) return;
+        if (state.library.busy) { inputEl.value = ""; return; }
+        if (!state.library.available) {
+          state.library.status = { key: "libUnavailable", kind: "error" };
+          inputEl.value = "";
+          renderLibrary();
+          return;
+        }
+        state.library.busy = true;
+        state.library.status = null;
+        renderLibrary();
+        renderSelectedPanel();
+        const saved = [];
+        let failure = null;
+        let lastSavedId = null;
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const name = file.name || ("manual-" + (i + 1) + ".pdf");
+          const isPdf = /\.pdf$/i.test(name) || (file.type || "").toLowerCase() === "application/pdf";
+          if (!isPdf) { failure = { key: "libInvalidType", kind: "error" }; continue; }
+          state.library.status = { key: "libReadingFile", vars: { name: name }, kind: "info" };
+          renderLibStatus();
+          try {
+            const fileBuffer = await readFileAsArrayBuffer(file);
+            const result = await extractPdfPagesForLibrary(file, function (current, total) {
+              state.library.status = {
+                key: "libReading",
+                vars: { current: current, total: total },
+                kind: "info",
+                raw: name
+              };
+              renderLibStatus();
+            }, fileBuffer);
+            const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            const record = {
+              id: id,
+              name: name,
+              equipment: "",
+              addedAt: Date.now(),
+              pageCount: result.pageCount,
+              textPages: result.textPages,
+              charCount: result.totalChars,
+              size: Number(file.size) || 0,
+              keywords: extractManualKeywords(result.pages),
+              indexedDocId: null,
+              indexedAt: null
+            };
+            await libPut("files", { id: id, name: name, type: "application/pdf", buffer: fileBuffer, savedAt: record.addedAt });
+            await libPut("texts", { id: id, pages: result.pages });
+            await libPut("manuals", record);
+            state.libTexts[id] = result.pages;
+            state.library.manuals = [record].concat(state.library.manuals || []);
+            saved.push({ name: name, pages: result.pageCount });
+            lastSavedId = id;
+            if (!result.totalChars) failure = { key: "libNoText", kind: "error" };
+          } catch (err) {
+            failure = { key: "libSaveFailed", kind: "error" };
+          }
+        }
+        state.library.busy = false;
+        inputEl.value = "";
+        try {
+          if (navigator.storage && typeof navigator.storage.persist === "function") navigator.storage.persist();
+        } catch (e) {}
+        if (saved.length) {
+          const totalPages = saved.reduce(function (sum, item) { return sum + (item.pages || 0); }, 0);
+          state.library.status = {
+            key: failure ? "libNoText" : "libSaved",
+            vars: { name: saved.map(function (s) { return s.name; }).join(", "), pages: totalPages },
+            kind: failure ? "error" : "ok"
+          };
+          // Auto-select the newly added manual so the camera buttons are ready right away.
+          state.selectedManualId = lastSavedId;
+          state.library.pagesOpenFor = null;
+          resetMatchState();
+        } else if (failure) {
+          state.library.status = failure;
+        }
+        renderLibrary();
+        renderSelectedPanel();
+      }
+
+      async function deleteLibraryManual(id) {
+        const manual = getManualById(id);
+        if (!manual) return;
+        let ok = true;
+        try { ok = window.confirm(t("libDeleteConfirm")); } catch (e) { ok = true; }
+        if (!ok) return;
+        try {
+          await libRemove("manuals", id);
+          await libRemove("files", id);
+          await libRemove("texts", id);
+        } catch (e) {}
+        delete state.libTexts[id];
+        state.library.manuals = (state.library.manuals || []).filter(function (m) { return m.id !== id; });
+        if (state.selectedManualId === id) {
+          state.selectedManualId = null;
+          resetMatchState();
+        }
+        if (state.pdfLibraryId === id) {
+          releaseManualPdfDoc();
+          state.pdfLibraryId = null;
+          if (state.pdfViewer.open) closePdfViewer();
+        }
+        if (state.checklistManualId === id) {
+          state.checklistManualId = null;
+          state.checklistManualName = "";
+        }
+        state.library.status = { key: "libDeleted", kind: "ok" };
+        renderLibrary();
+        renderSelectedPanel();
+        renderChecklistTab();
+      }
+
+      async function indexManualOnServer(manualId) {
+        const manual = getManualById(manualId);
+        const adminKey = (state.adminKey || "").trim();
+        if (!manual || !adminKey || state.library.indexBusyId) return;
+        const pages = await getManualTexts(manualId);
+        if (!pages.length) {
+          state.library.status = { key: "matchNoPages", kind: "error" };
+          renderLibrary();
+          return;
+        }
+        state.library.indexBusyId = manualId;
+        renderSelectedPanel();
+        try {
+          const data = await apiFetch("/api/manuals/index", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
+            body: JSON.stringify({
+              equipment: manual.equipment || manual.name,
+              title: manual.name,
+              pages: pages.map(function (p) { return { page_number: p.page, content: p.text }; })
+            })
+          }, 120000);
+          manual.indexedDocId = data && data.document_id ? data.document_id : null;
+          manual.indexedAt = Date.now();
+          try { await libPut("manuals", manual); } catch (e) {}
+          state.library.status = {
+            key: "libIndexedOk",
+            vars: { id: manual.indexedDocId || "?" },
+            kind: "ok"
+          };
+        } catch (err) {
+          state.library.status = { key: "libIndexFailed", kind: "error" };
+        } finally {
+          state.library.indexBusyId = null;
+          renderLibrary();
+          renderSelectedPanel();
+        }
+      }
+
+      function renderLibStatus() {
+        const node = document.getElementById("libStatus");
+        if (!node) return;
+        if (!state.library.available) {
+          node.textContent = t("libUnavailable");
+          node.className = "status error";
+          return;
+        }
+        const st = state.library.status;
+        if (st) {
+          let text = t(st.key);
+          if (st.vars) text = fmt(text, st.vars);
+          if (st.raw) text = text ? text + " · " + st.raw : st.raw;
+          node.textContent = text;
+          node.className = "status " + (st.kind || "info");
+        } else {
+          node.textContent = "";
+          node.className = "status hidden";
+        }
+      }
+
+      function renderLibrary() {
+        renderLibStatus();
+        const listWrap = document.getElementById("libList");
+        const empty = document.getElementById("libEmpty");
+        if (!listWrap) return;
+        const manuals = state.library.manuals || [];
+        listWrap.innerHTML = "";
+        if (empty) empty.classList.toggle("hidden", manuals.length > 0 || !state.library.available);
+        manuals.forEach(function (manual) {
+          const selected = manual.id === state.selectedManualId;
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "libItem" + (selected ? " selected" : "");
+          card.setAttribute("data-manual-id", manual.id);
+          const top = el("div", "libItemTop");
+          const left = document.createElement("div");
+          left.appendChild(el("div", "libName", manual.name));
+          const metaParts = [
+            fmt(t("libMeta"), {
+              pages: manual.pageCount || 0,
+              textPages: manual.textPages ? manual.textPages : t("libTextPagesNone"),
+              size: formatLibSize(manual.size)
+            }),
+            fmt(t("libAddedOn"), { date: formatLibDate(manual.addedAt) })
+          ];
+          if (manual.indexedDocId) metaParts.push(t("libIndexBadge"));
+          left.appendChild(el("div", "libMeta", metaParts.join(" · ")));
+          top.appendChild(left);
+          top.appendChild(el("span", "libTapHint", selected ? "✓" : t("libTapHint")));
+          card.appendChild(top);
+          if (manual.keywords && manual.keywords.length) {
+            const kw = el("div", "libKeywords");
+            manual.keywords.slice(0, 8).forEach(function (word) {
+              kw.appendChild(el("span", "libKeyword", word));
+            });
+            card.appendChild(kw);
+          }
+          card.addEventListener("click", function () { selectLibraryManual(manual.id); });
+          listWrap.appendChild(card);
+        });
+      }
+
+      function scheduleLibSearch() {
+        if (state.library.searchTimer) clearTimeout(state.library.searchTimer);
+        state.library.searchTimer = setTimeout(runLibSearch, 250);
+      }
+
+      function makeSnippet(text, idx, qlen) {
+        const start = Math.max(0, idx - 40);
+        const end = Math.min(text.length, idx + qlen + 70);
+        return (start > 0 ? "…" : "") + text.slice(start, end).replace(/\s+/g, " ") + (end < text.length ? "…" : "");
+      }
+
+      async function runLibSearch() {
+        const raw = (state.library.search || "").trim();
+        const q = raw.toLowerCase();
+        const items = [];
+        if (q.length >= 2) {
+          const manuals = state.library.manuals || [];
+          for (let i = 0; i < manuals.length && items.length < 40; i++) {
+            const manual = manuals[i];
+            const pages = await getManualTexts(manual.id);
+            for (let j = 0; j < pages.length && items.length < 40; j++) {
+              const text = String(pages[j].text || "");
+              const idx = text.toLowerCase().indexOf(q);
+              if (idx >= 0) {
+                items.push({
+                  manualId: manual.id,
+                  manualName: manual.name,
+                  page: pages[j].page,
+                  snippet: makeSnippet(text, idx, raw.length)
+                });
+              }
+            }
+          }
+        }
+        if ((state.library.search || "").trim() !== raw) return;
+        state.library.results = { query: raw, items: items };
+        renderLibSearchResults();
+      }
+
+      function renderLibSearchResults() {
+        const wrap = document.getElementById("libSearchResults");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        const res = state.library.results;
+        if (!res || !res.query || String(res.query).trim().length < 2) return;
+        if (!res.items || !res.items.length) {
+          wrap.appendChild(el("p", "emptyNote", t("noSearchResults")));
+          return;
+        }
+        const q = String(res.query).trim().toLowerCase();
+        res.items.forEach(function (hit) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "libItem";
+          const inner = el("div", "searchHit");
+          inner.appendChild(el("div", "searchHitMeta", hit.manualName + " · p." + hit.page));
+          const textNode = el("div", "searchHitText");
+          const lower = hit.snippet.toLowerCase();
+          const pos = lower.indexOf(q);
+          if (pos >= 0) {
+            textNode.appendChild(document.createTextNode(hit.snippet.slice(0, pos)));
+            const mark = document.createElement("mark");
+            mark.textContent = hit.snippet.slice(pos, pos + q.length);
+            textNode.appendChild(mark);
+            textNode.appendChild(document.createTextNode(hit.snippet.slice(pos + q.length)));
+          } else {
+            textNode.textContent = hit.snippet;
+          }
+          inner.appendChild(textNode);
+          btn.appendChild(inner);
+          btn.addEventListener("click", function () {
+            openPdfPageAt(hit.manualId, hit.page, { manualName: hit.manualName, autoTranslate: false });
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      // ---------- PartSnap: selected manual panel + photo capture ----------
+
+      function renderSelectedPanel() {
+        const panel = document.getElementById("selectedPanel");
+        if (!panel) return;
+        const manual = state.selectedManualId ? getManualById(state.selectedManualId) : null;
+        if (!manual) {
+          panel.classList.add("hidden");
+          panel.innerHTML = "";
+          return;
+        }
+        panel.classList.remove("hidden");
+        panel.innerHTML = "";
+
+        const head = el("div", "selectedHead");
+        const headText = document.createElement("div");
+        headText.appendChild(el("div", "selectedKicker", t("selectedKicker")));
+        headText.appendChild(el("div", "selectedName", manual.name));
+        headText.appendChild(el("div", "libMeta", fmt(t("libMeta"), {
+          pages: manual.pageCount || 0,
+          textPages: manual.textPages ? manual.textPages : t("libTextPagesNone"),
+          size: formatLibSize(manual.size)
+        })));
+        head.appendChild(headText);
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn ghost small";
+        closeBtn.textContent = t("btnDeselect");
+        closeBtn.addEventListener("click", deselectLibraryManual);
+        head.appendChild(closeBtn);
+        panel.appendChild(head);
+
+        const photoField = el("div", "field");
+        photoField.appendChild(el("label", null, t("selectedPhotoTitle")));
+
+        const cameraInput = document.createElement("input");
+        cameraInput.type = "file";
+        cameraInput.accept = "image/*";
+        cameraInput.setAttribute("capture", "environment");
+        cameraInput.className = "hidden";
+        cameraInput.id = "matchCameraInput";
+        cameraInput.tabIndex = -1;
+        cameraInput.setAttribute("aria-hidden", "true");
+        cameraInput.addEventListener("change", function () { handleMatchPhotoFile(cameraInput); });
+
+        const libraryInput = document.createElement("input");
+        libraryInput.type = "file";
+        libraryInput.accept = "image/*";
+        libraryInput.className = "hidden";
+        libraryInput.id = "matchLibraryInput";
+        libraryInput.tabIndex = -1;
+        libraryInput.setAttribute("aria-hidden", "true");
+        libraryInput.addEventListener("change", function () { handleMatchPhotoFile(libraryInput); });
+
+        const btnRow = el("div", "photoBtns");
+        const camBtn = document.createElement("button");
+        camBtn.type = "button";
+        camBtn.className = "btn primary";
+        camBtn.id = "matchCameraBtn";
+        camBtn.textContent = t("btnCamera");
+        camBtn.disabled = state.match.busy || state.match.photoBusy || state.library.busy;
+        camBtn.addEventListener("click", function () { cameraInput.click(); });
+        const albumBtn = document.createElement("button");
+        albumBtn.type = "button";
+        albumBtn.className = "btn";
+        albumBtn.id = "matchAlbumBtn";
+        albumBtn.textContent = t("btnAlbum");
+        albumBtn.disabled = camBtn.disabled;
+        albumBtn.addEventListener("click", function () { libraryInput.click(); });
+        btnRow.appendChild(camBtn);
+        btnRow.appendChild(albumBtn);
+        btnRow.appendChild(cameraInput);
+        btnRow.appendChild(libraryInput);
+        photoField.appendChild(btnRow);
+        photoField.appendChild(el("p", "small", t("selectedPhotoHint")));
+
+        const preview = el("div", "photoPreview hidden");
+        preview.id = "matchPreview";
+        const thumb = document.createElement("img");
+        thumb.className = "photoThumb";
+        thumb.id = "matchThumb";
+        thumb.alt = "";
+        const metaWrap = el("div", "photoMetaWrap");
+        const metaNode = el("div", "photoMeta");
+        metaNode.id = "matchMeta";
+        metaWrap.appendChild(metaNode);
+        const previewBtns = el("div", "photoBtns");
+        const againBtn = document.createElement("button");
+        againBtn.type = "button";
+        againBtn.className = "btn small";
+        againBtn.id = "matchAgainBtn";
+        againBtn.textContent = t("btnMatchAgain");
+        againBtn.addEventListener("click", function () { runPhotoMatch(); });
+        const removePhotoBtn = document.createElement("button");
+        removePhotoBtn.type = "button";
+        removePhotoBtn.className = "btn ghost small";
+        removePhotoBtn.textContent = t("btnRemovePhoto");
+        removePhotoBtn.addEventListener("click", function () {
+          resetMatchState();
+          renderSelectedPanel();
+        });
+        previewBtns.appendChild(againBtn);
+        previewBtns.appendChild(removePhotoBtn);
+        metaWrap.appendChild(previewBtns);
+        preview.appendChild(thumb);
+        preview.appendChild(metaWrap);
+        photoField.appendChild(preview);
+
+        const matchStatus = el("div", "status hidden");
+        matchStatus.id = "matchStatus";
+        matchStatus.setAttribute("role", "status");
+        matchStatus.setAttribute("aria-live", "polite");
+        photoField.appendChild(matchStatus);
+
+        const matchResult = el("div", "matchResult");
+        matchResult.id = "matchResult";
+        photoField.appendChild(matchResult);
+        panel.appendChild(photoField);
+
+        const quick = el("div", "quickRow");
+        const pagesBtn = document.createElement("button");
+        pagesBtn.type = "button";
+        pagesBtn.className = "btn small";
+        pagesBtn.id = "selPagesBtn";
+        pagesBtn.textContent = t("btnPages");
+        pagesBtn.addEventListener("click", function () {
+          const det = document.getElementById("selPagesDetails");
+          if (!det) return;
+          det.open = !det.open;
+          if (det.open && det.scrollIntoView) {
+            try { det.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+          }
+        });
+        quick.appendChild(pagesBtn);
+
+        const clBtn = document.createElement("button");
+        clBtn.type = "button";
+        clBtn.className = "btn small";
+        clBtn.id = "selChecklistBtn";
+        clBtn.textContent = state.busy === "checklist" ? t("checklistBuilding") : t("btnChecklistFor");
+        clBtn.disabled = state.busy === "checklist" || state.library.busy || !state.library.available;
+        clBtn.addEventListener("click", function () { buildChecklistForManual(manual.id, false); });
+        quick.appendChild(clBtn);
+
+        if ((state.adminKey || "").trim()) {
+          const idxBtn = document.createElement("button");
+          idxBtn.type = "button";
+          idxBtn.className = "btn ghost small";
+          idxBtn.textContent = state.library.indexBusyId === manual.id ? t("libIndexBusy") : t("libIndexServer");
+          idxBtn.disabled = !!state.library.indexBusyId;
+          idxBtn.addEventListener("click", function () { indexManualOnServer(manual.id); });
+          quick.appendChild(idxBtn);
+        }
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn ghost small";
+        delBtn.textContent = t("libDelete");
+        delBtn.addEventListener("click", function () { deleteLibraryManual(manual.id); });
+        quick.appendChild(delBtn);
+        panel.appendChild(quick);
+
+        if (manual.indexedDocId) {
+          panel.appendChild(el("p", "small", fmt(t("libIndexedOk"), { id: manual.indexedDocId })));
+        }
+
+        const details = document.createElement("details");
+        details.className = "libDetails";
+        details.id = "selPagesDetails";
+        details.open = state.library.pagesOpenFor === manual.id;
+        const summary = document.createElement("summary");
+        summary.id = "selPagesSummary";
+        summary.textContent = fmt(t("pagesTitle"), { n: manual.textPages || manual.pageCount || 0 });
+        details.appendChild(summary);
+        const detailsBody = el("div", "libDetailsBody");
+        const p1Row = el("div", "quickRow");
+        const p1Btn = document.createElement("button");
+        p1Btn.type = "button";
+        p1Btn.className = "btn small";
+        p1Btn.textContent = "📄 p.1 · " + t("pdfTranslateBtn").replace(/^🌐\s*/, "");
+        p1Btn.addEventListener("click", function () {
+          openPdfPageAt(manual.id, 1, { manualName: manual.name, autoTranslate: true });
+        });
+        p1Row.appendChild(p1Btn);
+        detailsBody.appendChild(p1Row);
+        const pagesList = el("div", "pageList");
+        pagesList.id = "selPagesList";
+        pagesList.textContent = t("pagesLoading");
+        detailsBody.appendChild(pagesList);
+        details.appendChild(detailsBody);
+        details.addEventListener("toggle", function () {
+          state.library.pagesOpenFor = details.open ? manual.id : null;
+        });
+        panel.appendChild(details);
+
+        getManualTexts(manual.id).then(function (pages) {
+          if (state.selectedManualId !== manual.id) return;
+          const node = document.getElementById("selPagesList");
+          if (!node) return;
+          node.innerHTML = "";
+          if (!pages.length) {
+            node.appendChild(el("p", "emptyNote", t("pagesEmpty")));
+            return;
+          }
+          pages.forEach(function (p) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.appendChild(el("span", "pgNum", "p." + p.page));
+            btn.appendChild(el("span", "pgTitle", pageTitleFromText(p.text) || ("Page " + p.page)));
+            btn.addEventListener("click", function () {
+              openPdfPageAt(manual.id, p.page, { manualName: manual.name, autoTranslate: false });
+            });
+            node.appendChild(btn);
+          });
+        });
+
+        renderMatch();
+      }
+
+      // ---------- PartSnap: photo -> manual page match ----------
+
+      async function handleMatchPhotoFile(inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        const nameLike = file.name || "";
+        if (!/^image\//i.test(file.type || "") && !/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(nameLike)) {
+          state.match.error = { key: "photoInvalid" };
+          renderMatch();
+          inputEl.value = "";
+          return;
+        }
+        state.match.photoBusy = true;
+        state.match.error = null;
+        renderMatch();
+        try {
+          const processed = await fileToProcessedImage(file);
+          state.match.photo = processed;
+          state.match.result = null;
+          state.match.manualId = state.selectedManualId;
+        } catch (err) {
+          state.match.photo = null;
+          state.match.error = { key: "photoDecodeFailed" };
+        } finally {
+          state.match.photoBusy = false;
+          if (inputEl) inputEl.value = "";
+        }
+        renderMatch();
+        if (state.match.photo) runPhotoMatch();
+      }
+
+      function prefilterMatchPages(pages, keywords) {
+        const terms = [];
+        (keywords || []).forEach(function (kw) {
+          if (typeof kw !== "string") return;
+          const term = kw.trim().toLowerCase();
+          if (term.length < 2 || terms.indexOf(term) >= 0) return;
+          terms.push(term);
+        });
+        if (!terms.length) {
+          const plain = [];
+          let plainChars = 0;
+          for (let i = 0; i < pages.length && plain.length < MATCH_PREFILTER_PAGES; i++) {
+            const item = pages[i];
+            if (plainChars + item.text.length > MATCH_PREFILTER_CHARS && plain.length >= 8) break;
+            plain.push(item);
+            plainChars += item.text.length;
+          }
+          return plain;
+        }
+        const scored = [];
+        pages.forEach(function (p) {
+          const hay = String(p.text || "").toLowerCase();
+          let score = 0;
+          terms.forEach(function (term) {
+            const idx = hay.indexOf(term);
+            if (idx < 0) return;
+            score += 1 + Math.min(term.length, 14) / 14;
+            let count = 0;
+            let pos = idx;
+            while (count < 4 && pos >= 0) {
+              count += 1;
+              pos = hay.indexOf(term, pos + term.length);
+            }
+            score += Math.max(0, count - 1) * 0.5;
+          });
+          if (score > 0) scored.push({ score: score, page: p.page, item: p });
+        });
+        scored.sort(function (a, b) { return b.score - a.score || a.page - b.page; });
+        const out = [];
+        const have = {};
+        let chars = 0;
+        function tryAdd(item) {
+          if (!item) return false;
+          const key = item.manual + ":" + item.page;
+          if (have[key]) return false;
+          if (out.length >= MATCH_PREFILTER_PAGES) return false;
+          if (chars + item.text.length > MATCH_PREFILTER_CHARS && out.length >= 8) return false;
+          have[key] = true;
+          out.push(item);
+          chars += item.text.length;
+          return true;
+        }
+        for (let i = 0; i < scored.length && out.length < MATCH_PREFILTER_PAGES; i++) {
+          if (chars + scored[i].item.text.length > MATCH_PREFILTER_CHARS && out.length >= 8) break;
+          tryAdd(scored[i].item);
+        }
+        // Add neighbouring pages of the best hits so diagrams/steps on the next page are included.
+        if (out.length < 14) {
+          const byKey = {};
+          pages.forEach(function (p) { byKey[p.manual + ":" + p.page] = p; });
+          const seeds = scored.slice(0, 4);
+          for (let i = 0; i < seeds.length && out.length < 14; i++) {
+            const s = seeds[i].item;
+            [s.page - 1, s.page + 1, s.page + 2].forEach(function (n) {
+              if (out.length >= 14) return;
+              tryAdd(byKey[s.manual + ":" + n]);
+            });
+          }
+        }
+        out.sort(function (a, b) { return a.manual - b.manual || a.page - b.page; });
+        return out;
+      }
+
+      async function runPhotoMatch() {
+        const manualId = state.selectedManualId;
+        const manual = getManualById(manualId);
+        const photo = state.match.photo;
+        if (!manual || !photo || state.match.busy || state.match.photoBusy) return;
+        state.match.token += 1;
+        const token = state.match.token;
+        state.match.manualId = manualId;
+        state.match.result = null;
+        state.match.error = null;
+        state.match.busy = true;
+        state.match.stage = "match";
+
+        const texts = await getManualTexts(manualId);
+        if (token !== state.match.token) return;
+        const pages = [];
+        let totalChars = 0;
+        (texts || []).forEach(function (p) {
+          if (pages.length >= MAX_MATCH_PAGES_COLLECT) return;
+          const text = String(p.text || "").trim();
+          if (!text) return;
+          const clipped = text.length > MAX_MATCH_PAGE_CHARS ? text.slice(0, MAX_MATCH_PAGE_CHARS) : text;
+          pages.push({ manual: 0, page: p.page, text: clipped });
+          totalChars += clipped.length;
+        });
+        if (!pages.length) {
+          state.match.busy = false;
+          state.match.stage = null;
+          state.match.error = { key: "matchNoPages" };
+          renderMatch();
+          return;
+        }
+        renderMatch();
+
+        const headers = { "Content-Type": "application/json", "X-Device-Id": getDeviceId() };
+        const adminKey = (state.adminKey || "").trim();
+        if (adminKey) headers["X-Admin-Key"] = adminKey;
+        try {
+          let candidatePages = pages;
+          let detectedHint = null;
+          if (pages.length > MAX_MATCH_INLINE_PAGES || totalChars > MAX_MATCH_INLINE_CHARS) {
+            state.match.stage = "keywords";
+            renderMatch();
+            const kwData = await apiFetch("/api/manuals/photo-keywords", {
+              method: "POST",
+              headers: headers,
+              body: JSON.stringify({
+                image_base64: photo.base64,
+                image_mime_type: photo.mimeType,
+                manual_name: manual.name,
+                equipment: manual.equipment || manual.name,
+                locale: pdfTranslateLocale()
+              })
+            }, 60000);
+            if (token !== state.match.token) return;
+            detectedHint = kwData && kwData.detected ? kwData.detected : null;
+            const keywords = kwData && Array.isArray(kwData.keywords) ? kwData.keywords : [];
+            const filtered = prefilterMatchPages(pages, keywords);
+            candidatePages = filtered.length ? filtered : prefilterMatchPages(pages, []);
+            state.match.stage = "match";
+            renderMatch();
+          }
+          const data = await apiFetch("/api/manuals/match-photo", {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify({
+              image_base64: photo.base64,
+              image_mime_type: photo.mimeType,
+              manual_name: manual.name,
+              equipment: manual.equipment || manual.name,
+              locale: pdfTranslateLocale(),
+              pages: candidatePages,
+              detected: detectedHint
+            })
+          }, 90000);
+          if (token !== state.match.token) return;
+          const matches = (data && Array.isArray(data.matches) ? data.matches : []).map(function (m) {
+            return {
+              manualId: manualId,
+              manualName: manual.name,
+              page: Number(m.page) || 1,
+              confidence_pct: (m.confidence_pct === null || m.confidence_pct === undefined) ? null : Number(m.confidence_pct),
+              section_title: typeof m.section_title === "string" ? m.section_title : "",
+              reason: typeof m.reason === "string" ? m.reason : "",
+              cautions: Array.isArray(m.cautions)
+                ? m.cautions.filter(function (c) { return typeof c === "string" && c.trim(); })
+                : []
+            };
+          });
+          state.match.result = {
+            detected: data && data.detected ? data.detected : {},
+            matches: matches,
+            manualName: manual.name
+          };
+          state.match.busy = false;
+          state.match.stage = null;
+          state.match.error = null;
+          bumpUsage();
+          renderMatch();
+          if (matches.length) {
+            openPdfPageAt(manualId, matches[0].page, { manualName: manual.name, autoTranslate: true });
+          }
+        } catch (err) {
+          if (token !== state.match.token) return;
+          state.match.busy = false;
+          state.match.stage = null;
+          if (err && err.status === 429) state.match.error = { key: "matchRateLimit" };
+          else if (err && err.network) state.match.error = { key: "errNetwork" };
+          else {
+            const raw = err && err.message && !/^HTTP \d+$/.test(err.message) ? err.message : "";
+            state.match.error = { key: "matchFailed", raw: raw };
+          }
+          renderMatch();
+        }
+      }
+
+      function renderMatch() {
+        const status = document.getElementById("matchStatus");
+        const resultBox = document.getElementById("matchResult");
+        const preview = document.getElementById("matchPreview");
+        const thumb = document.getElementById("matchThumb");
+        const meta = document.getElementById("matchMeta");
+
+        const busyNow = state.match.busy || state.match.photoBusy || state.library.busy;
+        ["matchCameraBtn", "matchAlbumBtn"].forEach(function (id) {
+          const b = document.getElementById(id);
+          if (b) b.disabled = busyNow;
+        });
+        const againBtn = document.getElementById("matchAgainBtn");
+        if (againBtn) againBtn.disabled = state.match.busy || state.match.photoBusy || !state.match.photo;
+
+        if (preview && thumb && meta) {
+          if (state.match.photo) {
+            thumb.src = state.match.photo.dataUrl;
+            const kb = Math.max(1, Math.round(state.match.photo.bytes / 1024));
+            meta.textContent = state.match.photo.width + "×" + state.match.photo.height + " · " + kb + " KB";
+            preview.classList.remove("hidden");
+          } else {
+            preview.classList.add("hidden");
+            thumb.removeAttribute("src");
+            meta.textContent = "";
+          }
+        }
+        if (status) {
+          let text = "";
+          let kind = "info";
+          if (state.match.photoBusy) {
+            text = t("photoReading");
+          } else if (state.match.busy) {
+            text = state.match.stage === "keywords" ? t("matchKeywordsBusy") : t("matchBusy");
+          } else if (state.match.error) {
+            text = t(state.match.error.key) || t("matchFailed");
+            if (state.match.error.raw) text = text + " (" + state.match.error.raw + ")";
+            kind = "error";
+          }
+          if (text) {
+            status.textContent = text;
+            status.className = "status " + kind;
+          } else {
+            status.textContent = "";
+            status.className = "status hidden";
+          }
+        }
+        if (!resultBox) return;
+        resultBox.innerHTML = "";
+        const res = state.match.result;
+        if (!res) return;
+        const det = res.detected || {};
+        if (det.part || det.summary || (Array.isArray(det.labels) && det.labels.length)) {
+          const card = el("div", "matchDetected");
+          card.appendChild(el("div", "matchDetectedTitle", t("matchDetectedTitle")));
+          if (det.part) card.appendChild(el("div", "matchPart", det.part));
+          if (Array.isArray(det.labels) && det.labels.length) {
+            const lw = el("div", "matchLabels");
+            det.labels.forEach(function (label) { lw.appendChild(el("span", "libKeyword", label)); });
+            card.appendChild(lw);
+          }
+          if (det.summary) card.appendChild(el("div", "matchSummary", det.summary));
+          resultBox.appendChild(card);
+        }
+        const matches = res.matches || [];
+        if (!matches.length) {
+          resultBox.appendChild(el("div", "status info", t("matchNoResult")));
+          return;
+        }
+        const list = el("div", "matchList");
+        matches.forEach(function (m, idx) {
+          const card = el("div", "matchCard" + (idx === 0 ? " rank1" : ""));
+          const head = el("div", "matchCardHead");
+          head.appendChild(el("span", "matchRank", fmt(t("matchRank"), { n: idx + 1 })));
+          head.appendChild(el("span", "matchPageRef", "p." + m.page + (m.section_title ? " · " + m.section_title : "")));
+          if (m.confidence_pct !== null && !isNaN(m.confidence_pct)) {
+            head.appendChild(el("span", "matchConf", fmt(t("matchConf"), { n: Math.round(m.confidence_pct) })));
+          }
+          card.appendChild(head);
+          if (m.reason) card.appendChild(el("div", "matchReason", m.reason));
+          if (m.cautions && m.cautions.length) {
+            card.appendChild(el("div", "matchDetectedTitle", t("matchCautionsTitle")));
+            const ul = el("ul", "matchCautions");
+            m.cautions.forEach(function (c) { ul.appendChild(el("li", null, "⚠ " + c)); });
+            card.appendChild(ul);
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn primary small alignStart";
+          btn.textContent = fmt(t("matchOpenPage"), { page: m.page });
+          btn.addEventListener("click", function () {
+            openPdfPageAt(m.manualId, m.page, { manualName: m.manualName, autoTranslate: true });
+          });
+          card.appendChild(btn);
+          list.appendChild(card);
+        });
+        resultBox.appendChild(list);
+      }
+
+      // ---------- PartSnap: checklist tab ----------
+
+      function renderChecklistTab() {
+        const has = !!state.manualChecklist;
+        const body = document.getElementById("clBody");
+        const empty = document.getElementById("clEmpty");
+        if (body) body.classList.toggle("hidden", !has);
+        if (empty) empty.classList.toggle("hidden", has);
+        const nameNode = document.getElementById("clManualName");
+        if (nameNode) {
+          const name = state.checklistManualName || "";
+          nameNode.textContent = name ? fmt(t("clFromManual"), { name: name }) : "";
+          nameNode.classList.toggle("hidden", !name);
+        }
+        const row = document.getElementById("clSourceRow");
+        if (row) {
+          row.innerHTML = "";
+          if (has && state.checklistManualId) {
+            const manual = getManualById(state.checklistManualId);
+            if (manual) {
+              const rebuild = document.createElement("button");
+              rebuild.type = "button";
+              rebuild.className = "btn small";
+              rebuild.textContent = state.busy === "checklist" ? t("checklistBuilding") : t("checklistRebuild");
+              rebuild.disabled = state.busy === "checklist";
+              rebuild.addEventListener("click", function () { buildChecklistForManual(manual.id, true); });
+              row.appendChild(rebuild);
+              const openBtn = document.createElement("button");
+              openBtn.type = "button";
+              openBtn.className = "btn small";
+              openBtn.textContent = t("btnPages");
+              openBtn.addEventListener("click", function () {
+                switchTab("library");
+                selectLibraryManual(manual.id);
+              });
+              row.appendChild(openBtn);
+            }
+          }
+        }
+      }
+
+      async function buildChecklistForManual(manualId, force) {
+        if (state.busy || state.manualBusy || state.photoBusy || state.match.busy) return;
+        const manual = getManualById(manualId);
+        if (!manual) return;
+        const keyBase = "lib|" + manual.id;
+        const storageKey = checklistStorageKeyFor(keyBase);
+        if (!force) {
+          const saved = loadChecklistRecord(storageKey);
+          if (saved && Array.isArray(saved.checklist) && saved.checklist.length) {
+            const restored = normalizeChecklist(saved, saved.locale);
+            if (restored.checklist.length || restored.flowchart.length) {
+              state.manualChecklist = restored;
+              state.checklistKeyBase = typeof saved.keyBase === "string" ? saved.keyBase : keyBase;
+              state.checklistStorageKey = storageKey;
+              state.checklistChecked = saved.checked && typeof saved.checked === "object" ? saved.checked : {};
+              pruneCheckedToChecklist();
+              state.checklistManualId = manual.id;
+              state.checklistManualName = manual.name;
+              state.checklistReturnTab = "library";
+              state.checklistNotice = null;
+              state.tab = "checklist";
+              state.view = "checklist";
+              try { localStorage.setItem(CHECKLIST_LAST_KEY, storageKey); } catch (e) {}
+              renderAll();
+              syncChecklistLocale();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              return;
+            }
+          }
+        }
+        const pages = await getManualTexts(manualId);
+        const context = buildManualContext(pages || [], manual.equipment || manual.name, "");
+        if (!context) {
+          state.library.status = { key: "matchNoPages", kind: "error" };
+          renderLibrary();
+          return;
+        }
+        const requestLocale = lang;
+        const prevChecked = Object.assign({}, state.checklistChecked || {});
+        state.checklistNotice = null;
+        state.busy = "checklist";
+        renderAll();
+        try {
+          const data = await apiFetch("/api/manuals/checklist", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Device-Id": getDeviceId()
+            },
+            body: JSON.stringify({
+              manual_context: context,
+              equipment: manual.equipment || manual.name,
+              locale: requestLocale
+            })
+          }, 90000);
+          bumpUsage();
+          const normalized = normalizeChecklist(data, requestLocale);
+          state.manualChecklist = normalized;
+          state.checklistKeyBase = keyBase;
+          state.checklistStorageKey = storageKey;
+          state.checklistChecked = prevChecked;
+          pruneCheckedToChecklist();
+          state.checklistManualId = manual.id;
+          state.checklistManualName = manual.name;
+          state.checklistReturnTab = "library";
+          state.checklistNotice = null;
+          state.tab = "checklist";
+          state.view = "checklist";
+          saveChecklistState();
+          renderAll();
+          if (requestLocale !== lang) syncChecklistLocale();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          const spec = errorSpec(err, "errChecklist");
+          let msg = t(spec.key || "errChecklist");
+          if (spec.vars) msg = fmt(msg, spec.vars);
+          if (spec.raw) msg = msg + " (" + spec.raw + ")";
+          state.library.status = { key: "errChecklist", kind: "error", raw: spec.raw || "" };
+          state.checklistNotice = { key: "errChecklist", kind: "error" };
+          renderAll();
+        } finally {
+          state.busy = null;
+          renderAll();
+        }
+      }
+
+      // ---------- PartSnap: unified PDF page opening ----------
+
+      function showPdfModalBusy() {
+        const v = state.pdfViewer;
+        cancelPdfModalRender();
+        v.open = true;
+        v.zoom = 1;
+        v.pendingPage = null;
+        v.pageBlocks = [];
+        v.token += 1;
+        const modal = pdfEl("pdfViewerModal");
+        if (modal) modal.classList.remove("hidden");
+        document.body.classList.add("pdfModalOpen");
+        const hint = pdfEl("pdfModalHint");
+        if (hint) hint.classList.add("hidden");
+        const body = pdfEl("pdfModalBody");
+        if (body) {
+          body.classList.remove("hidden");
+          body.scrollTop = 0;
+        }
+        const controls = pdfEl("pdfModalControls");
+        if (controls) controls.classList.add("hidden");
+        const wrap = pdfEl("pdfCanvasWrap");
+        if (wrap) wrap.classList.add("hidden");
+        const status = pdfEl("pdfModalStatus");
+        if (status) {
+          status.classList.remove("hidden");
+          status.textContent = t("pdfModalLoading");
+        }
+        const tr = state.pdfTranslation;
+        tr.open = false;
+        tr.loading = false;
+        tr.error = null;
+        tr.msgKey = null;
+        tr.blocks = [];
+        tr.token += 1;
+        renderPdfTranslationUi();
+      }
+
+      async function ensureLibraryDocLoaded(manualId) {
+        if (state.pdfLibraryId === manualId && state.manualPdfDoc) return true;
+        cancelPdfModalRender();
+        releaseManualPdfDoc();
+        state.pdfLibraryId = null;
+        resetPdfTranslations();
+        async function loadFreshBytes() {
+          let fileRec = null;
+          try { fileRec = await libGet("files", manualId); } catch (e) { fileRec = null; }
+          if (!fileRec) return null;
+          if (fileRec.buffer) return new Uint8Array(fileRec.buffer);
+          if (fileRec.blob) {
+            try {
+              const ab = await readFileAsArrayBuffer(fileRec.blob);
+              return new Uint8Array(ab);
+            } catch (e) {
+              return null;
+            }
+          }
+          return null;
+        }
+        try {
+          const pdfjsLib = await loadPdfJs();
+          const firstBytes = await loadFreshBytes();
+          if (!firstBytes) return false;
+          let task = pdfjsLib.getDocument({ data: firstBytes });
+          let pdf = null;
+          try {
+            pdf = await task.promise;
+          } catch (openErr) {
+            if (openErr && openErr.name === "PasswordException") {
+              const retryBytes = await loadFreshBytes();
+              if (!retryBytes) return false;
+              task = pdfjsLib.getDocument({ data: retryBytes, password: "" });
+              pdf = await task.promise;
+            } else {
+              throw openErr;
+            }
+          }
+          state.manualPdfDoc = pdf;
+          state.pdfLibraryId = manualId;
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async function ensureLocalDocLoaded() {
+        if (state.pdfLibraryId === "local" && state.manualPdfDoc) return true;
+        if (!state.localPdfBlob) return false;
+        cancelPdfModalRender();
+        releaseManualPdfDoc();
+        state.pdfLibraryId = null;
+        resetPdfTranslations();
+        try {
+          const pdfjsLib = await loadPdfJs();
+          const buffer = await readFileAsArrayBuffer(state.localPdfBlob);
+          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+          state.manualPdfDoc = pdf;
+          state.pdfLibraryId = "local";
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async function openPdfPageAt(manualId, pageNum, opts) {
+        opts = opts || {};
+        const target = Math.max(1, Math.floor(Number(pageNum) || 1));
+        let ready = false;
+        let manualName = opts.manualName || "";
+        if (manualId) {
+          showPdfModalBusy();
+          try { ready = await ensureLibraryDocLoaded(manualId); } catch (e) { ready = false; }
+          if (!manualName) {
+            const m = getManualById(manualId);
+            manualName = m ? m.name : "";
+          }
+        } else {
+          if (state.manualPdfDoc && state.pdfLibraryId === "local") {
+            ready = true;
+          } else if (state.localPdfBlob) {
+            showPdfModalBusy();
+            try { ready = await ensureLocalDocLoaded(); } catch (e) { ready = false; }
+          }
+          if (!manualName && state.manual && state.manual.filename) manualName = state.manual.filename;
+        }
+        if (!ready) {
+          state.pdfViewer.pendingAutoTranslate = null;
+          openPdfPageModal(target);
+          return;
+        }
+        state.pdfViewer.pendingAutoTranslate = opts.autoTranslate ? target : null;
+        state.pdfViewer.manualName = manualName || "";
+        openPdfPageModal(target);
+      }
+
+      function openChecklistPage(pageNum) {
+        const manualId = state.checklistManualId || null;
+        const m = manualId ? getManualById(manualId) : null;
+        const name = m ? m.name : (state.checklistManualName || (state.manual && state.manual.filename) || "");
+        openPdfPageAt(manualId, pageNum, { manualName: name, autoTranslate: false });
+      }
+
       // ---------- Wiring ----------
 
       function bindEvents() {
@@ -4285,6 +6067,28 @@
             applyLang(btn.getAttribute("data-lang"));
           });
         });
+
+        const appTabs = document.getElementById("appTabs");
+        if (appTabs) {
+          appTabs.querySelectorAll("button[data-tab]").forEach(function (btn) {
+            btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-tab")); });
+          });
+        }
+        const libPdfInput = document.getElementById("libPdfInput");
+        if (libPdfInput) {
+          libPdfInput.addEventListener("change", function () { handleLibraryPdfFiles(libPdfInput); });
+        }
+        const libSearch = document.getElementById("libSearch");
+        if (libSearch) {
+          libSearch.addEventListener("input", function () {
+            state.library.search = libSearch.value;
+            scheduleLibSearch();
+          });
+        }
+        const clGoLibraryBtn = document.getElementById("clGoLibraryBtn");
+        if (clGoLibraryBtn) {
+          clGoLibraryBtn.addEventListener("click", function () { switchTab("library"); });
+        }
 
         const photoInput = document.getElementById("photoInput");
         const photoLibraryInput = document.getElementById("photoLibraryInput");
@@ -4310,6 +6114,8 @@
           state.manualJobId += 1;
           if (state.pdfViewer.open) showPdfModalDocState(false);
           releaseManualPdfDoc();
+          state.pdfLibraryId = null;
+          state.localPdfBlob = null;
           state.manual = null;
           state.manualPages = [];
           resetPdfTranslations();
@@ -4377,6 +6183,7 @@
             else sessionStorage.removeItem(ADMIN_KEY_STORAGE);
           } catch (e) {}
           renderManualGate();
+          renderSelectedPanel();
         });
 
         document.getElementById("redeemBtn").addEventListener("click", redeemTesterCode);
@@ -4396,9 +6203,16 @@
           state.adminKey = "";
         }
         document.getElementById("adminKey").value = state.adminKey;
+        try {
+          const tabParam = (new URLSearchParams(window.location.search).get("tab") || "").toLowerCase();
+          if (tabParam === "diagnosis" || tabParam === "checklist" || tabParam === "library") {
+            state.tab = tabParam;
+          }
+        } catch (e) {}
         restoreChecklistFromStorage();
         bindEvents();
         getDeviceId();
+        loadLibrary();
         applyLang(lang);
         refreshTesterStatus();
       }
