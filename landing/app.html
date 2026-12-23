@@ -5841,7 +5841,8 @@
         }).join("\n");
         return {
           type: "diagnosis",
-          manualName: currentManualLabel(),
+          ts: Date.now(),
+          manualName: (state.manual && state.manual.filename) || "",
           equipment: equipment,
           detectedPart: equipment,
           symptom: symptom,
@@ -5892,6 +5893,7 @@
         });
         return {
           type: "match",
+          ts: Date.now(),
           manualName: res.manualName || (manual && manual.name) || "",
           equipment: (manual && (manual.equipment || manual.name)) || "",
           detectedPart: detectedPart,
