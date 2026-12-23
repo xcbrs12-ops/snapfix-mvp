@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
   <meta name="supported-color-schemes" content="light">
+  <meta name="darkreader-lock">
   <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
     <style>
     /* =====================================================================
@@ -62,6 +63,20 @@
       --solved-fg: #FFFFFF;
       --doc-bg: #FFFFFF;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: only light;
+        --ground: #F2F2F7;
+        --card: #FFFFFF;
+        --card-2: #FFFFFF;
+        --text: #1C1C1E;
+        --heading: #000000;
+      }
+      html, body {
+        background-color: #F2F2F7 !important;
+        color: #1C1C1E !important;
+      }
     }
     * { box-sizing: border-box; }
     html { background: var(--ground); -webkit-text-size-adjust: 100%; }
