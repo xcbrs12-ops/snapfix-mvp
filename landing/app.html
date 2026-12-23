@@ -1379,9 +1379,11 @@
     .selectedKicker { font-size: 11px; font-weight: 700; color: var(--blue); letter-spacing: 0.04em; }
     .selectedName { font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; word-break: break-word; color: var(--heading); }
     .photoBtns { display: flex; flex-wrap: wrap; gap: 8px; }
-    .photoBtns .btn { flex: 1 1 140px; }
+    .photoBtns .btn { flex: 1 1 0; min-width: max-content; padding: 0 10px; font-size: 14px; white-space: nowrap; }
     .quickRow { display: flex; flex-wrap: wrap; gap: 8px; }
-    .quickRow .btn { flex: 1 1 130px; }
+    .quickRow .btn { flex: 1 1 auto; padding: 0 11px; white-space: nowrap; }
+    .quickRow .btn.ghost.danger { flex: 0 0 auto; }
+    #selectedPanel p.small { display: none; }
     .matchStatus { }
     .matchDetected {
       background: #FFFFFF;
@@ -10627,8 +10629,7 @@
               pages: manual.pageCount || 0,
               textPages: manual.textPages ? manual.textPages : t("libTextPagesNone"),
               size: formatLibSize(manual.size)
-            }),
-            fmt(t("libAddedOn"), { date: formatLibDate(manual.addedAt) })
+            })
           ];
           if (manual.indexedDocId) metaParts.push(t("libIndexBadge"));
           left.appendChild(el("span", "libMeta", metaParts.join(" · ")));
