@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { DEFAULT_TARGET_LANG, TARGET_LANG_STORAGE_KEY, canonicalTargetLang } from "./languages";
 
 export type Locale = "ko" | "en";
 
@@ -8,6 +9,11 @@ export const LOCALE_STORAGE_KEY = "snapfix_locale";
 export type Vars = Record<string, string | number>;
 
 const ko = {
+  "nav.home": "매뉴얼 보관함",
+  "nav.diagnosis": "고장 진단",
+  "nav.match": "사진 부위 매칭",
+  "nav.checklist": "설치 체크리스트",
+  "nav.worklogs": "작업 이력",
   "nav.followUp": "역추적 질문",
   "nav.prescription": "처방 카드",
   "nav.logs": "내 장비 해결 DB",
@@ -122,11 +128,110 @@ const ko = {
   "logs.myNote": "내 메모",
   "logs.viewCard": "처방 카드 다시 보기",
   "logs.delete": "이 기록 삭제",
+
+  "common.exported": "엑셀 저장됨: {name}",
+  "common.exportFailed": "엑셀 내보내기에 실패했습니다.",
+  "common.exportWorking": "엑셀 생성 중…",
+  "common.none": "없음",
+
+  "lib.tagline": "현장 설치 매뉴얼 · 사진 부위 매칭 · 번역",
+  "lib.targetLang": "🌐 번역 언어",
+  "lib.addBtn": "📄 PDF 매뉴얼 추가",
+  "lib.adding": "PDF 분석 중…",
+  "lib.addHint": "설치 매뉴얼·작업도 PDF(최대 10MB)를 한 번 올려두면 기기에 저장되고, 매번 다시 고르지 않아도 됩니다.",
+  "lib.addFailed": "PDF를 불러오지 못했습니다.",
+  "lib.unsupported": "PDF 파일만 추가할 수 있습니다.",
+  "lib.saved": "{name} 저장됨 · {pages}페이지",
+  "lib.emptyTitle": "저장된 매뉴얼이 없습니다",
+  "lib.emptySub": "PDF 설치 매뉴얼을 추가하면 목록에서 눌러 선택하고, 바로 사진으로 부위를 찾을 수 있어요.",
+  "lib.listTitle": "매뉴얼 보관함 ({n})",
+  "lib.cardMeta": "{pages}페이지 · 텍스트 {textPages}페이지 · {chars}자",
+  "lib.select": "눌러서 선택",
+  "lib.selected": "선택됨",
+  "lib.delete": "삭제",
+  "lib.deleteConfirmTitle": "매뉴얼 삭제",
+  "lib.deleteConfirmMsg": "「{name}」을(를) 보관함에서 삭제할까요?",
+  "lib.noTextPages": "텍스트가 추출된 페이지가 없습니다. 스캔한 이미지 PDF는 매칭에 사용할 수 없습니다.",
+  "lib.selectedTitle": "선택된 매뉴얼",
+  "lib.cameraBtn": "📷 사진 촬영",
+  "lib.albumBtn": "🖼 앨범에서 선택",
+  "lib.checklistBtn": "📋 설치 순서도 · 체크리스트",
+  "lib.diagnosisBtn": "🩺 고장 진단",
+  "lib.worklogsBtn": "📝 작업 이력",
+  "lib.matchingHint": "부품·배선·커넥터를 찍으면 매뉴얼에서 해당 페이지를 찾아 번역해 드립니다.",
+  "lib.keywords": "키워드",
+
+  "match.title": "사진 부위 매칭",
+  "match.manualMissing": "선택된 매뉴얼이 없습니다. 매뉴얼 보관함에서 매뉴얼을 먼저 선택해 주세요.",
+  "match.photoLabel": "부품·배선 사진",
+  "match.photoHint": "찍는 즉시 매뉴얼에서 가장 관련 높은 페이지를 찾습니다.",
+  "match.retryBtn": "🔍 이 사진으로 다시 매칭",
+  "match.analyzingPhoto": "사진 분석 중… (부품·검색 키워드 추출)",
+  "match.matching": "매뉴얼 페이지 매칭 중…",
+  "match.noPages": "매칭에 사용할 텍스트 페이지가 없습니다.",
+  "match.failed": "사진 매칭에 실패했습니다.",
+  "match.rateLimit": "오늘 매칭 한도를 다 썼습니다. 잠시 후 다시 시도해 주세요.",
+  "match.detectedTitle": "사진에서 감지된 부품",
+  "match.rank": "매칭 {n}",
+  "match.confidence": "일치도 {n}%",
+  "match.cautionsTitle": "주의사항",
+  "match.translatePage": "📄 p.{page} 원문 · 번역 보기",
+  "match.originalText": "원문",
+  "match.translatedText": "번역",
+  "match.translating": "페이지 번역 중…",
+  "match.translateFailed": "페이지 번역에 실패했습니다.",
+  "match.noResult": "일치하는 페이지를 찾지 못했습니다. 다른 부위 사진으로 다시 시도해 보세요.",
+  "match.cameraDenied": "카메라 권한이 없어 촬영할 수 없습니다. 앨범에서 사진을 선택하거나 설정에서 권한을 허용해 주세요.",
+  "match.keyTerms": "핵심 용어",
+  "match.exportBtn": "📊 엑셀(.xlsx) 내보내기",
+  "match.checklistBtn": "📋 이 매뉴얼로 설치 체크리스트 만들기",
+  "match.pagesConsidered": "검토한 페이지 {n}장",
+
+  "checklist.title": "설치 순서도 · 체크리스트",
+  "checklist.equipmentLabel": "장비명 (선택)",
+  "checklist.equipmentPlaceholder": "예: Siemens VIDA Cooling",
+  "checklist.buildBtn": "📋 설치 순서도 · 체크리스트 만들기",
+  "checklist.building": "매뉴얼에서 설치 순서를 정리하는 중…",
+  "checklist.buildFailed": "체크리스트 생성에 실패했습니다.",
+  "checklist.flowTitle": "설치 순서도",
+  "checklist.itemsTitle": "현장 체크리스트",
+  "checklist.progress": "{done}/{total} 완료",
+  "checklist.critical": "CRITICAL",
+  "checklist.keyCheck": "핵심 확인",
+  "checklist.stage": "단계",
+  "checklist.spec": "기준",
+  "checklist.pageRef": "p.{page}",
+  "checklist.translating": "체크리스트 번역 중…",
+  "checklist.translateFailed": "체크리스트를 선택한 언어로 번역하지 못했습니다.",
+  "checklist.resetBtn": "체크 초기화",
+  "checklist.defaultTitle": "설치 체크리스트",
+  "checklist.langNotice": "표시 언어: {lang}",
+
+  "worklogs.title": "작업 이력",
+  "worklogs.subtitle": "사진 매칭·체크리스트·진단 기록이 자동으로 쌓입니다.",
+  "worklogs.empty": "아직 작업 이력이 없습니다.",
+  "worklogs.exportBtn": "📊 작업 이력 엑셀 저장 ({n}건)",
+  "worklogs.clearBtn": "이력 초기화",
+  "worklogs.clearConfirmTitle": "작업 이력 초기화",
+  "worklogs.clearConfirmMsg": "저장된 작업 이력 {n}건을 모두 지울까요?",
+  "worklogs.typeMatch": "매칭",
+  "worklogs.typeChecklist": "체크리스트",
+  "worklogs.typeDiagnosis": "진단",
+
+  "diag.title": "고장 진단",
+  "diag.homeBtn": "← 매뉴얼 보관함",
+  "diag.fromManual": "보관함 매뉴얼 사용 중: {name}",
+  "diag.exportBtn": "📊 진단 결과 엑셀(.xlsx) 내보내기",
 } as const;
 
 export type MessageKey = keyof typeof ko;
 
 const en: Record<MessageKey, string> = {
+  "nav.home": "Manual Library",
+  "nav.diagnosis": "Fault Diagnosis",
+  "nav.match": "Photo Part Match",
+  "nav.checklist": "Install Checklist",
+  "nav.worklogs": "Work Log",
   "nav.followUp": "Follow-up Questions",
   "nav.prescription": "Prescription Card",
   "nav.logs": "My Fix DB",
@@ -241,6 +346,100 @@ const en: Record<MessageKey, string> = {
   "logs.myNote": "My Notes",
   "logs.viewCard": "View Prescription Card",
   "logs.delete": "Delete This Record",
+
+  "common.exported": "Excel saved: {name}",
+  "common.exportFailed": "Excel export failed.",
+  "common.exportWorking": "Creating Excel…",
+  "common.none": "None",
+
+  "lib.tagline": "Field Install Manuals · Photo Part Match · Translate",
+  "lib.targetLang": "🌐 Translate to",
+  "lib.addBtn": "📄 Add PDF Manual",
+  "lib.adding": "Parsing PDF…",
+  "lib.addHint": "Add a PDF install manual or work sheet (up to 10 MB) once — it stays on this device, ready whenever you need it.",
+  "lib.addFailed": "Could not read the PDF.",
+  "lib.unsupported": "Only PDF files can be added.",
+  "lib.saved": "Saved {name} · {pages} pages",
+  "lib.emptyTitle": "No manuals saved yet",
+  "lib.emptySub": "Add a PDF install manual, tap it in the list, then take a photo to find the exact part page.",
+  "lib.listTitle": "Manual Library ({n})",
+  "lib.cardMeta": "{pages} pages · {textPages} with text · {chars} chars",
+  "lib.select": "Tap to select",
+  "lib.selected": "Selected",
+  "lib.delete": "Delete",
+  "lib.deleteConfirmTitle": "Delete manual",
+  "lib.deleteConfirmMsg": "Remove “{name}” from the library?",
+  "lib.noTextPages": "No text pages were extracted. Scanned image PDFs cannot be matched.",
+  "lib.selectedTitle": "Selected Manual",
+  "lib.cameraBtn": "📷 Take Photo",
+  "lib.albumBtn": "🖼 Pick from Album",
+  "lib.checklistBtn": "📋 Install Flowchart · Checklist",
+  "lib.diagnosisBtn": "🩺 Fault Diagnosis",
+  "lib.worklogsBtn": "📝 Work Log",
+  "lib.matchingHint": "Photograph a part, wire or connector and PartSnap finds and translates that manual page.",
+  "lib.keywords": "Keywords",
+
+  "match.title": "Photo Part Match",
+  "match.manualMissing": "No manual selected. Pick a manual in the Manual Library first.",
+  "match.photoLabel": "Part / wiring photo",
+  "match.photoHint": "As soon as you shoot it, the most relevant manual pages are found.",
+  "match.retryBtn": "🔍 Match this photo again",
+  "match.analyzingPhoto": "Analyzing photo… (part + search keywords)",
+  "match.matching": "Matching manual pages…",
+  "match.noPages": "No text pages available for matching.",
+  "match.failed": "Photo matching failed.",
+  "match.rateLimit": "Today's matching limit is used up. Please try again later.",
+  "match.detectedTitle": "Detected in the photo",
+  "match.rank": "Match {n}",
+  "match.confidence": "{n}% match",
+  "match.cautionsTitle": "Cautions",
+  "match.translatePage": "📄 p.{page} Text · Translation",
+  "match.originalText": "Original",
+  "match.translatedText": "Translation",
+  "match.translating": "Translating page…",
+  "match.translateFailed": "Page translation failed.",
+  "match.noResult": "No matching page found. Try another photo of the part.",
+  "match.cameraDenied": "Camera permission is not granted. Pick a photo from the album or allow camera access in settings.",
+  "match.keyTerms": "Key terms",
+  "match.exportBtn": "📊 Export Excel (.xlsx)",
+  "match.checklistBtn": "📋 Build installation checklist from this manual",
+  "match.pagesConsidered": "{n} pages reviewed",
+
+  "checklist.title": "Installation Flowchart & Checklist",
+  "checklist.equipmentLabel": "Equipment (optional)",
+  "checklist.equipmentPlaceholder": "e.g. Siemens VIDA Cooling",
+  "checklist.buildBtn": "📋 Build Flowchart · Checklist",
+  "checklist.building": "Building the install sequence from the manual…",
+  "checklist.buildFailed": "Could not build the checklist.",
+  "checklist.flowTitle": "Installation Flowchart",
+  "checklist.itemsTitle": "Field Checklist",
+  "checklist.progress": "{done}/{total} done",
+  "checklist.critical": "CRITICAL",
+  "checklist.keyCheck": "Key check",
+  "checklist.stage": "Stage",
+  "checklist.spec": "Target",
+  "checklist.pageRef": "p.{page}",
+  "checklist.translating": "Translating checklist…",
+  "checklist.translateFailed": "Could not translate the checklist into the selected language.",
+  "checklist.resetBtn": "Reset checks",
+  "checklist.defaultTitle": "Installation Checklist",
+  "checklist.langNotice": "Language: {lang}",
+
+  "worklogs.title": "Work Log",
+  "worklogs.subtitle": "Photo matches, checklists and diagnoses are recorded automatically.",
+  "worklogs.empty": "No work log entries yet.",
+  "worklogs.exportBtn": "📊 Export Work Log Excel ({n})",
+  "worklogs.clearBtn": "Clear History",
+  "worklogs.clearConfirmTitle": "Clear work history",
+  "worklogs.clearConfirmMsg": "Delete all {n} saved work log entries?",
+  "worklogs.typeMatch": "Match",
+  "worklogs.typeChecklist": "Checklist",
+  "worklogs.typeDiagnosis": "Diagnosis",
+
+  "diag.title": "Fault Diagnosis",
+  "diag.homeBtn": "← Manual Library",
+  "diag.fromManual": "Using library manual: {name}",
+  "diag.exportBtn": "📊 Export Diagnosis Excel (.xlsx)",
 };
 
 export const dictionaries: Record<Locale, Record<MessageKey, string>> = {
@@ -285,17 +484,36 @@ interface LocaleContextValue {
   setLocale: (next: Locale) => void;
   toggleLocale: () => void;
   t: (key: MessageKey, vars?: Vars) => string;
+  /** PartSnap translation target language (19 languages, persisted as partsnap_target_lang). */
+  targetLang: string;
+  setTargetLang: (code: string) => void;
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+async function loadStoredTargetLang(): Promise<string | null> {
+  try {
+    const stored = await AsyncStorage.getItem(TARGET_LANG_STORAGE_KEY);
+    if (stored) return canonicalTargetLang(stored);
+  } catch (e) {
+    // Ignore storage read failures.
+  }
+  return null;
+}
+
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => detectDeviceLocale());
+  const [targetLang, setTargetLangState] = useState<string>(() =>
+    detectDeviceLocale() === "ko" ? DEFAULT_TARGET_LANG : "en"
+  );
 
   useEffect(() => {
     let alive = true;
     loadStoredLocale().then((stored) => {
       if (alive && stored) setLocaleState(stored);
+    });
+    loadStoredTargetLang().then((stored) => {
+      if (alive && stored) setTargetLangState(stored);
     });
     return () => {
       alive = false;
@@ -305,6 +523,12 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     AsyncStorage.setItem(LOCALE_STORAGE_KEY, next).catch(() => {});
+  }, []);
+
+  const setTargetLang = useCallback((code: string) => {
+    const canonical = canonicalTargetLang(code) || DEFAULT_TARGET_LANG;
+    setTargetLangState(canonical);
+    AsyncStorage.setItem(TARGET_LANG_STORAGE_KEY, canonical).catch(() => {});
   }, []);
 
   const toggleLocale = useCallback(() => {
@@ -321,8 +545,8 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo<LocaleContextValue>(
-    () => ({ locale, setLocale, toggleLocale, t }),
-    [locale, setLocale, toggleLocale, t]
+    () => ({ locale, setLocale, toggleLocale, t, targetLang, setTargetLang }),
+    [locale, setLocale, toggleLocale, t, targetLang, setTargetLang]
   );
 
   return React.createElement(LocaleContext.Provider, { value }, children);

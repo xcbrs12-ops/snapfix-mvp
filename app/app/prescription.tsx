@@ -13,6 +13,13 @@ import { DEFAULT_MODE, submitFeedback } from "../lib/api";
 import type { Mode, Step2Response } from "../lib/api";
 import { useLocale } from "../lib/i18n";
 import { saveDiagnosisLog } from "../lib/local-logs";
+import {
+  addWorkLog,
+  buildDiagnosisWorkLog,
+  loadWorkLogs,
+  updateWorkLogStatus,
+} from "../lib/work-logs";
+import { exportDiagnosisXlsx } from "../lib/excel";
 
 type Params = { result?: string; equipment?: string; mode?: string; symptom?: string };
 
@@ -62,6 +69,33 @@ export default function PrescriptionScreen() {
   const [submitting, setSubmitting] = useState<boolean | null>(null);
   const [feedbackDone, setFeedbackDone] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [workLogId, setWorkLogId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
+  const [exportErr, setExportErr] = useState<string | null>(null);
+
+  // Record the diagnosis in the PartSnap work log once (skip if already logged).
+  useEffect(() => {
+    if (!result) return;
+    let alive = true;
+    (async () => {
+      try {
+        const logs = await loadWorkLogs();
+        const existing = logs.find((e) => e.diagnosisId && e.diagnosisId === result.diagnosis_id);
+        if (existing) {
+          if (alive) setWorkLogId(existing.id);
+          return;
+        }
+        const entry = await addWorkLog(buildDiagnosisWorkLog(equipment, symptom, result, ""));
+        if (alive) setWorkLogId(entry.id);
+      } catch (e) {
+        // work log 저장 실패해도 처방 화면은 계속 동작한다.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [result, equipment, symptom]);
 
   if (!result) {
     return (
@@ -106,10 +140,33 @@ export default function PrescriptionScreen() {
         note: note.trim() ? note.trim() : null,
       });
       setFeedbackDone(solved);
+      if (workLogId) {
+        await updateWorkLogStatus(workLogId, solved ? "solved" : "unsolved", note.trim() || "");
+      }
     } catch (e: any) {
       setError(e?.message || t("rx.feedbackFailed"));
     } finally {
       setSubmitting(null);
+    }
+  };
+
+  const doExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setExportMsg(null);
+    setExportErr(null);
+    try {
+      const entry = buildDiagnosisWorkLog(equipment, symptom, result, "");
+      if (feedbackDone !== null) {
+        entry.status = feedbackDone ? "solved" : "unsolved";
+        entry.note = note.trim();
+      }
+      const out = await exportDiagnosisXlsx(entry, locale);
+      setExportMsg(t("common.exported", { name: out.filename }));
+    } catch (e) {
+      setExportErr(t("common.exportFailed"));
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -206,6 +263,21 @@ export default function PrescriptionScreen() {
         {error && <Text style={styles.error}>{error}</Text>}
       </View>
 
+      <TouchableOpacity
+        style={[styles.exportBtn, exporting && styles.disabledBtn]}
+        onPress={doExport}
+        disabled={exporting}
+        activeOpacity={0.85}
+      >
+        {exporting ? (
+          <ActivityIndicator color="#111214" />
+        ) : (
+          <Text style={styles.exportBtnTxt}>{t("diag.exportBtn")}</Text>
+        )}
+      </TouchableOpacity>
+      {exportMsg && <Text style={styles.exportMsg}>{exportMsg}</Text>}
+      {exportErr && <Text style={styles.error}>{exportErr}</Text>}
+
       <TouchableOpacity style={styles.primaryBtn} onPress={() => router.replace("/")}>
         <Text style={styles.primaryTxt}>{t("rx.startNew")}</Text>
       </TouchableOpacity>
@@ -215,6 +287,16 @@ export default function PrescriptionScreen() {
 
 const styles = StyleSheet.create({
   wrap: { padding: 20, gap: 14, backgroundColor: "#F6F7F9", flexGrow: 1 },
+  exportBtn: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E3E6EA",
+  },
+  exportBtnTxt: { fontSize: 14, fontWeight: "700", color: "#111214" },
+  exportMsg: { fontSize: 13, fontWeight: "600", color: "#0E7A4E" },
   center: {
     flex: 1,
     padding: 24,

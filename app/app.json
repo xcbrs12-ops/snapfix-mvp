@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "SnapFix",
-    "slug": "snapfix",
+    "name": "PartSnap",
+    "slug": "partsnap",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "snapfix",
+    "scheme": "partsnap",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
     "splash": {
@@ -38,8 +38,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SnapFix이 고장·실패 사진을 분석하려면 사진 접근 권한이 필요합니다.",
-          "cameraPermission": "SnapFix이 고장·실패 부위를 촬영하려면 카메라 권한이 필요합니다.",
+          "photosPermission": "PartSnap이 부품·배선 사진을 골라 설치 매뉴얼 페이지를 찾으려면 사진 접근 권한이 필요합니다.",
+          "cameraPermission": "PartSnap이 설치 부위를 촬영해 매뉴얼 페이지를 찾으려면 카메라 권한이 필요합니다.",
           "microphonePermission": false
         }
       ],

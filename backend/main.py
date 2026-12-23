@@ -1546,8 +1546,17 @@ async def parse_slicer(file: UploadFile = File(...)):
     return settings
 
 
-def _extract_manual_context(filename: str, raw: bytes) -> tuple[int, str]:
-    """Extract page-by-page text from a PDF manual. Returns (page_count, manual_context)."""
+MAX_PARSED_PAGES_CHARS = 100000  # same page-text budget as /api/manuals/match-photo
+
+
+def _extract_manual_document(filename: str, raw: bytes) -> tuple[int, str, list[dict]]:
+    """Extract page-tagged manual text and per-page texts from a PDF manual.
+
+    Returns (page_count, manual_context, pages). `manual_context` stays capped at
+    MAX_MANUAL_CHARS for diagnosis/checklist prompts, while `pages` keeps readable
+    per-page text (<= MAX_MATCH_PAGE_CHARS per page, <= MAX_PARSED_PAGES_CHARS total)
+    so the mobile app can photo-match against manual pages without a local PDF parser.
+    """
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Unsupported file type. Upload a .pdf manual.")
     try:
@@ -1560,22 +1569,36 @@ def _extract_manual_context(filename: str, raw: bytes) -> tuple[int, str]:
         page_count = len(reader.pages)
         chunks: list[str] = []
         total = 0
+        pages: list[dict] = []
+        pages_total = 0
         for index, page in enumerate(reader.pages, start=1):
             text = (page.extract_text() or "").strip()
-            chunk = f"[Page {index}]\n{text}".strip()
-            if total + len(chunk) > MAX_MANUAL_CHARS:
-                remaining = MAX_MANUAL_CHARS - total
-                if remaining > 0:
-                    chunks.append(chunk[:remaining])
-                break
-            chunks.append(chunk)
-            total += len(chunk) + 2
+            if total < MAX_MANUAL_CHARS:
+                chunk = f"[Page {index}]\n{text}".strip()
+                if total + len(chunk) > MAX_MANUAL_CHARS:
+                    remaining = MAX_MANUAL_CHARS - total
+                    if remaining > 0:
+                        chunks.append(chunk[:remaining])
+                    total = MAX_MANUAL_CHARS
+                else:
+                    chunks.append(chunk)
+                    total += len(chunk) + 2
+            if text and pages_total < MAX_PARSED_PAGES_CHARS:
+                clipped = text[:MAX_MATCH_PAGE_CHARS]
+                pages.append({"page": index, "text": clipped})
+                pages_total += len(clipped)
     except HTTPException:
         raise
     except Exception as e:
         logger.exception("Failed to parse PDF manual: %s", filename)
         raise HTTPException(status_code=400, detail=f"Could not read PDF manual: {e}")
     manual_context = "\n\n".join(chunks)[:MAX_MANUAL_CHARS]
+    return page_count, manual_context, pages
+
+
+def _extract_manual_context(filename: str, raw: bytes) -> tuple[int, str]:
+    """Extract page-by-page text from a PDF manual. Returns (page_count, manual_context)."""
+    page_count, manual_context, _pages = _extract_manual_document(filename, raw)
     return page_count, manual_context
 
 
@@ -1601,18 +1624,21 @@ async def parse_manual(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     if len(raw) > MAX_MANUAL_BYTES:
         raise HTTPException(status_code=413, detail="File is too large (max 10MB).")
-    page_count, manual_context = _extract_manual_context(filename, raw)
+    page_count, manual_context, pages = _extract_manual_document(filename, raw)
     logger.info(
-        "Parsed PDF manual %s -> %d pages, %d chars",
+        "Parsed PDF manual %s -> %d pages, %d chars, %d text pages",
         filename,
         page_count,
         len(manual_context),
+        len(pages),
     )
     return {
         "filename": filename,
         "page_count": page_count,
         "char_count": len(manual_context),
         "manual_context": manual_context,
+        "pages": pages,
+        "pages_char_count": sum(len(p["text"]) for p in pages),
     }
 
 

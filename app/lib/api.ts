@@ -38,11 +38,19 @@ export interface Step2RequestPayload {
   locale?: Locale;
 }
 
+export interface ManualPage {
+  page: number;
+  text: string;
+}
+
 export interface ParsedManual {
   filename: string;
   page_count: number;
   char_count: number;
   manual_context: string;
+  /** Per-page text (<= 2,000 chars each, 100,000 chars total) for photo matching. */
+  pages?: ManualPage[];
+  pages_char_count?: number;
 }
 
 export interface TesterStatus {
@@ -87,7 +95,16 @@ export interface FeedbackPayload {
   actions?: PrescriptionAction[] | null;
 }
 
-async function parseJsonOrThrow<T>(res: Response, locale: Locale = "en"): Promise<T> {
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function parseJsonOrThrow<T>(res: Response, locale: string = "en"): Promise<T> {
   if (!res.ok) {
     let message =
       locale === "ko"
@@ -101,7 +118,7 @@ async function parseJsonOrThrow<T>(res: Response, locale: Locale = "en"): Promis
     } catch (e) {
       // JSON이 아닌 오류 응답은 기본 메시지를 사용한다.
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
   return (await res.json()) as T;
 }
@@ -233,4 +250,167 @@ export async function parseManualFile(
     body: form,
   });
   return parseJsonOrThrow<ParsedManual>(res, locale);
+}
+
+// ---------------------------------------------------------------------------
+// PartSnap: manual library photo matching, page translation, checklist
+// ---------------------------------------------------------------------------
+
+export interface PhotoDetected {
+  part: string;
+  equipment: string;
+  labels: string[];
+  summary: string;
+}
+
+export interface PhotoKeywordsResponse {
+  detected: PhotoDetected;
+  keywords: string[];
+  target_locale?: string;
+}
+
+export interface MatchPhotoPageInput {
+  manual: number;
+  page: number;
+  text: string;
+}
+
+export interface MatchPhotoMatch {
+  manual: number;
+  page: number;
+  confidence_pct: number | null;
+  section_title: string;
+  reason: string;
+  cautions: string[];
+}
+
+export interface MatchPhotoResponse {
+  detected: PhotoDetected;
+  matches: MatchPhotoMatch[];
+  pages_considered?: number;
+  manual_name?: string;
+  target_locale?: string;
+}
+
+export interface ChecklistStage {
+  step_num: number;
+  stage_title: string;
+  summary: string;
+  key_check: string;
+  caution: string | null;
+  page_number: number | null;
+}
+
+export interface ChecklistItem {
+  id: string;
+  stage: string;
+  item: string;
+  spec_or_target: string;
+  critical: boolean;
+  page_number: number | null;
+}
+
+export interface ChecklistData {
+  title: string;
+  flowchart: ChecklistStage[];
+  checklist: ChecklistItem[];
+  target_locale?: string;
+}
+
+export interface TranslatePageResponse {
+  page_number?: number | null;
+  target_locale?: string;
+  translated_text: string;
+  translated_blocks?: { id: number | string; translated: string }[];
+  key_terms: string[];
+}
+
+/** Step 1 for large manuals: what is in the photo and which terms to search for. */
+export async function extractPhotoKeywords(
+  params: {
+    image_base64: string;
+    image_mime_type?: string;
+    manual_name?: string;
+    equipment?: string;
+    target_lang?: string;
+  },
+  locale: string = "en"
+): Promise<PhotoKeywordsResponse> {
+  const deviceId = await getDeviceId();
+  const res = await fetch(`${API_BASE}/api/manuals/photo-keywords`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
+    body: JSON.stringify({ ...params, locale: params.target_lang || locale }),
+  });
+  return parseJsonOrThrow<PhotoKeywordsResponse>(res, locale);
+}
+
+/** Step 2: rank up to 3 manual pages for the photographed part, with reasons and cautions. */
+export async function matchPhotoPages(
+  params: {
+    image_base64: string;
+    image_mime_type?: string;
+    manual_name?: string;
+    equipment?: string;
+    target_lang?: string;
+    pages: MatchPhotoPageInput[];
+    detected?: PhotoDetected | null;
+  },
+  locale: string = "en"
+): Promise<MatchPhotoResponse> {
+  const deviceId = await getDeviceId();
+  const res = await fetch(`${API_BASE}/api/manuals/match-photo`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
+    body: JSON.stringify({ ...params, locale: params.target_lang || locale }),
+  });
+  return parseJsonOrThrow<MatchPhotoResponse>(res, locale);
+}
+
+/** Translate one manual page (plain text) into the selected target language. */
+export async function translateManualPage(
+  params: {
+    text?: string;
+    blocks?: { id: number | string; text: string }[];
+    page_number?: number | null;
+    target_lang: string;
+    equipment?: string;
+  },
+  locale: string = "en"
+): Promise<TranslatePageResponse> {
+  const deviceId = await getDeviceId();
+  const res = await fetch(`${API_BASE}/api/manuals/translate-page`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
+    body: JSON.stringify({ ...params, target_locale: params.target_lang, locale: params.target_lang }),
+  });
+  return parseJsonOrThrow<TranslatePageResponse>(res, locale);
+}
+
+/** Build the installation flowchart and field checklist from a manual excerpt. */
+export async function buildManualChecklist(
+  params: { manual_context: string; equipment?: string; target_lang: string },
+  locale: string = "en"
+): Promise<ChecklistData> {
+  const deviceId = await getDeviceId();
+  const res = await fetch(`${API_BASE}/api/manuals/checklist`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
+    body: JSON.stringify({ ...params, locale: params.target_lang }),
+  });
+  return parseJsonOrThrow<ChecklistData>(res, locale);
+}
+
+/** Translate an existing flowchart & checklist in place without re-reading the manual. */
+export async function translateChecklist(
+  params: { checklist_data: ChecklistData; target_lang: string },
+  locale: string = "en"
+): Promise<ChecklistData> {
+  const deviceId = await getDeviceId();
+  const res = await fetch(`${API_BASE}/api/manuals/translate-checklist`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Id": deviceId },
+    body: JSON.stringify({ ...params, locale: params.target_lang }),
+  });
+  return parseJsonOrThrow<ChecklistData>(res, locale);
 }

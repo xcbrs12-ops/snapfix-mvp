@@ -44,7 +44,11 @@ function RootNavigator() {
           headerRight: () => <LanguageToggle />,
         }}
       >
-        <Stack.Screen name="index" options={{ title: "SnapFix" }} />
+        <Stack.Screen name="index" options={{ title: "PartSnap" }} />
+        <Stack.Screen name="diagnosis" options={{ title: t("nav.diagnosis") }} />
+        <Stack.Screen name="match" options={{ title: t("nav.match") }} />
+        <Stack.Screen name="checklist" options={{ title: t("nav.checklist") }} />
+        <Stack.Screen name="worklogs" options={{ title: t("nav.worklogs") }} />
         <Stack.Screen name="follow-up" options={{ title: t("nav.followUp") }} />
         <Stack.Screen name="prescription" options={{ title: t("nav.prescription") }} />
         <Stack.Screen name="logs" options={{ title: t("nav.logs") }} />

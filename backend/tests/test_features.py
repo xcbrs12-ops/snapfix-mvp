@@ -497,6 +497,10 @@ class ManualEndpointAuthTests(BaseTest):
             body = r.json()
             self.assertEqual(body["page_count"], 1)
             self.assertIn("Nozzle clog troubleshooting", body["manual_context"])
+            # Per-page texts power photo matching in the mobile app.
+            self.assertEqual(body["pages"][0]["page"], 1)
+            self.assertIn("Nozzle clog troubleshooting", body["pages"][0]["text"])
+            self.assertEqual(body["pages_char_count"], len(body["pages"][0]["text"]))
         self.assertEqual(upload(free_headers).status_code, 429)
 
         # Another free IP has its own bucket.
