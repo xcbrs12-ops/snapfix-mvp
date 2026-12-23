@@ -6,6 +6,9 @@
   <meta name="color-scheme" content="only light">
   <meta name="supported-color-schemes" content="light">
   <meta name="darkreader-lock">
+  <meta name="theme-color" content="#072A33">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.media='all'">
   <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
     <style>
     /* =====================================================================
@@ -1830,6 +1833,369 @@
     [dir="rtl"] .homeBackBtn::before { transform: scaleX(-1); }
     .homeBackBtn:active { transform: scale(.96); }
     .tabLabel { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* =====================================================================
+       Enterprise theme — petrol ink on cool grey, ruled lists, no gradients.
+       One dark panel per screen marks the main action or the main answer.
+       Amber and red are reserved for safety information.
+       ===================================================================== */
+    :root {
+      --ground: #EDF0F0; --card: #FFFFFF; --card-2: #FFFFFF;
+      --fill: #F1F4F4; --fill-hover: #E6EBEB;
+      --line: #D9DFDF; --line-strong: #B4BFC0;
+      --text: #182426; --heading: #0E1A1C; --quiet: #46565A; --faint: #5F6F72;
+      --key: #0B4A57; --key-hover: #083843; --on-key: #FFFFFF;
+      --key-soft: #E3EDEF; --key-soft-2: #D3E2E5; --focus-ring: rgba(11, 74, 87, 0.35);
+      --green: #1F6B45; --green-solid: #2C7D54; --green-bg: #E4F0E9;
+      --red: #B3261E; --red-ink: #A3211A; --red-bg: #FAEAE8; --red-bg-2: #F4D9D6;
+      --amber: #8A5200; --amber-bg: #FDF4E3; --amber-line: #E9CF9F; --amber-text: #6B4100;
+      --blue: #0B4A57; --blue-bg: #E3EDEF;
+      --topbar-bg: #FFFFFF; --topbar-line: var(--line); --tabbar-bg: #FFFFFF; --tabbar-line: var(--line);
+      --seg-bg: transparent; --shadow-card: none; --shadow-seg: none;
+      --shadow-modal: 0 16px 48px rgba(14, 26, 28, 0.28); --backdrop: rgba(14, 26, 28, 0.55);
+      --solved-bg: #1F6B45; --solved-bg-hover: #185738;
+    }
+    @media (prefers-color-scheme: dark) {
+      html, body { background-color: var(--ground) !important; color: var(--text) !important; }
+    }
+    body {
+      background-image: none;
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+      letter-spacing: -0.006em;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .topbar, .tabs { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .appIcon, .badge, .libItemIcon, .recentChipIcon { background: none !important; box-shadow: none !important; color: var(--key); }
+    .appIcon { width: 30px; height: 30px; border-radius: 6px; background: var(--key) !important; color: #FFFFFF; }
+    .brand-text { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .targetLangWrap, .iconBtn, .homeBackBtn { border-color: transparent; box-shadow: none; background: transparent; color: var(--text); border-radius: 6px; }
+    .targetLangWrap { height: 40px; }
+    .globeIcon { color: var(--quiet); }
+    .iconBtn { width: 40px; height: 40px; }
+    .homeBackBtn { height: 40px; padding: 0 10px 0 4px; margin-inline-start: -6px; font-size: 15px; }
+    .targetLangWrap:hover, .iconBtn:hover, .homeBackBtn:hover { background: var(--fill); }
+
+    /* Tab bar: a rule above the current tab, no tint blocks */
+    .tabs { border-radius: 0; padding: 0; gap: 0; border-bottom: 1px solid var(--line); }
+    .tabs button { border-radius: 0; min-height: 46px; color: var(--quiet); box-shadow: inset 0 -2px 0 transparent; }
+    .tabs button.active { background: transparent; color: var(--key); box-shadow: inset 0 -2px 0 var(--key); }
+    .tabs button::before { width: 20px; height: 20px; border-radius: 0; background: currentColor; -webkit-mask-image: var(--ic); mask-image: var(--ic); }
+    @media (max-width: 768px) {
+      .tabs { border-bottom: 0; border-top: 1px solid var(--line); box-shadow: none; height: calc(62px + env(safe-area-inset-bottom)); }
+      .tabs button { font-size: clamp(10px, 2.9vw, 11.5px); color: var(--faint); gap: 4px; }
+      .tabs button::before { width: 23px; height: 23px; }
+      .tabs button.active { color: var(--key); font-weight: 700; box-shadow: inset 0 2px 0 var(--key); }
+    }
+
+    /* Content sheet: full width on phones, one framed sheet on wider screens */
+    .card { border: 1px solid var(--line); border-radius: 8px; padding: 24px; gap: 18px; }
+    @media (max-width: 768px) {
+      .card { margin: 0 -16px; border-width: 0 0 1px; border-radius: 0; padding: 20px 16px 24px; }
+      .wrap { padding-top: 0; }
+    }
+    @media (max-width: 480px) { .card { margin: 0 -14px; } }
+    .cardHead { align-items: center; }
+    .cardHead .badge { display: none; }
+    h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.022em; }
+    label { font-size: 13px; }
+
+    /* Controls */
+    .btn, .libAddBtn, .filePickerBtn, .filePickerBox, .iconBtn, .chip, .pill, .pdfPageBtn,
+    input[type="text"], input[type="email"], input[type="password"], textarea, select:not(.targetLangSelect), #libSearch { border-radius: 6px; }
+    input[type="text"], input[type="email"], input[type="password"], textarea { border-color: var(--line-strong); }
+    .btn { min-height: 52px; color: var(--text); border-color: var(--line-strong); }
+    .btn:hover { background: var(--fill); }
+    .btn.primary { box-shadow: none; }
+    .btn.small { min-height: 40px; border-radius: 6px; font-size: 13.5px; }
+    .btn.ghost { color: var(--key); }
+    .btn.checklistBtn { background: var(--key-soft); color: var(--key); }
+    .btn.danger, .btn.ghost.danger { background: transparent; color: var(--red-ink); }
+    .libAddBtn { box-shadow: none; font-weight: 600; }
+    #libraryView .libAddBtn { background: #FFFFFF; color: var(--key); border: 1px solid var(--key); }
+    #libraryView .libAddBtn:hover { background: var(--key-soft); }
+    .filePickerBox { min-height: 56px; border-color: var(--line-strong); }
+    .filePickerBtn { height: 42px; background: var(--key-soft); color: var(--key); box-shadow: none; font-weight: 600; }
+    .filePickerBtn:hover { background: var(--key-soft-2); }
+    .chip { min-height: 44px; border-color: var(--line-strong); font-size: 14px; }
+    .status { border-radius: 6px; }
+
+    /* Home: one dark action panel, then a ruled index with live counts */
+    .homeView { gap: 0; }
+    .homeHero {
+      position: relative; display: block; width: 100%; padding: 106px 20px 22px;
+      border: 0; border-radius: 8px; background: var(--key); color: #FFFFFF; font: inherit;
+      text-align: start; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent;
+    }
+    .homeHero:hover { background: var(--key-hover); }
+    .homeHero:focus-visible, .homeRow:focus-visible, .recentChip:focus-visible, .libItem:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+    .homeHero:focus-visible { outline: 3px solid #FFFFFF; outline-offset: -7px; }
+    .heroArt { position: absolute; inset-inline-end: 16px; top: 18px; width: 124px; height: 124px; color: #A9C9CF; }
+    .heroText { position: relative; display: flex; flex-direction: column; gap: 6px; }
+    .heroTitle { padding-inline-end: 136px; font-size: 27px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; }
+    .heroHint { font-size: 14px; line-height: 1.5; color: #D5E5E8; max-width: 46ch; }
+    .heroCam { position: absolute; inset-inline-start: 20px; top: 22px; width: 30px; height: 30px; }
+    .homeIndex { margin-top: 12px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .homeRow, .recentChip {
+      display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0 16px;
+      border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #FFFFFF; box-shadow: none;
+      color: var(--text); font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .homeRow:first-child, .recentChip:first-child { border-top: 0; }
+    .homeRow:hover, .recentChip:hover { background: var(--fill); }
+    .homeRow > svg { flex: 0 0 auto; color: var(--key); }
+    .homeRow .rowLabel { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.012em; }
+    .homeRow .rowCount { font-size: 15px; font-weight: 500; color: var(--quiet); }
+    .homeRow::after, .recentChip::after, .libTapHint::after {
+      content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-top: 1.75px solid var(--line-strong); border-inline-end: 1.75px solid var(--line-strong);
+      transform: rotate(45deg); background: none !important; -webkit-mask-image: none !important; mask-image: none !important;
+    }
+    [dir="rtl"] .homeRow::after, [dir="rtl"] .recentChip::after, [dir="rtl"] .libTapHint::after { transform: rotate(-45deg) !important; }
+    .homeRecent { margin-top: 22px; padding: 0; gap: 8px; }
+    .homeRecentLabel { font-size: 14px; font-weight: 600; color: var(--quiet); padding: 0 2px; }
+    .homeRecentList { gap: 0; background: #FFFFFF; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .recentChipIcon { width: 22px; }
+    .recentChipIcon svg { width: 21px; height: 21px; }
+    .recentChipName { flex: 1 1 auto; font-size: 15px; font-weight: 500; }
+    @media (max-width: 768px) {
+      .homeHero { margin: 0 -16px; width: calc(100% + 32px); border-radius: 0; }
+      .homeIndex, .homeRecentList { margin-inline: -16px; border-inline: 0; border-radius: 0; }
+      .homeIndex { margin-top: 0; border-top: 0; }
+    }
+    @media (max-width: 480px) {
+      .homeHero { margin: 0 -14px; width: calc(100% + 28px); }
+      .homeIndex, .homeRecentList { margin-inline: -14px; }
+    }
+
+    /* Manual library: ruled rows */
+    .libList { gap: 0; border-top: 1px solid var(--line); }
+    .libList:empty { display: none; }
+    .libItem { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; gap: 12px; }
+    .libItem:hover { background: var(--fill); }
+    .libItemIcon { width: 24px; height: 24px; align-self: flex-start; }
+    .libItemIcon svg { width: 23px; height: 23px; }
+    .libItem.selected { box-shadow: none; background: #FFFFFF; }
+    .libItem.selected .libName { color: var(--key); }
+    .libName { font-size: 15.5px; font-weight: 600; }
+    .libMeta { font-size: 13px; }
+    .libItem .libTapHint { font-size: 0; gap: 0; padding: 0 4px; }
+    .libItem.selected .libTapHint { font-size: 15px; color: var(--key); }
+    .libEmptyBox, .clEmptyBox { border: 0; border-radius: 0; background: var(--fill); font-size: 14px; }
+
+    .selectedPanel { border: 0; border-radius: 0; box-shadow: none; background: var(--fill); padding: 18px 16px; margin: 0; }
+    @media (max-width: 768px) { .selectedPanel { margin: 0 -16px; } }
+    .selectedKicker { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--quiet); }
+    .selectedPanel .libItemIcon { display: none; }
+    .selectedPanel > .selectedHead .btn { flex-shrink: 0; white-space: nowrap; margin: -6px -8px 0 0; }
+    .selectedPanel .photoBtns .btn:not(.small) { min-height: 56px; font-size: 15px; }
+    .quickRow .btn { background: #FFFFFF; }
+    .quickRow .btn.danger { background: transparent; }
+    details.libDetails, .sheetDetails, .pageList { border-radius: 6px; }
+
+    /* Match results */
+    .matchDetected { border-radius: 6px; }
+    .matchDetectedTitle { font-size: 13px; letter-spacing: 0; }
+    .matchLabels { gap: 6px; }
+    .libKeyword { border-radius: 4px; color: var(--key); font-size: 12px; }
+    .matchList { gap: 0; border-top: 1px solid var(--line-strong); }
+    .matchCard, .matchCard.rank1 { border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: transparent; padding: 16px 0; gap: 10px; }
+    .matchRank { border-radius: 4px; background: var(--fill-hover); font-size: 12px; }
+    .matchCard.rank1 .matchRank { background: var(--key); color: #FFFFFF; }
+    .matchConf { font-size: 13px; }
+    .matchCard:not(.rank1) .btn.primary { background: #FFFFFF; color: var(--key); border-color: var(--key); }
+    .matchCautions li { border-radius: 4px; }
+
+    /* Steps */
+    .stepper { gap: 0; margin: 0; background: #FFFFFF; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .stepper li { border: 0; border-radius: 0; background: transparent; box-shadow: inset 0 -2px 0 transparent; min-height: 46px; font-size: 13.5px; }
+    .stepper li.active { background: transparent; color: var(--key); font-weight: 700; box-shadow: inset 0 -2px 0 var(--key); }
+    .stepper li.active .num { background: var(--key); color: #FFFFFF; }
+    .stepper li.done { color: var(--quiet); }
+    .stepper li.done .num { background: var(--key-soft); color: var(--key); }
+    @media (max-width: 768px) {
+      .stepper { margin: 0 -16px -12px; border-width: 0 0 1px; border-radius: 0; }
+    }
+
+    /* Questions and prescription */
+    .detectedBox { border: 0; border-radius: 6px; background: var(--fill); }
+    .detectedBadge, .rxLabel { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--quiet); }
+    .questions { gap: 0; border-top: 1px solid var(--line); }
+    .questionBlock { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 18px 0; }
+    .qNum { border-radius: 4px; }
+    .rxHero { background: var(--key); color: #FFFFFF; border: 0; border-radius: 6px; padding: 20px 18px; }
+    @media (max-width: 768px) { .rxHero { margin: 0 -16px; border-radius: 0; } }
+    .rxHero .rxLabel, .rxHero .rxEquipment { color: #D5E5E8; }
+    .rxHero .confBadge, .rxHero .pill { border-radius: 4px; }
+    .rxRootCause { font-size: 22px; }
+    .actionsList { gap: 0; border-top: 1px solid var(--line); }
+    .actionCard { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 0; gap: 4px; }
+    .actionHead { gap: 12px; }
+    .actionNum, .flowNum { background: var(--key-soft); color: var(--key); font-size: 13px; }
+    .actionNum { width: 28px; height: 28px; border-radius: 4px; }
+    .actionLabel { font-size: 16px; }
+    .actionInstruction { padding-inline-start: 40px; font-size: 14.5px; }
+    .safetyCard, .flowCaution { border-radius: 6px; }
+    .safetyTitle { font-size: 14px; }
+    .feedbackCard { border: 0; border-radius: 6px; background: var(--fill); }
+
+    /* Installation flow and checklist */
+    .clSectionTitle { font-size: 17px; }
+    .flowNum { width: 28px; height: 28px; border-radius: 4px; }
+    .flowRail { width: 28px; }
+    .flowArrow { width: 1px; }
+    .flowArrow::after { display: none; }
+    .flowCard { border: 0; border-radius: 0; padding: 2px 0 8px; gap: 8px; }
+    .flowTitle { font-size: 16px; }
+    .flowSummary { font-size: 14px; }
+    .flowKeyLabel { border-radius: 4px; font-size: 12px; }
+    .pdfPageBtn { background: transparent; border-color: var(--line-strong); padding: 0 11px; min-height: 36px; font-size: 13px; }
+    .clProgressTrack { height: 8px; border-radius: 2px; background: var(--fill-hover); }
+    .clProgressFill { border-radius: 2px; }
+    .clProgressText { font-size: 15px; }
+    .clProgressPct { font-size: 15px; }
+    .clList { gap: 0; border-top: 1px solid var(--line); }
+    .clItem { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 0; gap: 14px; }
+    .clItem.done { opacity: 1; }
+    .clItem.done .clItemText { color: var(--faint); text-decoration-thickness: 1px; }
+    .clCheck { width: 26px; height: 26px; margin: 0; }
+    .clItemText { font-size: 15.5px; }
+    .clCritical { border-radius: 4px; font-size: 11.5px; letter-spacing: 0; }
+    .clStage { border-radius: 4px; background: none; padding: 0; font-size: 13px; font-weight: 500; }
+    .clSpec { font-size: 13px; }
+    .clSpecLabel { font-weight: 500; }
+    .clSpecValue { font-family: inherit; border-radius: 4px; color: var(--text); font-size: 14px; }
+
+    .photoPreview { border-radius: 6px; }
+    .photoThumb { border-radius: 4px; }
+    .photoPreview .photoMetaWrap .btn.ghost { padding-inline: 0; }
+    .clItem.done { border-color: var(--line); }
+    .clItemText { color: var(--text); }
+    .pageList button, details.libDetails > summary { min-height: 44px; align-items: center; }
+
+    /* Page viewer and settings */
+    .pdfModalPanel { border: 0; border-radius: 8px; }
+    .pdfModalHead .btn { flex-shrink: 0; white-space: nowrap; }
+    .pdfModalBackdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .pdfModalBody, .pdfModalHint, .pdfTranslateStatus { border-radius: 4px; }
+    .pdfCanvasWrap canvas, .pdfOverlayLayer { border-radius: 0; }
+    .pdfModal .targetLangWrap { border: 1px solid var(--line-strong); }
+    @media (max-width: 640px) {
+      .pdfModal { padding: 0; align-items: stretch; }
+      .pdfModalPanel { width: 100%; max-height: 100dvh; border-radius: 0; padding: calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); }
+      .pdfModalBody { margin: 0 -14px; border-radius: 0; background: var(--ground); }
+      .pdfModalActions { width: 100%; }
+      .pdfModalActions #pdfTranslateBtn { flex: 1 1 auto; }
+      .pdfModalNav { width: 100%; justify-content: space-between; }
+    }
+    .sheetPanel { background: #FFFFFF; border-radius: 12px 12px 0 0; }
+    @media (min-width: 769px) { .sheetPanel { border-radius: 8px; } }
+    .sheetBackdrop { background: var(--backdrop); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .sheetTitle { font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+    /* ---------- Refinement: deep instrument field, brass detail, lighter type ---------- */
+    :root {
+      --deep: #072A33; --deep-2: #0C3D49; --brass: #CDAE74;
+      --ground: #F3F5F5; --fill: #F5F7F7; --fill-hover: #EAEEEE; --line: #E4E9E9; --line-strong: #C3CCCD;
+      --key: #0B3F4B; --key-hover: #072A33; --key-soft: #E8EFF0; --key-soft-2: #DAE5E7; --blue: #0B3F4B; --blue-bg: #E8EFF0;
+    }
+    body { font-weight: 400; }
+    .topbar { background: var(--deep); border-bottom: 0; }
+    .topbar .brand-text { color: #FFFFFF; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+    .topbar .brand-sub { color: #A9C0C5; }
+    .topbar .appIcon { background: transparent !important; border: 1px solid var(--brass); color: var(--brass); border-radius: 8px; }
+    .topbar .appIcon svg { width: 17px; height: 17px; }
+    .topbar .targetLangWrap, .topbar .iconBtn, .topbar .homeBackBtn, .topbar .targetLangSelect { color: #FFFFFF; }
+    .topbar .globeIcon { color: #A9C0C5; }
+    .topbar .targetLangSelect { font-weight: 500; }
+    .topbar .homeBackBtn { font-weight: 500; }
+    .topbar .targetLangWrap:hover, .topbar .iconBtn:hover, .topbar .homeBackBtn:hover { background: rgba(255, 255, 255, 0.09); }
+    .topbar button:focus-visible, .topbar select:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; box-shadow: none; }
+
+    .btn, .libAddBtn, .filePickerBox, .chip, input[type="text"], input[type="email"], input[type="password"], textarea { border-radius: 10px; }
+    .btn { min-height: 54px; font-weight: 600; }
+    .btn.small, .filePickerBtn, .pdfPageBtn { border-radius: 8px; }
+    .btn, .filePickerBox, .chip { border-color: var(--line-strong); }
+    #libraryView .libAddBtn { border-color: var(--line-strong); min-height: 54px; }
+    h2 { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+    .card { gap: 20px; border-radius: 14px; }
+    @media (max-width: 768px) { .card { padding: 28px 20px 32px; margin: 0 -16px; border-radius: 0; } }
+    @media (max-width: 480px) { .card { margin: 0 -14px; } }
+
+    .homeHero { background: radial-gradient(130% 120% at 88% 0%, var(--deep-2) 0%, var(--deep) 62%); padding: 128px 22px 62px; border-radius: 14px 14px 0 0; }
+    .homeHero:hover { background: radial-gradient(130% 120% at 88% 0%, #104955 0%, var(--deep) 66%); }
+    .heroCam { display: none; }
+    .heroArt { width: 268px; height: 268px; top: -34px; inset-inline-end: -52px; color: #3E717D; -webkit-mask-image: linear-gradient(#000 48%, transparent 84%); mask-image: linear-gradient(#000 48%, transparent 84%); }
+    .heroTitle { font-size: 34px; font-weight: 600; letter-spacing: -0.035em; padding-inline-end: 0; }
+    .heroText { gap: 10px; }
+    .heroHint { color: #BFD2D6; font-size: 14.5px; line-height: 1.6; }
+    .homeIndex { position: relative; margin-top: -34px; border: 0; border-radius: 18px 18px 0 0; padding: 8px 22px 4px; }
+    .homeRow { min-height: 66px; padding: 0; gap: 16px; background: transparent; }
+    .homeRow:hover .rowLabel { color: var(--key); }
+    .homeRow > svg { stroke-width: 1.4; width: 25px; height: 25px; }
+    .homeRow .rowLabel { font-size: 17px; font-weight: 500; }
+    .homeRow .rowCount { font-size: 17px; font-weight: 400; letter-spacing: 0; }
+    .homeRow::after, .recentChip::after, .libTapHint::after { width: 7px; height: 7px; border-width: 1.5px 1.5px 0 0; }
+    [dir="rtl"] .homeRow::after, [dir="rtl"] .recentChip::after, [dir="rtl"] .libTapHint::after { border-width: 1.5px 0 0 1.5px; }
+    .homeRecent { margin-top: 26px; }
+    .homeRecentLabel { font-size: 14px; font-weight: 500; padding: 0 8px; }
+    .homeRecentList { border-color: var(--line); padding: 0 22px; }
+    .recentChip { padding: 0; min-height: 62px; gap: 16px; background: transparent; }
+    .recentChipIcon svg, .libItemIcon svg { stroke-width: 1.4; }
+    .recentChipName { font-weight: 400; }
+    @media (min-width: 769px) {
+      .homeIndex { border-radius: 18px 18px 14px 14px; border: 1px solid var(--line); border-top: 0; }
+      .homeRecentList { border-radius: 14px; }
+      .homeHero { padding-inline: 32px; } .homeIndex, .homeRecentList { padding-inline: 32px; }
+    }
+
+    .tabs button { font-weight: 500; }
+    .tabs button.active { font-weight: 600; }
+    @media (max-width: 768px) {
+      .tabs { height: calc(66px + env(safe-area-inset-bottom)); border-top-color: var(--line); }
+      .tabs button, .tabs button.active { box-shadow: none; position: relative; }
+      .tabs button.active::after { content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 2px; margin-left: -14px; background: var(--key); }
+      .wrap { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+    }
+
+    .libItem { padding: 17px 0; }
+    .libName, .flowTitle, .actionLabel, .clItemText { font-weight: 500; }
+    .selectedName { font-size: 19px; font-weight: 600; }
+    .selectedPanel { padding: 22px 20px; }
+    @media (min-width: 769px) { .selectedPanel { border-radius: 12px; } }
+    .matchDetected, .photoPreview, .detectedBox, .safetyCard, .flowCaution, .feedbackCard, details.libDetails, .sheetDetails { border-radius: 10px; }
+    .stepper { border-color: var(--line); }
+    .stepper li { font-weight: 500; min-height: 50px; }
+    .stepper li.active { font-weight: 600; }
+    .stepper li .num { font-weight: 600; }
+
+    .rxHero { background: radial-gradient(120% 130% at 90% 0%, var(--deep-2) 0%, var(--deep) 65%); padding: 26px 20px 28px; gap: 10px; }
+    @media (min-width: 769px) { .rxHero { border-radius: 12px; } }
+    .rxHero .confBadge, .rxHero .pill { background: transparent; border: 1px solid rgba(255, 255, 255, 0.26); color: #E4EDEF; font-weight: 500; height: auto; padding: 5px 10px; border-radius: 6px; }
+    .rxHero .confBadge.high { border-color: var(--brass); color: #E6CF9F; }
+    .rxHero .confBadge.mid { border-color: #E3A64A; color: #F3C883; }
+    .rxHero .confBadge.low { border-color: #E58E86; color: #F7B9B3; }
+    .rxHero .rxLabel { margin-top: 8px; color: #BFD2D6; }
+    .rxRootCause { font-size: 25px; font-weight: 600; letter-spacing: -0.03em; }
+    .actionCard { padding: 20px 0; }
+    .actionNum, .flowNum { border-radius: 8px; font-weight: 600; }
+    .clItem { padding: 20px 0; }
+    .clItem.done .clItemText { text-decoration: none; }
+    .clProgressTrack { height: 4px; }
+    .clCheck { width: 24px; height: 24px; }
+    .clProgressText, .clProgressPct { font-weight: 500; }
+    .sheetPanel { border-radius: 18px 18px 0 0; }
+    @media (min-width: 769px) { .sheetPanel { border-radius: 14px; } }
+    @media (max-width: 768px) { .homeHero { border-radius: 0; } }
+    .homeHero { background: radial-gradient(75% 85% at 82% 48%, var(--deep-2) 0%, var(--deep) 100%); padding-top: 140px; }
+    .homeHero:hover { background: radial-gradient(75% 85% at 82% 48%, #114C59 0%, var(--deep) 100%); }
+    .heroArt { width: 244px; height: 244px; top: -4px; inset-inline-end: -50px; -webkit-mask-image: linear-gradient(#000 45%, transparent 82%); mask-image: linear-gradient(#000 45%, transparent 82%); }
+    [dir="rtl"] .heroArt { transform: scaleX(-1); }
+    .rxRootCause, .selectedName, .clManualTitle, .libName, .flowTitle, .clItemText, .actionLabel, .qText { word-break: keep-all; overflow-wrap: anywhere; }
+    .iconBtn, .homeHero { transition: background 160ms ease-out; }
+    @media (max-width: 768px) { .rxHero, .selectedPanel { margin-inline: -20px; } }
+    @media (max-width: 480px) { .stepper { margin-inline: -14px; } }
   </style>
 
 </head>
@@ -1865,33 +2231,17 @@
 
     <!-- Home launcher (iOS App Library–style tile grid) -->
     <section id="homeView" class="homeView" aria-label="PartSnap">
-      <div class="homePanel">
-        <div class="homeGrid">
-          <button type="button" class="tile" id="tileAddPdf">
-            <span class="tileIcon tileBlue" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11.5v6"/><path d="M9 14.5h6"/></svg></span>
-            <span class="tileLabel" data-i18n="tileAddPdf">Add PDF</span>
-          </button>
-          <button type="button" class="tile" id="tileManuals">
-            <span class="tileIcon tileIndigo" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-            <span class="tileLabel" data-i18n="tileManuals">Manuals</span>
-          </button>
-          <button type="button" class="tile" id="tilePhotoMatch">
-            <span class="tileIcon tileTeal" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-            <span class="tileLabel" data-i18n="tilePhotoMatch">Photo Match</span>
-          </button>
-          <button type="button" class="tile" id="tileChecklist">
-            <span class="tileIcon tileGreen" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l2 2 3.5-3.5"/><path d="M3 17l2 2 3.5-3.5"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></span>
-            <span class="tileLabel" data-i18n="tileChecklist">Checklist</span>
-          </button>
-          <button type="button" class="tile" id="tileDiagnosis">
-            <span class="tileIcon tileOrange" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
-            <span class="tileLabel" data-i18n="tileDiagnosis">Diagnosis</span>
-          </button>
-          <button type="button" class="tile" id="tileWorkLog">
-            <span class="tileIcon tilePurple" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M9 4v16"/></svg></span>
-            <span class="tileLabel" data-i18n="tileWorkLog">Work Log</span>
-          </button>
-        </div>
+      <button type="button" class="homeHero" id="tilePhotoMatch">
+        <svg class="heroCam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <svg class="heroArt" viewBox="0 0 268 268" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="134" cy="134" r="108"/><circle cx="134" cy="134" r="84" stroke-dasharray="14 4 3 4" stroke-width=".8"/><circle cx="134" cy="134" r="58"/><circle cx="134" cy="134" r="42"/><circle cx="134" cy="134" r="37"/><circle cx="211.6" cy="166.1" r="9.5"/><circle cx="211.6" cy="166.1" r="5"/><circle cx="166.1" cy="211.6" r="9.5"/><circle cx="166.1" cy="211.6" r="5"/><circle cx="101.9" cy="211.6" r="9.5"/><circle cx="101.9" cy="211.6" r="5"/><circle cx="56.4" cy="166.1" r="9.5"/><circle cx="56.4" cy="166.1" r="5"/><circle cx="101.9" cy="56.4" r="9.5"/><circle cx="101.9" cy="56.4" r="5"/><circle cx="166.1" cy="56.4" r="9.5"/><circle cx="166.1" cy="56.4" r="5"/><circle cx="211.6" cy="101.9" r="9.5"/><circle cx="211.6" cy="101.9" r="5"/><path d="M246.0 134.0L257.0 134.0M245.6 143.8L251.6 144.3M244.3 153.4L250.2 154.5M242.2 163.0L248.0 164.5M239.2 172.3L244.9 174.4M235.5 181.3L245.5 186.0M231.0 190.0L236.2 193.0M225.7 198.2L230.7 201.7M219.8 206.0L224.4 209.8M213.2 213.2L217.4 217.4M206.0 219.8L213.1 228.2M198.2 225.7L201.7 230.7M190.0 231.0L193.0 236.2M181.3 235.5L183.9 240.9M172.3 239.2L174.4 244.9M163.0 242.2L165.8 252.8M153.4 244.3L154.5 250.2M143.8 245.6L144.3 251.6M134.0 246.0L134.0 252.0M124.2 245.6L123.7 251.6M114.6 244.3L112.6 255.1M105.0 242.2L103.5 248.0M95.7 239.2L93.6 244.9M86.7 235.5L84.1 240.9M78.0 231.0L75.0 236.2M69.8 225.7L63.5 234.8M62.0 219.8L58.2 224.4M54.8 213.2L50.6 217.4M48.2 206.0L43.6 209.8M42.3 198.2L37.3 201.7M37.0 190.0L27.5 195.5M32.5 181.3L27.1 183.9M28.8 172.3L23.1 174.4M25.8 163.0L20.0 164.5M23.7 153.4L17.8 154.5M22.4 143.8L11.5 144.7M22.0 134.0L16.0 134.0M22.4 124.2L16.4 123.7M23.7 114.6L17.8 113.5M25.8 105.0L20.0 103.5M28.8 95.7L18.4 91.9M32.5 86.7L27.1 84.1M37.0 78.0L31.8 75.0M42.3 69.8L37.3 66.3M48.2 62.0L43.6 58.2M54.8 54.8L47.0 47.0M62.0 48.2L58.2 43.6M69.8 42.3L66.3 37.3M78.0 37.0L75.0 31.8M86.7 32.5L84.1 27.1M95.7 28.8L91.9 18.4M105.0 25.8L103.5 20.0M114.6 23.7L113.5 17.8M124.2 22.4L123.7 16.4M134.0 22.0L134.0 16.0M143.8 22.4L144.7 11.5M153.4 23.7L154.5 17.8M163.0 25.8L164.5 20.0M172.3 28.8L174.4 23.1M181.3 32.5L183.9 27.1M190.0 37.0L195.5 27.5M198.2 42.3L201.7 37.3M206.0 48.2L209.8 43.6M213.2 54.8L217.4 50.6M219.8 62.0L224.4 58.2M225.7 69.8L234.8 63.5M231.0 78.0L236.2 75.0M235.5 86.7L240.9 84.1M239.2 95.7L244.9 93.6M242.2 105.0L248.0 103.5M244.3 114.6L255.1 112.6M245.6 124.2L251.6 123.7" stroke-width=".8"/><path d="M134 4v260M4 134h260" stroke-dasharray="18 4 4 4" stroke-width=".7"/><g stroke="#FFFFFF" stroke-width="1.5"><circle cx="56.4" cy="101.9" r="9.5"/><circle cx="56.4" cy="101.9" r="5"/></g><path d="M34.4 90.9v-11h11M67.4 79.9h11v11M78.4 112.9v11h-11M45.4 123.9h-11v-11" stroke="#CDAE74" stroke-width="2"/></svg>
+        <span class="heroText"><span class="heroTitle" data-i18n="tilePhotoMatch"></span><span class="heroHint" data-i18n="selectedPhotoHint"></span></span>
+      </button>
+      <div class="homeIndex">
+        <button type="button" class="homeRow" id="tileManuals"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="rowLabel" data-i18n="tileManuals"></span><span class="rowCount" id="homeManualCount"></span></button>
+        <button type="button" class="homeRow" id="tileChecklist"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l2 2 3.5-3.5"/><path d="M3 17l2 2 3.5-3.5"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span class="rowLabel" data-i18n="tileChecklist"></span><span class="rowCount" id="homeChecklistCount"></span></button>
+        <button type="button" class="homeRow" id="tileDiagnosis"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span class="rowLabel" data-i18n="tileDiagnosis"></span></button>
+        <button type="button" class="homeRow" id="tileWorkLog"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M9 4v16"/></svg><span class="rowLabel" data-i18n="tileWorkLog"></span><span class="rowCount" id="homeLogCount"></span></button>
+        <button type="button" class="homeRow" id="tileAddPdf"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11.5v6"/><path d="M9 14.5h6"/></svg><span class="rowLabel" data-i18n="tileAddPdf"></span></button>
       </div>
       <div id="homeRecent" class="homeRecent hidden">
         <div class="homeRecentLabel" data-i18n="homeRecent">Recent manuals</div>
@@ -8905,7 +9255,7 @@
             }
             if (stage.caution) {
               const ca = el("div", "flowCaution");
-              ca.appendChild(el("span", "flowCautionBadge", "⚠ " + t("checklistCaution")));
+              ca.appendChild(el("span", "flowCautionBadge", t("checklistCaution")));
               ca.appendChild(el("span", "flowCautionText", stage.caution));
               card.appendChild(ca);
             }
@@ -10194,6 +10544,15 @@
       // ---------- Home launcher (iOS tile grid) ----------
 
       function renderHome() {
+        const setCount = function (id, text) {
+          const node = document.getElementById(id);
+          if (node) node.textContent = text;
+        };
+        const items = state.manualChecklist ? state.manualChecklist.checklist : [];
+        const doneCount = items.filter(function (item) { return state.checklistChecked[item.id]; }).length;
+        setCount("homeManualCount", (state.library.manuals || []).length || "");
+        setCount("homeChecklistCount", items.length ? doneCount + " / " + items.length : "");
+        setCount("homeLogCount", (state.workLogs || []).length || "");
         const wrap = document.getElementById("homeRecent");
         const list = document.getElementById("homeRecentList");
         if (!wrap || !list) return;
@@ -11942,7 +12301,7 @@
           if (m.cautions && m.cautions.length) {
             card.appendChild(el("div", "matchDetectedTitle", t("matchCautionsTitle")));
             const ul = el("ul", "matchCautions");
-            m.cautions.forEach(function (c) { ul.appendChild(el("li", null, "⚠ " + c)); });
+            m.cautions.forEach(function (c) { ul.appendChild(el("li", null, c)); });
             card.appendChild(ul);
           }
           const btn = document.createElement("button");
