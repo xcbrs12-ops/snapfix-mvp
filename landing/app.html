@@ -1383,7 +1383,8 @@
       <p class="small" data-i18n="checklistSavedNote">Check marks are saved in this browser so an accidental refresh won't lose your field progress.</p>
       <div class="clActions">
         <button id="clExportBtn" type="button" class="btn clExportBtn" data-i18n="exportXlsxBtn">📊 엑셀(.xlsx) 내보내기</button>
-        <button id="clResetBtn" type="button" class="btn ghost" data-i18n="checklistReset">Reset</button>
+        <button id="clResetBtn" type="button" class="btn ghost" data-i18n="checklistReset">체크 해제</button>
+        <button id="clClearBtn" type="button" class="btn ghost" data-i18n="checklistClear">체크리스트 초기화</button>
         <button id="clBackBtn" type="button" class="btn primary" data-i18n="checklistBack">Back</button>
       </div>
       </div>
@@ -1552,7 +1553,8 @@
           checklistProgress: "{done} / {total} done",
           checklistProgressPct: "{pct}%",
           checklistAllDone: "All checks complete",
-          checklistReset: "Reset",
+          checklistReset: "Uncheck all",
+          checklistClear: "Clear checklist",
           checklistBack: "Back",
           checklistFlowEmpty: "No flowchart stages were returned. Try another manual.",
           checklistEmpty: "No checklist items were returned. Try another manual.",
@@ -1783,7 +1785,8 @@
           checklistProgress: "{done} / {total} 완료",
           checklistProgressPct: "{pct}%",
           checklistAllDone: "모든 항목 확인 완료",
-          checklistReset: "초기화",
+          checklistReset: "체크 해제",
+          checklistClear: "체크리스트 초기화",
           checklistBack: "돌아가기",
           checklistFlowEmpty: "순서도 단계가 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
           checklistEmpty: "체크리스트 항목이 없습니다. 다른 매뉴얼로 다시 시도해 주세요.",
@@ -4081,6 +4084,22 @@
         if (!state.manualChecklist) return;
         state.checklistChecked = {};
         saveChecklistState();
+        renderChecklist();
+      }
+
+      function clearChecklist() {
+        const key = state.checklistStorageKey;
+        state.manualChecklist = null;
+        state.checklistChecked = {};
+        state.checklistKeyBase = "";
+        state.checklistStorageKey = "";
+        state.checklistManualId = null;
+        state.checklistManualName = "";
+        state.checklistNotice = null;
+        try {
+          if (key) localStorage.removeItem(key);
+          localStorage.removeItem(CHECKLIST_LAST_KEY);
+        } catch (e) {}
         renderChecklist();
       }
 
@@ -7301,6 +7320,7 @@
         if (manualDocIdInput) manualDocIdInput.addEventListener("input", renderChecklistEntry);
         document.getElementById("buildChecklistBtn").addEventListener("click", buildChecklist);
         document.getElementById("clResetBtn").addEventListener("click", resetChecklist);
+        document.getElementById("clClearBtn").addEventListener("click", clearChecklist);
         document.getElementById("clBackBtn").addEventListener("click", backFromChecklist);
 
         document.getElementById("pdfModalCloseBtn").addEventListener("click", closePdfViewer);
