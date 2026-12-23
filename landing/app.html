@@ -5895,7 +5895,7 @@
           type: "match",
           ts: Date.now(),
           manualName: res.manualName || (manual && manual.name) || "",
-          equipment: (manual && (manual.equipment || manual.name)) || "",
+          equipment: (manual && manual.equipment) || "",
           detectedPart: detectedPart,
           symptom: det.summary || "",
           pageOrCause: pageText,
@@ -6204,7 +6204,7 @@
         rows.push([xl("exportedAt"), formatLogDateTime(Date.now())]);
         rows.push([xl("colDateTime"), formatLogDateTime(e.ts)]);
         rows.push([xl("colManual"), e.manualName || xl("noData")]);
-        if (e.equipment) rows.push([xl("colEquipment"), e.equipment]);
+        if (e.equipment && e.equipment !== e.manualName) rows.push([xl("colEquipment"), e.equipment]);
         rows.push([]);
         rows.push([xl("detectedTitle")]);
         const det = e.detected || {};
