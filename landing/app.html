@@ -6,159 +6,224 @@
   <meta name="color-scheme" content="light dark">
   <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
   <style>
+    /* =====================================================================
+       PartSnap — Apple-style (iOS / macOS HIG) interface
+       Light canvas #F5F5F7 · white cards · hairline borders · Apple Blue
+       ===================================================================== */
     :root {
-      --ground: #F6F7F9;
+      color-scheme: light dark;
+      --ground: #F5F5F7;
       --card: #FFFFFF;
-      --card-2: #F9FAFB;
-      --fill: #F3F4F6;
-      --line: #E5E7EB;
-      --text: #111214;
-      --quiet: #6B7078;
-      --faint: #9AA0A8;
-      --key: #000000;
+      --card-2: #F5F5F7;
+      --fill: #F2F2F7;
+      --fill-hover: #E8E8EE;
+      --line: rgba(0, 0, 0, 0.07);
+      --line-strong: rgba(0, 0, 0, 0.14);
+      --text: #1D1D1F;
+      --quiet: #6E6E73;
+      --faint: #86868B;
+      --key: #0071E3;
+      --key-hover: #0077ED;
       --on-key: #FFFFFF;
-      --green: #16A34A;
-      --green-bg: rgb(22 163 74 / .12);
-      --red: #DC2626;
-      --red-bg: rgb(220 38 38 / .10);
-      --amber: #B45309;
-      --amber-bg: #FFF7E6;
-      --amber-line: #F5D08A;
-      --amber-text: #78350F;
-      --blue: #2563EB;
-      --blue-bg: rgb(37 99 235 / .10);
+      --key-soft: rgba(0, 113, 227, 0.08);
+      --key-soft-2: rgba(0, 113, 227, 0.14);
+      --focus-ring: rgba(0, 113, 227, 0.22);
+      --green: #1E8E3E;
+      --green-solid: #34C759;
+      --green-bg: rgba(52, 199, 89, 0.13);
+      --red: #FF3B30;
+      --red-ink: #D70015;
+      --red-bg: rgba(255, 59, 48, 0.08);
+      --red-bg-2: rgba(255, 59, 48, 0.15);
+      --amber: #B25000;
+      --amber-bg: rgba(255, 159, 10, 0.12);
+      --amber-line: rgba(255, 159, 10, 0.28);
+      --amber-text: #7A4100;
+      --blue: #0071E3;
+      --blue-bg: rgba(0, 113, 227, 0.09);
+      --seg-bg: rgba(118, 118, 128, 0.12);
+      --seg-active: #FFFFFF;
+      --ctrl-bg: rgba(118, 118, 128, 0.12);
+      --topbar-bg: rgba(255, 255, 255, 0.78);
+      --topbar-line: rgba(0, 0, 0, 0.10);
+      --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.04);
+      --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.10), 0 1px 1px rgba(0, 0, 0, 0.04);
+      --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.22);
+      --backdrop: rgba(0, 0, 0, 0.40);
+      --solved-bg: #34C759;
+      --solved-bg-hover: #2BB14E;
+      --solved-fg: #FFFFFF;
+      --doc-bg: #FFFFFF;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --ground: #101114;
-        --card: #1B1D22;
-        --card-2: #15171B;
-        --fill: rgb(255 255 255 / .07);
-        --line: rgb(255 255 255 / .09);
-        --text: #F4F5F7;
-        --quiet: #B6BAC4;
-        --faint: #7E8490;
-        --key: #F4F5F7;
-        --on-key: #111214;
-        --green: #4ADE80;
-        --green-bg: rgb(74 222 128 / .15);
-        --red: #F87171;
-        --red-bg: rgb(248 113 113 / .14);
-        --amber: #FBBF24;
-        --amber-bg: rgb(251 191 36 / .10);
-        --amber-line: rgb(251 191 36 / .28);
-        --amber-text: #FDE68A;
-        --blue: #60A5FA;
-        --blue-bg: rgb(96 165 250 / .16);
+        --ground: #000000;
+        --card: #1C1C1E;
+        --card-2: #2C2C2E;
+        --fill: #2C2C2E;
+        --fill-hover: #3A3A3C;
+        --line: rgba(255, 255, 255, 0.10);
+        --line-strong: rgba(255, 255, 255, 0.18);
+        --text: #F5F5F7;
+        --quiet: #98989D;
+        --faint: #8E8E93;
+        --key: #0A84FF;
+        --key-hover: #409CFF;
+        --on-key: #FFFFFF;
+        --key-soft: rgba(10, 132, 255, 0.16);
+        --key-soft-2: rgba(10, 132, 255, 0.26);
+        --focus-ring: rgba(10, 132, 255, 0.35);
+        --green: #30D158;
+        --green-solid: #30D158;
+        --green-bg: rgba(48, 209, 88, 0.16);
+        --red: #FF453A;
+        --red-ink: #FF6961;
+        --red-bg: rgba(255, 69, 58, 0.15);
+        --red-bg-2: rgba(255, 69, 58, 0.24);
+        --amber: #FF9F0A;
+        --amber-bg: rgba(255, 159, 10, 0.14);
+        --amber-line: rgba(255, 159, 10, 0.30);
+        --amber-text: #FFD60A;
+        --blue: #0A84FF;
+        --blue-bg: rgba(10, 132, 255, 0.16);
+        --seg-bg: rgba(118, 118, 128, 0.24);
+        --seg-active: #636366;
+        --ctrl-bg: rgba(118, 118, 128, 0.24);
+        --topbar-bg: rgba(22, 22, 23, 0.78);
+        --topbar-line: rgba(255, 255, 255, 0.12);
+        --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.35);
+        --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.35);
+        --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.60);
+        --backdrop: rgba(0, 0, 0, 0.60);
+        --solved-bg: rgba(48, 209, 88, 0.18);
+        --solved-bg-hover: rgba(48, 209, 88, 0.28);
+        --solved-fg: #30D158;
+        --doc-bg: #1C1C1E;
       }
     }
     * { box-sizing: border-box; }
-    html { background: var(--ground); }
+    html { background: var(--ground); -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
       background: var(--ground);
       color: var(--text);
-      font-family: Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
       font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       -webkit-tap-highlight-color: transparent;
-      padding-bottom: calc(36px + env(safe-area-inset-bottom));
+      padding-bottom: calc(44px + env(safe-area-inset-bottom));
     }
-    .wrap {
+
+    /* ---------- Sticky frosted top bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      background: var(--topbar-bg);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--topbar-line);
+      padding-top: env(safe-area-inset-top);
+    }
+    .topbar-inner {
       max-width: 720px;
       margin: 0 auto;
-      padding: 18px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      padding: 10px 16px;
+      min-height: 52px;
     }
     @media (min-width: 640px) {
-      .wrap { padding: 24px 16px; gap: 14px; }
+      .topbar-inner { padding: 12px 20px; }
     }
     .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 4px 2px;
     }
-    .nav-right { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .nav-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
     .brand {
       font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
       display: flex;
       align-items: baseline;
-      gap: 6px;
+      gap: 7px;
       white-space: nowrap;
+      min-width: 0;
     }
     .brand-sub {
       font-size: 12px;
-      font-weight: 700;
-      color: var(--quiet);
+      font-weight: 500;
       letter-spacing: 0;
+      color: var(--quiet);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 560px) {
+      .brand-sub { display: none; }
     }
     .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-size: 12px;
-      font-weight: 700;
-      padding: 6px 11px;
-      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0;
+      padding: 5px 11px;
+      border-radius: 980px;
       white-space: nowrap;
+      line-height: 1.3;
     }
-    .pill.neutral { background: var(--fill); color: var(--quiet); }
+    .pill.neutral { background: var(--ctrl-bg); color: var(--quiet); }
     .pill.tester { background: var(--green-bg); color: var(--green); }
     .pill.fixPill { background: var(--green-bg); color: var(--green); }
-    .langSwitch {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 999px;
-      background: var(--fill);
-    }
-    .langSwitch button {
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--quiet);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      min-height: 28px;
-      cursor: pointer;
-      transition: background 140ms ease-out, color 140ms ease-out;
-    }
-    .langSwitch button.active {
-      background: var(--key);
-      color: var(--on-key);
-    }
     .targetLangWrap {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 2px 4px 2px 9px;
-      border-radius: 999px;
-      background: var(--fill);
-      color: var(--quiet);
-      font-size: 12px;
-      font-weight: 700;
+      gap: 4px;
+      padding: 0 6px 0 10px;
+      border-radius: 980px;
+      background: var(--ctrl-bg);
+      color: var(--text);
       min-height: 34px;
-      max-width: 150px;
+      max-width: 190px;
     }
+    [dir="rtl"] .targetLangWrap { padding: 0 10px 0 6px; }
+    .globeIcon { flex: 0 0 auto; color: var(--quiet); display: block; }
     .targetLangSelect {
       border: 0;
       background: transparent;
       color: var(--text);
       font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 2px;
-      max-width: 122px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 2px;
+      max-width: 150px;
       cursor: pointer;
+      outline: none;
+      border-radius: 980px;
     }
-    .targetLangSelect:focus { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
-    .targetLangSelect option { color: #111214; background: #ffffff; }
+    .targetLangSelect:focus-visible { box-shadow: 0 0 0 3px var(--focus-ring); }
+    .targetLangSelect option { color: #1D1D1F; background: #FFFFFF; }
+
+    /* ---------- Page column ---------- */
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .wrap { padding: 22px 20px 8px; gap: 16px; }
+    }
     .statusStrip {
       display: flex;
       align-items: center;
@@ -168,20 +233,65 @@
       flex-wrap: wrap;
     }
     .quotaText {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 500;
       color: var(--quiet);
       line-height: 1.4;
     }
     .homeLink {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--quiet);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--key);
       text-decoration: none;
-      padding: 4px 2px;
+      padding: 4px 8px;
+      margin: -4px -8px;
+      border-radius: 980px;
       white-space: nowrap;
+      transition: background 140ms ease-out;
     }
-    .homeLink:hover { color: var(--text); }
+    .homeLink:hover { background: var(--key-soft); }
+
+    /* ---------- Segmented tabs ---------- */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 13px;
+      background: var(--seg-bg);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button {
+      flex: 1 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--quiet);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding: 0 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
+    }
+    .tabs button.active {
+      background: var(--seg-active);
+      color: var(--text);
+      box-shadow: var(--shadow-seg);
+    }
+
+    /* ---------- Stepper ---------- */
     .stepper {
       list-style: none;
       margin: 0;
@@ -191,19 +301,22 @@
     }
     .stepper li {
       flex: 1;
+      min-width: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       min-height: 36px;
-      padding: 4px 6px;
-      border-radius: 999px;
+      padding: 4px 8px;
+      border-radius: 980px;
       background: var(--fill);
       color: var(--faint);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 600;
       white-space: nowrap;
+      overflow: hidden;
     }
+    .stepper li > span:last-child { overflow: hidden; text-overflow: ellipsis; }
     .stepper li .num {
       width: 20px;
       height: 20px;
@@ -212,92 +325,113 @@
       align-items: center;
       justify-content: center;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 700;
       background: var(--card);
       color: var(--faint);
       flex-shrink: 0;
     }
     .stepper li.active { background: var(--key); color: var(--on-key); }
-    .stepper li.active .num { background: var(--on-key); color: var(--key); }
+    .stepper li.active .num { background: rgba(255, 255, 255, 0.24); color: var(--on-key); }
     .stepper li.done { color: var(--green); }
     .stepper li.done .num { background: var(--green-bg); color: var(--green); }
+
+    /* ---------- Cards ---------- */
     .card {
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 20px;
-      padding: 18px;
+      padding: 20px 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+      box-shadow: var(--shadow-card);
     }
     @media (min-width: 640px) {
-      .card { padding: 22px; }
+      .card { padding: 24px; gap: 18px; }
     }
     .cardHead { display: flex; align-items: flex-start; gap: 12px; }
     .badge {
       flex-shrink: 0;
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      display: flex;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0;
       background: var(--blue-bg);
       color: var(--blue);
       margin-top: 1px;
     }
+    .badge svg { display: block; }
     .badge.green { background: var(--green-bg); color: var(--green); }
     h2 {
       margin: 0;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.022em;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    @media (min-width: 640px) {
+      h2 { font-size: 21px; }
     }
     .hint {
       margin: 4px 0 0;
-      font-size: 13px;
+      font-size: 13.5px;
       line-height: 1.5;
       color: var(--quiet);
+      letter-spacing: -0.005em;
     }
     .small {
       margin: 0;
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 12.5px;
+      line-height: 1.5;
       color: var(--faint);
     }
-    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+    /* ---------- Form fields ---------- */
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
     label {
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 600;
       color: var(--quiet);
-      letter-spacing: 0.01em;
+      letter-spacing: 0;
     }
     input[type="text"],
     input[type="email"],
     input[type="password"],
-    textarea {
+    textarea,
+    select:not(.targetLangSelect) {
       width: 100%;
-      min-height: 46px;
+      min-height: 48px;
       border: 1px solid transparent;
       border-radius: 12px;
       background: var(--fill);
       color: var(--text);
-      padding: 0 12px;
+      padding: 0 14px;
       font: inherit;
       font-size: 16px;
+      letter-spacing: -0.01em;
       outline: none;
-      transition: box-shadow 140ms ease-out, background 140ms ease-out;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: box-shadow 150ms ease-out, background 150ms ease-out, border-color 150ms ease-out;
     }
     textarea {
-      min-height: 84px;
-      padding: 10px 12px;
-      line-height: 1.45;
+      min-height: 92px;
+      padding: 12px 14px;
+      line-height: 1.5;
       resize: vertical;
     }
     input::placeholder, textarea::placeholder { color: var(--faint); }
-    input:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+    input:focus, textarea:focus, select:not(.targetLangSelect):focus {
+      border-color: var(--key);
+      background: var(--card);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
     input[type="file"] {
       width: 100%;
       font: inherit;
@@ -311,15 +445,17 @@
     input[type="file"]::file-selector-button {
       margin-right: 12px;
       border: 0;
-      border-radius: 9px;
-      padding: 8px 12px;
+      border-radius: 980px;
+      padding: 7px 14px;
       background: var(--key);
       color: var(--on-key);
       font: inherit;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
     }
+
+    /* ---------- File picker ---------- */
     .filePickerBox {
       width: 100%;
       display: flex;
@@ -327,32 +463,215 @@
       gap: 12px;
       background: var(--fill);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 7px 7px 7px 7px;
       cursor: pointer;
+      transition: background 150ms ease-out;
     }
+    [dir="rtl"] .filePickerBox { padding: 7px; }
+    .filePickerBox:hover { background: var(--fill-hover); }
     .filePickerBtn {
       border: 0;
-      border-radius: 9px;
-      padding: 8px 12px;
+      border-radius: 980px;
+      padding: 9px 16px;
+      min-height: 34px;
       background: var(--key);
       color: var(--on-key);
       font: inherit;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: background 150ms ease-out, transform 150ms ease-out;
     }
-    .filePickerBtn:hover { opacity: 0.92; }
+    .filePickerBtn:hover { background: var(--key-hover); }
+    .filePickerBtn:active { transform: scale(.97); }
     .filePickerName {
-      font-size: 13px;
+      font-size: 13.5px;
       color: var(--quiet);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
+      padding-inline-end: 6px;
     }
     .alignStart { align-self: flex-start; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 48px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      text-align: center;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: background 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out, color 150ms ease-out;
+    }
+    .btn:hover { background: var(--fill-hover); }
+    .btn:active { transform: scale(.98); opacity: .9; }
+    .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    .btn.primary { background: var(--key); color: var(--on-key); }
+    .btn.primary:hover { background: var(--key-hover); }
+    .btn.ghost { background: transparent; color: var(--key); }
+    .btn.ghost:hover { background: var(--key-soft); }
+    .btn.danger, .btn.ghost.danger { background: var(--red-bg); color: var(--red); }
+    .btn.danger:hover, .btn.ghost.danger:hover { background: var(--red-bg-2); }
+    .btn.block { width: 100%; }
+    .btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: 980px; gap: 5px; }
+    .btn.solved { background: var(--solved-bg); color: var(--solved-fg); }
+    .btn.solved:hover { background: var(--solved-bg-hover); }
+    .btn.unsolved { background: var(--fill); color: var(--text); }
+    .btn.checklistBtn { background: var(--key-soft); color: var(--key); }
+    .btn.checklistBtn:hover { background: var(--key-soft-2); }
+    .feedbackRow { display: flex; gap: 10px; }
+    .feedbackRow .btn { flex: 1; padding: 0 10px; }
+
+    /* ---------- Inline SVG icon system (mask = inherits currentColor) ---------- */
+    .tabs button::before,
+    #startBtn::before,
+    #prescribeBtn::before,
+    #startNewBtn::before,
+    #askQuestionsBtn::before,
+    #buildChecklistBtn::before,
+    #clGoLibraryBtn::before,
+    #rxExportBtn::before,
+    #clExportBtn::before,
+    #workLogExportBtn::before,
+    .matchExportBtn::before,
+    #pdfTranslateBtn::before,
+    #pdfReselectBtn::before,
+    #pdfPrevBtn::before,
+    #pdfNextBtn::after,
+    #pdfZoomBtn::before,
+    #matchCameraBtn::before,
+    #matchAlbumBtn::before,
+    #selPagesBtn::before,
+    #selChecklistBtn::before,
+    #selP1Btn::before,
+    #pickLibraryBtn::before,
+    #backToInputBtn::before,
+    #matchedFixesBadge::before,
+    .pdfPageBtn::before,
+    .matchCard .btn.primary::before,
+    .homeLink::before,
+    .libTapHint::after {
+      content: "";
+      display: inline-block;
+      flex: 0 0 auto;
+      width: 1.05em;
+      height: 1.05em;
+      background-color: currentColor;
+      -webkit-mask-image: var(--ic);
+      mask-image: var(--ic);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+    }
+    .tabs button[data-tab="library"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2019.5A2.5%202.5%200%200%201%206.5%2017H20'/%3E%3Cpath%20d='M6.5%202H20v20H6.5A2.5%202.5%200%200%201%204%2019.5v-15A2.5%202.5%200%200%201%206.5%202z'/%3E%3C/svg%3E"); }
+    .tabs button[data-tab="checklist"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%207l2%202%203.5-3.5'/%3E%3Cpath%20d='M3%2017l2%202%203.5-3.5'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); }
+    .tabs button[data-tab="diagnosis"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14.7%206.3a1%201%200%200%200%200%201.4l1.6%201.6a1%201%200%200%200%201.4%200l3.77-3.77a6%206%200%200%201-7.94%207.94l-6.91%206.91a2.12%202.12%200%200%201-3-3l6.91-6.91a6%206%200%200%201%207.94-7.94l-3.76%203.76z'/%3E%3C/svg%3E"); }
+    .tabs button::before { width: 15px; height: 15px; }
+    #startBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14'/%3E%3Cpath%20d='M13%206l6%206-6%206'/%3E%3C/svg%3E"); }
+    #prescribeBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14'/%3E%3Cpath%20d='M13%206l6%206-6%206'/%3E%3C/svg%3E"); }
+    #startNewBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%205v14'/%3E%3Cpath%20d='M5%2012h14'/%3E%3C/svg%3E"); }
+    #askQuestionsBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M9.5%209a2.5%202.5%200%201%201%204.2%201.8c-.8.7-1.7%201.3-1.7%202.7'/%3E%3Cpath%20d='M12%2017h.01'/%3E%3C/svg%3E"); }
+    #buildChecklistBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%207l2%202%203.5-3.5'/%3E%3Cpath%20d='M3%2017l2%202%203.5-3.5'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); }
+    #clGoLibraryBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2019.5A2.5%202.5%200%200%201%206.5%2017H20'/%3E%3Cpath%20d='M6.5%202H20v20H6.5A2.5%202.5%200%200%201%204%2019.5v-15A2.5%202.5%200%200%201%206.5%202z'/%3E%3C/svg%3E"); }
+    #rxExportBtn, #clExportBtn, #workLogExportBtn, .matchExportBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='4'%20width='18'%20height='16'%20rx='2.5'/%3E%3Cpath%20d='M3%2010h18'/%3E%3Cpath%20d='M9%204v16'/%3E%3C/svg%3E"); }
+    #pdfTranslateBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M3%2012h18'/%3E%3Cpath%20d='M12%203a14.5%2014.5%200%200%201%200%2018a14.5%2014.5%200%200%201%200-18z'/%3E%3C/svg%3E"); }
+    #pdfReselectBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpath%20d='M14%202v6h6'/%3E%3Cpath%20d='M8%2013h8'/%3E%3Cpath%20d='M8%2017h5'/%3E%3C/svg%3E"); }
+    #pdfPrevBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M15%2018l-6-6%206-6'/%3E%3C/svg%3E"); }
+    #pdfNextBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2018l6-6-6-6'/%3E%3C/svg%3E"); }
+    #pdfZoomBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='M21%2021l-4.3-4.3'/%3E%3Cpath%20d='M11%208v6'/%3E%3Cpath%20d='M8%2011h6'/%3E%3C/svg%3E"); }
+    #matchCameraBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%208a2%202%200%200%201%202-2h2l1.5-2h5L16%206h2a2%202%200%200%201%202%202v10a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2z'/%3E%3Ccircle%20cx='12'%20cy='13'%20r='3.5'/%3E%3C/svg%3E"); }
+    #matchAlbumBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='4'%20width='18'%20height='16'%20rx='2.5'/%3E%3Ccircle%20cx='8.5'%20cy='9.5'%20r='1.5'/%3E%3Cpath%20d='M21%2016l-5-5L5%2020'/%3E%3C/svg%3E"); }
+    #selPagesBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpath%20d='M14%202v6h6'/%3E%3Cpath%20d='M8%2013h8'/%3E%3Cpath%20d='M8%2017h5'/%3E%3C/svg%3E"); }
+    #selChecklistBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%207l2%202%203.5-3.5'/%3E%3Cpath%20d='M3%2017l2%202%203.5-3.5'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); }
+    #selP1Btn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpath%20d='M14%202v6h6'/%3E%3Cpath%20d='M8%2013h8'/%3E%3Cpath%20d='M8%2017h5'/%3E%3C/svg%3E"); }
+    #pickLibraryBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='4'%20width='18'%20height='16'%20rx='2.5'/%3E%3Ccircle%20cx='8.5'%20cy='9.5'%20r='1.5'/%3E%3Cpath%20d='M21%2016l-5-5L5%2020'/%3E%3C/svg%3E"); }
+    #backToInputBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M15%2018l-6-6%206-6'/%3E%3C/svg%3E"); }
+    #matchedFixesBadge { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012.5l4.5%204.5L19%207.5'/%3E%3C/svg%3E"); }
+    #matchedFixesBadge::before { width: 11px; height: 11px; }
+    .pdfPageBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpath%20d='M14%202v6h6'/%3E%3Cpath%20d='M8%2013h8'/%3E%3Cpath%20d='M8%2017h5'/%3E%3C/svg%3E"); }
+    .pdfPageBtn::before { width: 12px; height: 12px; }
+    .matchCard .btn.primary { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z'/%3E%3Cpath%20d='M14%202v6h6'/%3E%3Cpath%20d='M8%2013h8'/%3E%3Cpath%20d='M8%2017h5'/%3E%3C/svg%3E"); }
+    .homeLink { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M15%2018l-6-6%206-6'/%3E%3C/svg%3E"); }
+    .homeLink::before { width: 12px; height: 12px; }
+    .libTapHint { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2018l6-6-6-6'/%3E%3C/svg%3E"); }
+    .libTapHint::after { width: 11px; height: 11px; }
+    .libItem.selected .libTapHint::after { display: none; }
+    [dir="rtl"] .homeLink::before,
+    [dir="rtl"] #backToInputBtn::before,
+    [dir="rtl"] #pdfPrevBtn::before { transform: scaleX(-1); }
+    [dir="rtl"] #pdfNextBtn::after,
+    [dir="rtl"] .libTapHint::after,
+    [dir="rtl"] #startBtn::before,
+    [dir="rtl"] #prescribeBtn::before,
+    [dir="rtl"] .matchCard .btn.primary::before { transform: scaleX(-1); }
+
+    /* ---------- Status messages ---------- */
+    .status {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+      word-break: break-word;
+      padding: 11px 14px;
+      border-radius: 12px;
+    }
+    .status.error { color: var(--red-ink); background: var(--red-bg); }
+    .status.ok { color: var(--green); background: var(--green-bg); }
+    .status.info { color: var(--quiet); background: var(--fill); }
+    .hidden { display: none !important; }
+
+    /* ---------- Photo / manual blocks ---------- */
+    .detectedBox {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .detectedBadge { font-size: 11px; font-weight: 600; color: var(--blue); letter-spacing: 0.04em; }
+    .detectedEquipment { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.35; word-break: break-word; }
+    .detectedSymptom { font-size: 13px; color: var(--quiet); line-height: 1.5; word-break: break-word; }
+    .photoPrimary, .manualUpload {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      gap: 10px;
+    }
+    .manualFileRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--fill);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .manualFileRow .photoMetaWrap { flex: 1; }
+    .manualFileRow .btn { flex-shrink: 0; }
+    .optionalNote { margin: 0; color: var(--quiet); line-height: 1.5; }
     .photoPreview {
       display: flex;
       align-items: center;
@@ -362,11 +681,11 @@
       padding: 10px;
     }
     .photoThumb {
-      width: 84px;
-      height: 84px;
-      border-radius: 10px;
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
       object-fit: cover;
-      background: #000;
+      background: var(--card);
       flex-shrink: 0;
     }
     .photoMetaWrap {
@@ -376,111 +695,10 @@
       gap: 6px;
       min-width: 0;
     }
-    .photoMeta {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--quiet);
-      word-break: break-all;
-      line-height: 1.4;
-    }
-    .btn {
-      min-height: 46px;
-      padding: 0 16px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--fill);
-      color: var(--text);
-      font: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 110ms ease-out, opacity 140ms ease-out, background 140ms ease-out;
-    }
-    .btn:active { transform: scale(.98); }
-    .btn:disabled { opacity: .45; cursor: not-allowed; }
-    .btn.primary { background: var(--key); color: var(--on-key); border-color: transparent; }
-    .btn.ghost { background: transparent; color: var(--quiet); }
-    .btn.block { width: 100%; }
-    .btn.small { min-height: 38px; padding: 0 13px; font-size: 13px; border-radius: 10px; }
-    .btn.solved { background: var(--green); color: #FFFFFF; border-color: transparent; }
-    .btn.unsolved { background: var(--fill); color: var(--text); }
-    @media (prefers-color-scheme: dark) {
-      .btn.solved {
-        background: var(--green-bg);
-        color: var(--green);
-        border-color: rgb(74 222 128 / .35);
-      }
-    }
-    .feedbackRow { display: flex; gap: 10px; }
-    .feedbackRow .btn { flex: 1; padding: 0 10px; }
-    .status {
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.45;
-      word-break: break-word;
-      padding: 10px 12px;
-      border-radius: 10px;
-    }
-    .status.error { color: var(--red); background: var(--red-bg); }
-    .status.ok { color: var(--green); background: var(--green-bg); }
-    .status.info { color: var(--quiet); background: var(--fill); }
-    .hidden { display: none !important; }
-    .detectedBox {
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .detectedBadge {
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--blue);
-      letter-spacing: 0.02em;
-    }
-    .detectedEquipment {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.3;
-      word-break: break-word;
-    }
-    .detectedSymptom {
-      font-size: 13px;
-      color: var(--quiet);
-      line-height: 1.45;
-      word-break: break-word;
-    }
-    .photoPrimary {
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
-    }
-    .manualUpload {
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
-    }
-    .manualFileRow {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--fill);
-      border-radius: 14px;
-      padding: 10px;
-    }
-    .manualFileRow .photoMetaWrap { flex: 1; }
-    .manualFileRow .btn { flex-shrink: 0; }
-    .optionalNote {
-      margin: 6px 0 0;
-      color: var(--quiet);
-      line-height: 1.45;
-    }
-    .questions { display: flex; flex-direction: column; gap: 10px; }
+    .photoMeta { font-size: 12.5px; font-weight: 500; color: var(--quiet); word-break: break-all; line-height: 1.4; }
+
+    /* ---------- Questions ---------- */
+    .questions { display: flex; flex-direction: column; gap: 12px; }
     .questionBlock {
       display: flex;
       gap: 12px;
@@ -491,48 +709,44 @@
     }
     .qNum {
       flex-shrink: 0;
-      height: 28px;
-      min-width: 36px;
+      height: 24px;
+      min-width: 24px;
       padding: 0 8px;
-      border-radius: 999px;
+      border-radius: 980px;
       background: var(--blue-bg);
       color: var(--blue);
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 11px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .qBody {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .qText {
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.45;
-      word-break: break-word;
-    }
+    .qBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+    .qText { font-size: 15px; font-weight: 600; line-height: 1.45; letter-spacing: -0.01em; word-break: break-word; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--card);
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid transparent;
+      border-radius: 980px;
+      background: var(--fill);
       color: var(--text);
       font: inherit;
       font-size: 13px;
-      font-weight: 600;
-      padding: 8px 12px;
+      font-weight: 500;
+      padding: 8px 14px;
       min-height: 36px;
       cursor: pointer;
       text-align: left;
       line-height: 1.3;
+      transition: background 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
     }
-    .chip.selected { background: var(--key); color: var(--on-key); border-color: var(--key); }
+    .chip:hover { background: var(--fill-hover); }
+    .chip:active { transform: scale(.97); }
+    .chip.selected { background: var(--key); color: var(--on-key); }
     .emptyNote { margin: 0; font-size: 13px; color: var(--faint); }
+
+    /* ---------- Prescription ---------- */
     .rxHero {
       background: var(--card-2);
       border: 1px solid var(--line);
@@ -543,31 +757,20 @@
       gap: 8px;
     }
     .rxBadgeRow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .confBadge { font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 999px; }
+    .confBadge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 980px; }
     .confBadge.high { background: var(--green-bg); color: var(--green); }
     .confBadge.mid { background: var(--amber-bg); color: var(--amber); }
-    .confBadge.low { background: var(--red-bg); color: var(--red); }
-    .rxEquipment {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--quiet);
-      word-break: break-word;
-    }
-    .rxLabel { font-size: 12px; font-weight: 700; color: var(--quiet); }
-    .rxRootCause {
-      font-size: 19px;
-      font-weight: 800;
-      line-height: 1.35;
-      letter-spacing: -0.01em;
-      word-break: break-word;
-    }
-    .rxSectionTitle { font-size: 15px; font-weight: 800; }
+    .confBadge.low { background: var(--red-bg); color: var(--red-ink); }
+    .rxEquipment { font-size: 13px; font-weight: 500; color: var(--quiet); word-break: break-word; }
+    .rxLabel { font-size: 12px; font-weight: 600; color: var(--quiet); }
+    .rxRootCause { font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -0.022em; word-break: break-word; }
+    .rxSectionTitle { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
     .actionsList { display: flex; flex-direction: column; gap: 10px; }
     .actionCard {
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -575,89 +778,81 @@
     .actionHead { display: flex; align-items: center; gap: 10px; }
     .actionNum {
       flex-shrink: 0;
-      width: 26px;
-      height: 26px;
-      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      border-radius: 980px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: var(--key);
       color: var(--on-key);
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 700;
     }
-    .actionLabel { font-size: 15px; font-weight: 700; line-height: 1.4; word-break: break-word; }
-    .actionInstruction {
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--quiet);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
+    .actionLabel { font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; word-break: break-word; }
+    .actionInstruction { font-size: 14px; line-height: 1.55; color: var(--quiet); white-space: pre-wrap; word-break: break-word; }
     .safetyCard {
       background: var(--amber-bg);
       border: 1px solid var(--amber-line);
       border-radius: 14px;
-      padding: 14px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
-    .safetyTitle { font-size: 13px; font-weight: 800; color: var(--amber); }
+    .safetyTitle { font-size: 12.5px; font-weight: 700; color: var(--amber); }
     .safetyText { font-size: 14px; line-height: 1.55; color: var(--amber-text); word-break: break-word; }
     .feedbackCard {
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .feedbackTitle { font-size: 15px; font-weight: 800; }
+    .feedbackTitle { font-size: 15px; font-weight: 700; }
     .feedbackArea { display: flex; flex-direction: column; gap: 10px; }
     .feedbackSub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
     .thanksBox { display: flex; flex-direction: column; gap: 4px; }
-    .thanksTitle { font-size: 15px; font-weight: 800; color: var(--green); }
+    .thanksTitle { font-size: 15px; font-weight: 700; color: var(--green); }
     .thanksSub { font-size: 13px; line-height: 1.5; color: var(--quiet); }
-    .detailsCard { padding: 0; gap: 0; }
+
+    /* ---------- Tester-code drawer ---------- */
+    .detailsCard { padding: 0; gap: 0; overflow: hidden; }
     .detailsCard summary {
       list-style: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 16px 18px;
+      padding: 16px 20px;
       cursor: pointer;
-      font-size: 14px;
-      font-weight: 800;
-      min-height: 52px;
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      min-height: 54px;
       border-radius: 20px;
     }
     .detailsCard summary::-webkit-details-marker { display: none; }
-    .summaryRight { display: flex; align-items: center; gap: 8px; }
+    .summaryRight { display: flex; align-items: center; gap: 10px; }
     .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--faint); flex-shrink: 0; }
-    .dot.on { background: var(--green); }
+    .dot.on { background: var(--green-solid); }
     .chevron {
-      width: 8px;
-      height: 8px;
-      border-right: 2px solid var(--quiet);
-      border-bottom: 2px solid var(--quiet);
+      width: 7px;
+      height: 7px;
+      border-right: 1.75px solid var(--faint);
+      border-bottom: 1.75px solid var(--faint);
       transform: rotate(45deg);
-      transition: transform 140ms ease-out;
+      transition: transform 180ms ease-out;
       margin-top: -3px;
       flex-shrink: 0;
     }
     details[open] .chevron { transform: rotate(-135deg); margin-top: 3px; }
-    .detailsBody {
-      padding: 0 18px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .detailsBody { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 14px; }
     @media (min-width: 640px) {
-      .detailsBody { padding: 0 22px 22px; }
-      .detailsCard summary { padding: 16px 22px; }
+      .detailsBody { padding: 0 24px 24px; }
+      .detailsCard summary { padding: 16px 24px; }
     }
     .inlineRow { display: flex; gap: 8px; align-items: stretch; }
     .inlineRow input { flex: 1; min-width: 0; }
@@ -670,78 +865,65 @@
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px;
+      padding: 14px 16px;
     }
-    .manualHead { font-size: 13px; font-weight: 800; }
+    .manualHead { font-size: 13px; font-weight: 700; }
     .deviceIdText {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--quiet);
       background: var(--fill);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 9px 11px;
       word-break: break-all;
       user-select: all;
     }
     .mono { font-family: var(--mono); }
     .footerNote {
-      margin: 2px 4px 0;
+      margin: 4px 8px 0;
       font-size: 12px;
       line-height: 1.5;
       color: var(--faint);
+      text-align: center;
     }
-    .btn.checklistBtn {
-      background: var(--blue-bg);
-      color: var(--blue);
-      border-color: transparent;
-    }
-    .clManualTitle {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.35;
-      word-break: break-word;
-    }
-    .clSectionTitle { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+
+    /* ---------- Checklist & flowchart ---------- */
+    .clManualTitle { font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: -0.022em; word-break: break-word; }
+    .clSectionTitle { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 10px; }
     .clFlowWrap { display: flex; flex-direction: column; }
     .flowItem { display: flex; align-items: stretch; gap: 12px; }
-    .flowRail {
-      width: 30px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    .flowRail { width: 26px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
     .flowNum {
-      width: 30px;
-      height: 30px;
+      width: 26px;
+      height: 26px;
       border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: var(--key);
       color: var(--on-key);
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 700;
       flex-shrink: 0;
     }
     .flowArrow {
       position: relative;
       flex: 1;
       width: 2px;
-      min-height: 14px;
+      min-height: 16px;
       margin: 4px 0;
-      background: var(--line);
+      background: var(--line-strong);
       border-radius: 2px;
     }
     .flowArrow::after {
       content: "";
       position: absolute;
       left: 50%;
-      bottom: -5px;
+      bottom: -4px;
       transform: translateX(-50%);
-      border-left: 5px solid transparent;
-      border-right: 5px solid transparent;
-      border-top: 7px solid var(--line);
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 6px solid var(--line-strong);
     }
     .flowBody { flex: 1; min-width: 0; padding-bottom: 16px; }
     .flowItem:last-child .flowBody { padding-bottom: 0; }
@@ -749,24 +931,24 @@
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 12px 14px;
+      padding: 13px 15px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .flowTitle { font-size: 15px; font-weight: 800; line-height: 1.35; word-break: break-word; }
+    .flowTitle { font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; word-break: break-word; }
     .flowSummary { font-size: 13px; line-height: 1.5; color: var(--quiet); word-break: break-word; }
     .flowKeyCheck { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 13px; line-height: 1.45; }
     .flowKeyLabel {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--blue);
       background: var(--blue-bg);
-      border-radius: 999px;
+      border-radius: 980px;
       padding: 2px 8px;
       white-space: nowrap;
     }
-    .flowKeyText { font-weight: 700; word-break: break-word; }
+    .flowKeyText { font-weight: 600; word-break: break-word; }
     .flowCaution {
       display: flex;
       flex-wrap: wrap;
@@ -779,21 +961,21 @@
       font-size: 13px;
       line-height: 1.45;
     }
-    .flowCautionBadge { font-size: 11px; font-weight: 800; color: var(--amber); white-space: nowrap; }
-    .flowCautionText { color: var(--amber-text); font-weight: 600; word-break: break-word; }
-    .clProgressBox { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+    .flowCautionBadge { font-size: 11px; font-weight: 700; color: var(--amber); white-space: nowrap; }
+    .flowCautionText { color: var(--amber-text); font-weight: 500; word-break: break-word; }
+    .clProgressBox { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
     .clProgressHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .clProgressText { font-size: 13px; font-weight: 800; }
-    .clProgressPct { font-size: 12px; font-weight: 700; color: var(--quiet); }
-    .clProgressTrack { height: 8px; border-radius: 999px; background: var(--fill); overflow: hidden; }
+    .clProgressText { font-size: 13px; font-weight: 600; }
+    .clProgressPct { font-size: 12px; font-weight: 600; color: var(--quiet); }
+    .clProgressTrack { height: 6px; border-radius: 999px; background: var(--fill); overflow: hidden; }
     .clProgressFill {
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: var(--blue);
-      transition: width 180ms ease-out, background 180ms ease-out;
+      background: var(--key);
+      transition: width 220ms ease-out, background 220ms ease-out;
     }
-    .clProgressFill.complete { background: var(--green); }
+    .clProgressFill.complete { background: var(--green-solid); }
     .clList { display: flex; flex-direction: column; gap: 8px; }
     .clItem {
       display: flex;
@@ -802,15 +984,15 @@
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 12px 14px;
-      min-height: 52px;
+      padding: 13px 14px;
+      min-height: 54px;
       cursor: pointer;
-      transition: opacity 140ms ease-out, border-color 140ms ease-out;
+      transition: opacity 150ms ease-out, border-color 150ms ease-out, background 150ms ease-out;
     }
-    .clItem.done { opacity: .62; border-color: var(--green); }
+    .clItem.done { opacity: .62; border-color: rgba(52, 199, 89, 0.45); }
     .clCheck {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       flex-shrink: 0;
       margin: 1px 0 0;
       accent-color: var(--key);
@@ -821,47 +1003,69 @@
     .clItemHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .clCritical {
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: 0.04em;
-      color: var(--red);
+      color: var(--red-ink);
       background: var(--red-bg);
-      border-radius: 999px;
+      border-radius: 980px;
       padding: 2px 8px;
     }
     .clStage {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--quiet);
       background: var(--fill);
-      border-radius: 999px;
+      border-radius: 980px;
       padding: 2px 8px;
     }
-    .clItemText { font-size: 14px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+    .clItemText { font-size: 14px; font-weight: 600; line-height: 1.45; letter-spacing: -0.005em; word-break: break-word; }
     .clSpec { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.4; }
-    .clSpecLabel { font-weight: 700; color: var(--faint); white-space: nowrap; }
+    .clSpecLabel { font-weight: 600; color: var(--faint); white-space: nowrap; }
     .clSpecValue {
-      font-weight: 700;
+      font-weight: 600;
       color: var(--quiet);
       background: var(--fill);
       border-radius: 8px;
       padding: 2px 7px;
       word-break: break-word;
     }
-    .clActions { display: flex; gap: 10px; }
-    .clActions .btn { flex: 1; }
+    .clActions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .clActions .btn { flex: 1 1 auto; }
+    .clActions .btn.clExportBtn { flex: 1.4 1 auto; }
+    .clEmptyBox {
+      border: 1px dashed var(--line-strong);
+      border-radius: 16px;
+      padding: 26px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+      text-align: center;
+      font-size: 13px;
+      color: var(--quiet);
+      line-height: 1.55;
+      background: var(--card-2);
+    }
+    .clEmptyBox .btn { align-self: center; }
+    .workLogBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .workLogBar .btn { flex: 1 1 auto; }
+    .exportRow { margin-top: 2px; }
+    .matchExportBtn { margin: 4px 0 6px; align-self: flex-start; }
+
+    /* ---------- PDF page pill + modal sheet ---------- */
     .pdfPageBtn {
       display: inline-flex;
       align-items: center;
       align-self: flex-start;
       gap: 4px;
-      padding: 5px 10px;
-      border-radius: 999px;
+      padding: 5px 11px;
+      border-radius: 980px;
       border: 1px solid transparent;
       background: var(--blue-bg);
       color: var(--blue);
       font-family: inherit;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1.2;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
@@ -880,7 +1084,9 @@
     .pdfModalBackdrop {
       position: absolute;
       inset: 0;
-      background: rgb(0 0 0 / .55);
+      background: var(--backdrop);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+      backdrop-filter: blur(10px) saturate(140%);
     }
     .pdfModalPanel {
       position: relative;
@@ -889,16 +1095,17 @@
       max-height: calc(100dvh - 24px);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 14px;
-      box-shadow: 0 18px 50px rgb(0 0 0 / .35);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow-modal);
     }
+    @media (min-width: 640px) { .pdfModalPanel { padding: 20px; } }
     .pdfModalHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .pdfModalTitle { font-size: 15px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+    .pdfModalTitle { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.3; word-break: break-word; }
     .pdfModalHint {
       display: flex;
       flex-direction: column;
@@ -906,31 +1113,31 @@
       background: var(--amber-bg);
       border: 1px solid var(--amber-line);
       color: var(--amber-text);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 12px 14px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 1.5;
     }
     .pdfModalBody {
       flex: 1;
       min-height: 0;
       overflow: auto;
-      border-radius: 12px;
+      border-radius: 14px;
       background: var(--fill);
     }
     .pdfCanvasWrap {
       position: relative;
       width: fit-content;
-      margin: 8px auto;
+      margin: 10px auto;
       min-height: 120px;
     }
-    .pdfCanvasWrap canvas { display: block; border-radius: 6px; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+    .pdfCanvasWrap canvas { display: block; border-radius: 8px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15); }
     .pdfOverlayLayer {
       position: absolute;
       inset: 0;
       overflow: hidden;
-      border-radius: 6px;
+      border-radius: 8px;
       pointer-events: none;
     }
     .pdfOverlayBlock {
@@ -949,18 +1156,18 @@
       overflow-wrap: anywhere;
       word-break: break-word;
     }
-    .pdfModalStatus { padding: 22px 12px; text-align: center; font-size: 13px; font-weight: 600; color: var(--quiet); }
+    .pdfModalStatus { padding: 24px 12px; text-align: center; font-size: 13px; font-weight: 500; color: var(--quiet); }
     .pdfModalControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pdfModalNav { display: flex; align-items: center; gap: 8px; }
     .pdfModalActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pdfPageIndicator { font-size: 13px; font-weight: 800; min-width: 54px; text-align: center; }
-    .pdfModalControls .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .pdfPageIndicator { font-size: 13px; font-weight: 600; min-width: 54px; text-align: center; color: var(--quiet); }
+    .pdfModalControls .btn:disabled { opacity: .35; cursor: not-allowed; }
     .pdfTranslateStatus {
       flex: 0 0 auto;
-      padding: 6px 10px;
+      padding: 7px 12px;
       border-radius: 10px;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       line-height: 1.4;
       text-align: center;
       color: var(--quiet);
@@ -968,54 +1175,19 @@
       border: 1px solid var(--line);
       word-break: break-word;
     }
-    .pdfTranslateStatus.is-error { color: var(--red, #b42318); }
+    .pdfTranslateStatus.is-error { color: var(--red-ink); }
 
     /* ---------- PartSnap manual library ---------- */
-    .tabs {
-      display: flex;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 14px;
-      background: var(--fill);
-      overflow-x: auto;
-    }
-    .tabs button {
-      flex: 1 1 auto;
-      min-height: 40px;
-      border: 0;
-      border-radius: 10px;
-      background: transparent;
-      color: var(--quiet);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 800;
-      padding: 0 10px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tabs button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
-    select {
-      width: 100%;
-      min-height: 46px;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      background: var(--fill);
-      color: var(--text);
-      padding: 0 12px;
-      font: inherit;
-      font-size: 15px;
-      outline: none;
-    }
-    select:focus { box-shadow: 0 0 0 2px var(--key); }
     .libList { display: flex; flex-direction: column; gap: 10px; }
     .libEmptyBox {
-      border: 1px dashed var(--line);
+      border: 1px dashed var(--line-strong);
       border-radius: 14px;
-      padding: 18px 14px;
+      padding: 22px 16px;
       text-align: center;
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.55;
       color: var(--quiet);
+      background: var(--card-2);
     }
     .libItem {
       display: block;
@@ -1024,25 +1196,36 @@
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px;
+      padding: 14px 16px;
       color: inherit;
       font: inherit;
       cursor: pointer;
-      transition: border-color 140ms ease-out, background 140ms ease-out;
+      transition: border-color 150ms ease-out, background 150ms ease-out, transform 150ms ease-out;
     }
+    .libItem:hover { background: var(--fill); }
     .libItem:active { transform: scale(.995); }
-    .libItem.selected { border-color: var(--key); background: var(--card); box-shadow: 0 0 0 1px var(--key) inset; }
+    .libItem.selected { border-color: rgba(0, 113, 227, 0.45); background: var(--key-soft); }
     .libItemTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .libName { font-size: 15px; font-weight: 800; line-height: 1.35; word-break: break-word; }
-    .libMeta { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
-    .libTapHint { font-size: 12px; font-weight: 800; color: var(--blue); white-space: nowrap; }
+    .libName { font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; word-break: break-word; }
+    .libMeta { margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--quiet); line-height: 1.4; }
+    .libTapHint {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .libKeywords { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
     .libKeyword {
       font-size: 11px;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 999px;
-      background: var(--fill);
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 980px;
+      background: var(--card);
+      border: 1px solid var(--line);
       color: var(--quiet);
       max-width: 100%;
       overflow: hidden;
@@ -1050,17 +1233,18 @@
       white-space: nowrap;
     }
     .selectedPanel {
-      border: 2px solid var(--key);
+      border: 1.5px solid rgba(0, 113, 227, 0.45);
       border-radius: 16px;
-      padding: 14px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       background: var(--card);
+      box-shadow: 0 0 0 4px var(--key-soft);
     }
     .selectedHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .selectedKicker { font-size: 11px; font-weight: 800; color: var(--quiet); letter-spacing: .02em; }
-    .selectedName { font-size: 16px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+    .selectedKicker { font-size: 11px; font-weight: 600; color: var(--blue); letter-spacing: 0.04em; }
+    .selectedName { font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; word-break: break-word; }
     .photoBtns { display: flex; flex-wrap: wrap; gap: 8px; }
     .photoBtns .btn { flex: 1 1 140px; }
     .quickRow { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1070,45 +1254,45 @@
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 12px 14px;
+      padding: 13px 15px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .matchDetectedTitle { font-size: 11px; font-weight: 800; color: var(--quiet); letter-spacing: .02em; }
-    .matchPart { font-size: 16px; font-weight: 800; line-height: 1.35; }
+    .matchDetectedTitle { font-size: 11px; font-weight: 600; color: var(--quiet); letter-spacing: 0.04em; }
+    .matchPart { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.35; }
     .matchLabels { display: flex; flex-wrap: wrap; gap: 5px; }
     .matchSummary { font-size: 13px; line-height: 1.5; color: var(--quiet); }
-    .matchList { display: flex; flex-direction: column; gap: 10px; }
     .matchResult { display: flex; flex-direction: column; gap: 10px; }
+    .matchList { display: flex; flex-direction: column; gap: 10px; }
     .matchCard {
       background: var(--card-2);
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 12px 14px;
+      padding: 13px 15px;
       display: flex;
       flex-direction: column;
       gap: 7px;
     }
-    .matchCard.rank1 { border-color: var(--green); }
+    .matchCard.rank1 { border-color: rgba(52, 199, 89, 0.55); }
     .matchCardHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .matchRank {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       padding: 3px 8px;
-      border-radius: 999px;
+      border-radius: 980px;
       background: var(--fill);
       color: var(--quiet);
     }
     .matchCard.rank1 .matchRank { background: var(--green-bg); color: var(--green); }
-    .matchPageRef { font-size: 15px; font-weight: 800; }
-    .matchConf { font-size: 12px; font-weight: 700; color: var(--quiet); margin-left: auto; }
+    .matchPageRef { font-size: 15px; font-weight: 700; }
+    .matchConf { font-size: 12px; font-weight: 600; color: var(--quiet); margin-inline-start: auto; }
     .matchReason { font-size: 14px; line-height: 1.5; }
     .matchCautions { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
     .matchCautions li {
       font-size: 13px;
       line-height: 1.45;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--amber-text);
       background: var(--amber-bg);
       border: 1px solid var(--amber-line);
@@ -1120,6 +1304,7 @@
       overflow-y: auto;
       border: 1px solid var(--line);
       border-radius: 12px;
+      background: var(--card);
       display: flex;
       flex-direction: column;
     }
@@ -1135,24 +1320,24 @@
       color: var(--text);
       font: inherit;
       font-size: 13px;
-      padding: 9px 10px;
+      padding: 10px 12px;
       cursor: pointer;
     }
     .pageList button:last-child { border-bottom: 0; }
     .pageList button:hover { background: var(--fill); }
-    .pageList .pgNum { font-weight: 800; color: var(--quiet); flex-shrink: 0; min-width: 36px; }
+    .pageList .pgNum { font-weight: 700; color: var(--quiet); flex-shrink: 0; min-width: 36px; }
     .pageList .pgTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .searchHit { display: flex; flex-direction: column; gap: 2px; }
-    .searchHitMeta { font-size: 11px; font-weight: 800; color: var(--quiet); }
+    .searchHitMeta { font-size: 11px; font-weight: 600; color: var(--quiet); }
     .searchHitText { font-size: 13px; line-height: 1.45; }
     .searchHitText mark { background: var(--amber-bg); color: var(--amber-text); border-radius: 3px; padding: 0 1px; }
-    details.libDetails { border: 1px solid var(--line); border-radius: 12px; padding: 0; }
+    details.libDetails { border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--card); }
     details.libDetails > summary {
       cursor: pointer;
       list-style: none;
-      padding: 11px 12px;
+      padding: 11px 14px;
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--quiet);
       display: flex;
       align-items: center;
@@ -1161,61 +1346,46 @@
     details.libDetails > summary::-webkit-details-marker { display: none; }
     details.libDetails > summary::after { content: "▾"; font-size: 12px; }
     details.libDetails[open] > summary::after { content: "▴"; }
-    details.libDetails > .libDetailsBody { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
-    .clEmptyBox {
-      border: 1px dashed var(--line);
-      border-radius: 14px;
-      padding: 20px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      align-items: stretch;
-      text-align: center;
-      font-size: 13px;
-      color: var(--quiet);
-      line-height: 1.5;
-    }
-    .workLogBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .workLogBar .btn { flex: 1 1 auto; }
-    .exportRow { margin-top: 10px; }
-    .matchExportBtn { margin: 6px 0 10px; align-self: flex-start; }
-    .clActions .btn.clExportBtn { flex: 1.4; }
+    details.libDetails > .libDetailsBody { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="nav">
+  <header class="topbar">
+    <div class="topbar-inner nav">
       <div class="brand">PartSnap <span class="brand-sub" data-i18n="brandSub">Manual · Photo Match · Translate</span></div>
       <div class="nav-right">
         <label class="targetLangWrap" for="targetLangSelect">
-          <span aria-hidden="true">🌐</span>
+          <svg class="globeIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14.5 14.5 0 0 1 0 18a14.5 14.5 0 0 1 0-18z"/></svg>
           <select id="targetLangSelect" class="targetLangSelect" aria-label="Language" title="Language"></select>
         </label>
         <div id="planBadge" class="pill neutral" data-i18n="planFree">Free mode</div>
       </div>
     </div>
+  </header>
+
+  <div class="wrap">
 
     <nav class="tabs" id="appTabs" role="tablist" aria-label="PartSnap">
-      <button type="button" class="tab active" data-tab="library" role="tab" aria-selected="true" data-i18n="tabLibrary">📘 매뉴얼 보관함</button>
-      <button type="button" class="tab" data-tab="checklist" role="tab" aria-selected="false" data-i18n="tabChecklist">✅ 설치 체크리스트</button>
-      <button type="button" class="tab" data-tab="diagnosis" role="tab" aria-selected="false" data-i18n="tabDiagnosis">🔧 고장 진단</button>
+      <button type="button" class="tab active" data-tab="library" role="tab" aria-selected="true" data-i18n="tabLibrary">매뉴얼 보관함</button>
+      <button type="button" class="tab" data-tab="checklist" role="tab" aria-selected="false" data-i18n="tabChecklist">설치 체크리스트</button>
+      <button type="button" class="tab" data-tab="diagnosis" role="tab" aria-selected="false" data-i18n="tabDiagnosis">고장 진단</button>
     </nav>
 
     <div class="statusStrip">
       <span id="quotaText" class="quotaText"></span>
-      <a class="homeLink" href="/" data-i18n="homeLink">← Landing</a>
+      <a class="homeLink" href="/" data-i18n="homeLink">Landing</a>
     </div>
 
     <div id="workLogBar" class="workLogBar">
-      <button id="workLogExportBtn" type="button" class="btn small">📊 작업 이력 엑셀 저장 (0건)</button>
-      <button id="workLogClearBtn" type="button" class="btn ghost small hidden">이력 초기화</button>
+      <button id="workLogExportBtn" type="button" class="btn small">작업 이력 엑셀 저장 (0건)</button>
+      <button id="workLogClearBtn" type="button" class="btn ghost danger small hidden">이력 초기화</button>
     </div>
     <div id="exportStatus" class="status hidden" role="status" aria-live="polite"></div>
 
     <!-- PartSnap — Manual library (home) -->
     <section id="libraryView" class="card" aria-labelledby="libTitle">
       <div class="cardHead">
-        <div class="badge">📘</div>
+        <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
         <div>
           <h2 id="libTitle" data-i18n="libTitle">설치 매뉴얼 보관함</h2>
           <p class="hint" data-i18n="libHint">PDF 매뉴얼을 한 번 올리면 이 브라우저에 저장됩니다. 목록에서 매뉴얼을 클릭하고 사진을 찍으면 그 부위의 매뉴얼 페이지와 한국어 번역이 바로 열립니다.</p>
@@ -1223,7 +1393,7 @@
       </div>
 
       <div class="field">
-        <label for="libPdfInput" data-i18n="libAddLabel">📄 매뉴얼 PDF 추가 (여러 개 선택 가능)</label>
+        <label for="libPdfInput" data-i18n="libAddLabel">매뉴얼 PDF 추가 (여러 개 선택 가능)</label>
         <div id="libPdfPicker" class="filePickerBox">
           <button id="libPdfPickBtn" type="button" class="filePickerBtn" data-i18n="chooseFile">파일 선택</button>
           <span id="libPdfFileName" class="filePickerName" data-i18n="noFileSelected">선택된 파일 없음</span>
@@ -1238,7 +1408,7 @@
       <div id="libEmpty" class="libEmptyBox" data-i18n="libEmpty">아직 저장된 매뉴얼이 없습니다. 위에서 설치 매뉴얼 PDF를 올려 주세요. 한 번 올리면 다음부터는 목록에서 바로 클릭해 씁니다.</div>
 
       <div class="field">
-        <label for="libSearch" data-i18n="libSearchLabel">🔎 보관함 전체에서 내용 검색 (선택)</label>
+        <label for="libSearch" data-i18n="libSearchLabel">보관함 전체에서 내용 검색 (선택)</label>
         <input id="libSearch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="libSearchPlaceholder" placeholder="부품명 · 커넥터 · 밸브 · 에러코드">
       </div>
       <div id="libSearchResults" class="libList"></div>
@@ -1281,7 +1451,7 @@
       </div>
 
       <div class="field manualUpload">
-        <label for="manualPdfInput" data-i18n="manualUploadLabel">📄 PDF 매뉴얼 / 작업도 첨부 (선택)</label>
+        <label for="manualPdfInput" data-i18n="manualUploadLabel">PDF 매뉴얼 / 작업도 첨부 (선택)</label>
         <div id="manualPdfPicker" class="filePickerBox">
           <button id="manualPdfPickBtn" type="button" class="filePickerBtn" data-i18n="chooseFile">파일 선택</button>
           <span id="manualPdfFileName" class="filePickerName" data-i18n="noFileSelected">선택된 파일 없음</span>
@@ -1298,7 +1468,7 @@
         <p class="small" data-i18n="manualUploadHint">Attach a PDF manual or work sheet and AI will ground the diagnosis in its content. The file is not stored and is used only for this diagnosis.</p>
       </div>
 
-      <button id="buildChecklistBtn" type="button" class="btn checklistBtn block hidden" data-i18n="buildChecklistBtn">📋 Build Install Flow &amp; Checklist</button>
+      <button id="buildChecklistBtn" type="button" class="btn checklistBtn block hidden" data-i18n="buildChecklistBtn">Build Install Flow &amp; Checklist</button>
 
       <div id="step0Status" class="status hidden" role="alert" aria-live="polite"></div>
       <button id="startBtn" type="button" class="btn primary block" data-i18n="startBtn">Get Solution Now</button>
@@ -1368,7 +1538,7 @@
       </div>
 
       <div class="exportRow">
-        <button id="rxExportBtn" type="button" class="btn block" data-i18n="exportXlsxBtn">📊 엑셀(.xlsx) 내보내기</button>
+        <button id="rxExportBtn" type="button" class="btn block" data-i18n="exportXlsxBtn">엑셀(.xlsx) 내보내기</button>
       </div>
 
       <div class="feedbackCard">
@@ -1383,7 +1553,7 @@
     <!-- Checklist & Flowchart view -->
     <section id="checklistView" class="card hidden" aria-labelledby="clViewTitle">
       <div class="cardHead">
-        <div class="badge green">✓</div>
+        <div class="badge green" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <div>
           <h2 id="clViewTitle" data-i18n="checklistTitle">Installation Flow &amp; Checklist</h2>
           <p class="hint" data-i18n="checklistHint">Generated from the attached PDF manual. Follow the stages in order from start to commissioning.</p>
@@ -1392,7 +1562,7 @@
 
       <div id="clEmpty" class="clEmptyBox">
         <span data-i18n="clEmptyText">아직 만든 설치 체크리스트가 없습니다. 매뉴얼 보관함에서 매뉴얼을 선택하고 「설치 체크리스트 만들기」를 누르면 순서도와 현장 체크리스트가 만들어집니다.</span>
-        <button id="clGoLibraryBtn" type="button" class="btn primary small" data-i18n="clGoLibrary">📘 매뉴얼 보관함으로 가기</button>
+        <button id="clGoLibraryBtn" type="button" class="btn primary small" data-i18n="clGoLibrary">매뉴얼 보관함으로 가기</button>
       </div>
       <div id="clBody">
       <div id="clLocaleNotice" class="status info hidden" role="status" aria-live="polite"></div>
@@ -1422,9 +1592,9 @@
 
       <p class="small" data-i18n="checklistSavedNote">Check marks are saved in this browser so an accidental refresh won't lose your field progress.</p>
       <div class="clActions">
-        <button id="clExportBtn" type="button" class="btn clExportBtn" data-i18n="exportXlsxBtn">📊 엑셀(.xlsx) 내보내기</button>
+        <button id="clExportBtn" type="button" class="btn clExportBtn" data-i18n="exportXlsxBtn">엑셀(.xlsx) 내보내기</button>
         <button id="clResetBtn" type="button" class="btn ghost" data-i18n="checklistReset">체크 해제</button>
-        <button id="clClearBtn" type="button" class="btn ghost" data-i18n="checklistClear">체크리스트 초기화</button>
+        <button id="clClearBtn" type="button" class="btn ghost danger" data-i18n="checklistClear">체크리스트 초기화</button>
         <button id="clBackBtn" type="button" class="btn primary" data-i18n="checklistBack">Back</button>
       </div>
       </div>
@@ -1502,7 +1672,7 @@
       </div>
       <div id="pdfModalHint" class="pdfModalHint hidden">
         <span data-i18n="pdfModalNoDoc">원문 페이지를 보려면 같은 PDF 파일을 다시 한 번 선택해 주세요.</span>
-        <button id="pdfReselectBtn" type="button" class="btn primary small" data-i18n="pdfModalReselect">📄 PDF 파일 다시 선택</button>
+        <button id="pdfReselectBtn" type="button" class="btn primary small" data-i18n="pdfModalReselect">PDF 파일 다시 선택</button>
         <input id="pdfReselectInput" type="file" accept=".pdf,application/pdf" class="hidden" tabindex="-1" aria-hidden="true">
       </div>
       <div id="pdfModalBody" class="pdfModalBody">
@@ -1514,16 +1684,16 @@
       </div>
       <div id="pdfModalControls" class="pdfModalControls">
         <div class="pdfModalNav">
-          <button id="pdfPrevBtn" type="button" class="btn ghost small" data-i18n="pdfModalPrev">◀ 이전</button>
+          <button id="pdfPrevBtn" type="button" class="btn ghost small" data-i18n="pdfModalPrev">이전</button>
           <span id="pdfPageIndicator" class="pdfPageIndicator">– / –</span>
-          <button id="pdfNextBtn" type="button" class="btn ghost small" data-i18n="pdfModalNext">다음 ▶</button>
+          <button id="pdfNextBtn" type="button" class="btn ghost small" data-i18n="pdfModalNext">다음</button>
         </div>
         <div class="pdfModalActions">
           <label class="targetLangWrap" for="pdfTargetLangSelect">
-            <span aria-hidden="true">🌐</span>
+            <svg class="globeIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14.5 14.5 0 0 1 0 18a14.5 14.5 0 0 1 0-18z"/></svg>
             <select id="pdfTargetLangSelect" class="targetLangSelect" aria-label="Translation language" title="Translation language"></select>
           </label>
-          <button id="pdfTranslateBtn" type="button" class="btn primary small" data-i18n="pdfTranslateBtn">🌐 이 페이지 번역</button>
+          <button id="pdfTranslateBtn" type="button" class="btn primary small" data-i18n="pdfTranslateBtn">이 페이지 번역</button>
           <button id="pdfZoomBtn" type="button" class="btn ghost small">확대</button>
         </div>
       </div>
@@ -1986,7 +2156,7 @@
           matchNoResult: "사진과 딱 맞는 페이지를 찾지 못했습니다. 라벨이나 부품을 더 가까이 찍어 다시 시도하거나 페이지 목록에서 찾아보세요.",
           matchCautionsTitle: "설치 주의사항",
           matchLabelsTitle: "읽어낸 라벨",
-          clEmptyText: "아직 만든 설치 체크리스트가 없습니다. 매뉴얼 보관함에서 매뉴얼을 선택하고 「✅ 설치 체크리스트」를 누르면 순서도와 현장 체크리스트가 만들어집니다.",
+          clEmptyText: "아직 만든 설치 체크리스트가 없습니다. 매뉴얼 보관함에서 매뉴얼을 선택하고 「설치 체크리스트」를 누르면 순서도와 현장 체크리스트가 만들어집니다.",
           clGoLibrary: "📘 매뉴얼 보관함으로 가기",
           clFromManual: "체크리스트 매뉴얼: {name}",
           checklistRebuild: "🔄 체크리스트 다시 만들기",
@@ -2218,7 +2388,7 @@
           matchNoResult: "写真とぴったり合うページが見つかりませんでした。ラベルや部品をもっと近くで撮影して再度お試しいただくか、ページ一覧から探してみてください。",
           matchCautionsTitle: "設置上の注意",
           matchLabelsTitle: "読み取ったラベル",
-          clEmptyText: "まだ設置チェックリストがありません。マニュアル保管庫でマニュアルを選択し、「✅ 設置チェックリスト」を押すと、フローチャートと現場チェックリストが作成されます。",
+          clEmptyText: "まだ設置チェックリストがありません。マニュアル保管庫でマニュアルを選択し、「設置チェックリスト」を押すと、フローチャートと現場チェックリストが作成されます。",
           clGoLibrary: "📘 マニュアル保管庫へ",
           clFromManual: "チェックリストのマニュアル: {name}",
           checklistRebuild: "🔄 チェックリストを作り直す",
@@ -2452,7 +2622,7 @@
           matchNoResult: "没有找到与照片高度匹配的页面。请靠近标签或部件重新拍照，或在页面列表中查找。",
           matchCautionsTitle: "安装注意事项",
           matchLabelsTitle: "识别到的标签",
-          clEmptyText: "还没有生成安装检查清单。请先确认已选中手册，然后点击“✅ 安装检查清单”生成流程图和现场清单。",
+          clEmptyText: "还没有生成安装检查清单。请先确认已选中手册，然后点击“安装检查清单”生成流程图和现场清单。",
           clGoLibrary: "📘 前往手册库",
           clFromManual: "清单手册：{name}",
           checklistRebuild: "🔄 重新生成检查清单",
@@ -2686,7 +2856,7 @@
           matchNoResult: "找不到與照片完全符合的頁面。請靠近標籤或零件重拍，或從頁面清單中尋找。",
           matchCautionsTitle: "安裝注意事項",
           matchLabelsTitle: "讀取到的標籤",
-          clEmptyText: "尚未建立安裝檢查清單。請先確認已選取手冊，再按「✅ 安裝檢查清單」即可建立流程圖與現場檢查清單。",
+          clEmptyText: "尚未建立安裝檢查清單。請先確認已選取手冊，再按「安裝檢查清單」即可建立流程圖與現場檢查清單。",
           clGoLibrary: "📘 前往手冊庫",
           clFromManual: "清單手冊：{name}",
           checklistRebuild: "🔄 重新建立檢查清單",
@@ -2918,7 +3088,7 @@
           matchNoResult: "Ninguna página de este manual coincide claramente con la foto. Tome una foto más cercana de la etiqueta o pieza, o explora la lista de páginas.",
           matchCautionsTitle: "Precauciones de instalación",
           matchLabelsTitle: "Etiquetas leídas",
-          clEmptyText: "Aún no hay lista de verificación de instalación. Selecciona un manual en la biblioteca y pulsa «✅ Lista de verificación de instalación» para crear el diagrama y la lista de campo.",
+          clEmptyText: "Aún no hay lista de verificación de instalación. Selecciona un manual en la biblioteca y pulsa «Lista de verificación de instalación» para crear el diagrama y la lista de campo.",
           clGoLibrary: "📘 Ir a la biblioteca de manuales",
           clFromManual: "Manual de la lista: {name}",
           checklistRebuild: "🔄 Recrear lista de verificación",
@@ -3150,7 +3320,7 @@
           matchNoResult: "Keine Seite in diesem Handbuch passt eindeutig zum Foto. Machen Sie ein näheres Foto des Etiketts oder Teils oder durchsuchen Sie die Seitenliste.",
           matchCautionsTitle: "Installationshinweise",
           matchLabelsTitle: "Gelesene Beschriftungen",
-          clEmptyText: "Noch keine Installations-Checkliste. Wählen Sie in der Bibliothek ein Handbuch und tippen Sie auf „✅ Installations-Checkliste“, um Flussdiagramm und Feld-Checkliste zu erstellen.",
+          clEmptyText: "Noch keine Installations-Checkliste. Wählen Sie in der Bibliothek ein Handbuch und tippen Sie auf „Installations-Checkliste“, um Flussdiagramm und Feld-Checkliste zu erstellen.",
           clGoLibrary: "📘 Zur Handbuchbibliothek",
           clFromManual: "Handbuch der Checkliste: {name}",
           checklistRebuild: "🔄 Checkliste neu erstellen",
@@ -3382,7 +3552,7 @@
           matchNoResult: "Aucune page de ce manuel ne correspond clairement à la photo. Prenez une photo plus proche de l'étiquette ou de la pièce, ou parcourez la liste des pages.",
           matchCautionsTitle: "Précautions d'installation",
           matchLabelsTitle: "Étiquettes lues",
-          clEmptyText: "Aucune checklist d'installation pour l'instant. Sélectionnez un manuel dans la bibliothèque et appuyez sur « ✅ Checklist d'installation » pour créer l'organigramme et la checklist terrain.",
+          clEmptyText: "Aucune checklist d'installation pour l'instant. Sélectionnez un manuel dans la bibliothèque et appuyez sur « Checklist d'installation » pour créer l'organigramme et la checklist terrain.",
           clGoLibrary: "📘 Aller à la bibliothèque de manuels",
           clFromManual: "Manuel de la checklist : {name}",
           checklistRebuild: "🔄 Reconstruire la checklist",
@@ -3614,7 +3784,7 @@
           matchNoResult: "Nenhuma página deste manual corresponde claramente à foto. Tire uma foto mais próxima do rótulo ou da peça, ou navegue pela lista de páginas.",
           matchCautionsTitle: "Cuidados de instalação",
           matchLabelsTitle: "Rótulos lidos",
-          clEmptyText: "Ainda não há checklist de instalação. Selecione um manual na biblioteca e toque em “✅ Checklist de instalação” para gerar o fluxograma e a checklist de campo.",
+          clEmptyText: "Ainda não há checklist de instalação. Selecione um manual na biblioteca e toque em “Checklist de instalação” para gerar o fluxograma e a checklist de campo.",
           clGoLibrary: "📘 Ir para a biblioteca de manuais",
           clFromManual: "Manual da checklist: {name}",
           checklistRebuild: "🔄 Recriar checklist",
@@ -3846,7 +4016,7 @@
           matchNoResult: "Nessuna pagina di questo manuale corrisponde chiaramente alla foto. Scatta una foto più ravvicinata dell'etichetta o del componente, oppure sfoglia l'elenco pagine.",
           matchCautionsTitle: "Precauzioni di installazione",
           matchLabelsTitle: "Etichette lette",
-          clEmptyText: "Ancora nessuna checklist di installazione. Seleziona un manuale nella libreria e tocca «✅ Checklist di installazione» per creare diagramma e checklist sul campo.",
+          clEmptyText: "Ancora nessuna checklist di installazione. Seleziona un manuale nella libreria e tocca «Checklist di installazione» per creare diagramma e checklist sul campo.",
           clGoLibrary: "📘 Vai alla libreria dei manuali",
           clFromManual: "Manuale della checklist: {name}",
           checklistRebuild: "🔄 Ricrea checklist",
@@ -4078,7 +4248,7 @@
           matchNoResult: "Không có trang nào trong hướng dẫn này khớp rõ với ảnh. Hãy chụp gần hơn nhãn hoặc linh kiện, hoặc duyệt danh sách trang.",
           matchCautionsTitle: "Lưu ý lắp đặt",
           matchLabelsTitle: "Nhãn đã đọc",
-          clEmptyText: "Chưa có danh sách kiểm tra lắp đặt. Hãy chọn một hướng dẫn trong thư viện và nhấn “✅ Danh sách kiểm tra lắp đặt” để tạo sơ đồ quy trình và danh sách kiểm tra hiện trường.",
+          clEmptyText: "Chưa có danh sách kiểm tra lắp đặt. Hãy chọn một hướng dẫn trong thư viện và nhấn “Danh sách kiểm tra lắp đặt” để tạo sơ đồ quy trình và danh sách kiểm tra hiện trường.",
           clGoLibrary: "📘 Đi tới thư viện hướng dẫn",
           clFromManual: "Hướng dẫn của danh sách: {name}",
           checklistRebuild: "🔄 Tạo lại danh sách kiểm tra",
@@ -4310,7 +4480,7 @@
           matchNoResult: "ไม่พบหน้าในคู่มือนี้ที่ตรงกับรูปอย่างชัดเจน โปรดถ่ายใกล้ฉลากหรือชิ้นส่วนมากขึ้นแล้วลองใหม่ หรือเลือกจากรายการหน้า",
           matchCautionsTitle: "ข้อควรระวังในการติดตั้ง",
           matchLabelsTitle: "ฉลากที่อ่านได้",
-          clEmptyText: "ยังไม่มีรายการตรวจสอบการติดตั้ง เลือกคู่มือในคลังและกด 「✅ รายการตรวจสอบการติดตั้ง」 เพื่อสร้างผังลำดับและรายการตรวจสอบภาคสนาม",
+          clEmptyText: "ยังไม่มีรายการตรวจสอบการติดตั้ง เลือกคู่มือในคลังและกด 「รายการตรวจสอบการติดตั้ง」 เพื่อสร้างผังลำดับและรายการตรวจสอบภาคสนาม",
           clGoLibrary: "📘 ไปที่คลังคู่มือ",
           clFromManual: "คู่มือของรายการตรวจสอบ: {name}",
           checklistRebuild: "🔄 สร้างรายการตรวจสอบใหม่",
@@ -4542,7 +4712,7 @@
           matchNoResult: "Tidak ada halaman di manual ini yang jelas cocok dengan foto. Ambil foto lebih dekat pada label atau komponen, atau telusuri daftar halaman.",
           matchCautionsTitle: "Peringatan instalasi",
           matchLabelsTitle: "Label terbaca",
-          clEmptyText: "Belum ada daftar periksa instalasi. Pilih manual di pustaka lalu ketuk “✅ Daftar periksa instalasi” untuk membuat diagram alur dan daftar periksa lapangan.",
+          clEmptyText: "Belum ada daftar periksa instalasi. Pilih manual di pustaka lalu ketuk “Daftar periksa instalasi” untuk membuat diagram alur dan daftar periksa lapangan.",
           clGoLibrary: "📘 Buka pustaka manual",
           clFromManual: "Manual daftar periksa: {name}",
           checklistRebuild: "🔄 Buat ulang daftar periksa",
@@ -4774,7 +4944,7 @@
           matchNoResult: "لا توجد صفحة في هذا الدليل تطابق الصورة بوضوح. التقط صورة أقرب للملصق أو القطعة، أو تصفّح قائمة الصفحات.",
           matchCautionsTitle: "احتياطات التركيب",
           matchLabelsTitle: "الملصقات المقروءة",
-          clEmptyText: "لا توجد قائمة تحقق للتركيب بعد. اختر دليلاً في المكتبة واضغط «✅ قائمة تحقق التركيب» لإنشاء المخطط والقائمة الميدانية.",
+          clEmptyText: "لا توجد قائمة تحقق للتركيب بعد. اختر دليلاً في المكتبة واضغط «قائمة تحقق التركيب» لإنشاء المخطط والقائمة الميدانية.",
           clGoLibrary: "📘 انتقل إلى مكتبة الأدلة",
           clFromManual: "دليل قائمة التحقق: {name}",
           checklistRebuild: "🔄 إعادة إنشاء قائمة التحقق",
@@ -5006,7 +5176,7 @@
           matchNoResult: "Ни одна страница этого руководства явно не соответствует фото. Сфотографируйте этикетку или деталь ближе или просмотрите список страниц.",
           matchCautionsTitle: "Меры предосторожности при монтаже",
           matchLabelsTitle: "Прочитанные этикетки",
-          clEmptyText: "Чек-лист монтажа ещё не создан. Выберите руководство в библиотеке и нажмите «✅ Чек-лист монтажа», чтобы построить схему и полевой чек-лист.",
+          clEmptyText: "Чек-лист монтажа ещё не создан. Выберите руководство в библиотеке и нажмите «Чек-лист монтажа», чтобы построить схему и полевой чек-лист.",
           clGoLibrary: "📘 Перейти в библиотеку руководств",
           clFromManual: "Руководство для чек-листа: {name}",
           checklistRebuild: "🔄 Пересоздать чек-лист",
@@ -5238,7 +5408,7 @@
           matchNoResult: "इस मैनुअल में फ़ोटो से ठीक मेल खाता पृष्ठ नहीं मिला। लेबल या पार्ट की फ़ोटो और पास से लें, या पृष्ठ सूची देखें।",
           matchCautionsTitle: "इंस्टॉलेशन सावधानियाँ",
           matchLabelsTitle: "पढ़े गए लेबल",
-          clEmptyText: "अभी इंस्टॉलेशन चेकलिस्ट नहीं बनी है। संग्रह में मैनुअल चुनें और 「✅ इंस्टॉलेशन चेकलिस्ट」 दबाएँ, तब फ़्लोचार्ट और फ़ील्ड चेकलिस्ट बनेगी।",
+          clEmptyText: "अभी इंस्टॉलेशन चेकलिस्ट नहीं बनी है। संग्रह में मैनुअल चुनें और 「इंस्टॉलेशन चेकलिस्ट」 दबाएँ, तब फ़्लोचार्ट और फ़ील्ड चेकलिस्ट बनेगी।",
           clGoLibrary: "📘 मैनुअल संग्रह पर जाएँ",
           clFromManual: "चेकलिस्ट मैनुअल: {name}",
           checklistRebuild: "🔄 चेकलिस्ट दोबारा बनाएँ",
@@ -5470,7 +5640,7 @@
           matchNoResult: "Bu kılavuzda fotoğrafla net biçimde eşleşen sayfa yok. Etiketin veya parçanın daha yakından fotoğrafını çekin ya da sayfa listesine göz atın.",
           matchCautionsTitle: "Kurulum uyarıları",
           matchLabelsTitle: "Okunan etiketler",
-          clEmptyText: "Henüz kurulum kontrol listesi yok. Kütüphanede bir kılavuz seçin ve akış şeması ile saha kontrol listesini oluşturmak için “✅ Kurulum kontrol listesi”ne dokunun.",
+          clEmptyText: "Henüz kurulum kontrol listesi yok. Kütüphanede bir kılavuz seçin ve akış şeması ile saha kontrol listesini oluşturmak için “Kurulum kontrol listesi”ne dokunun.",
           clGoLibrary: "📘 Kılavuz kütüphanesine git",
           clFromManual: "Kontrol listesi kılavuzu: {name}",
           checklistRebuild: "🔄 Kontrol listesini yeniden oluştur",
@@ -5702,7 +5872,7 @@
           matchNoResult: "Żadna strona tej instrukcji nie pasuje wyraźnie do zdjęcia. Zrób bliższe zdjęcie etykiety lub części albo przejrzyj listę stron.",
           matchCautionsTitle: "Ostrzeżenia montażowe",
           matchLabelsTitle: "Odczytane etykiety",
-          clEmptyText: "Brak listy kontrolnej montażu. Wybierz instrukcję w bibliotece i kliknij „✅ Lista kontrolna montażu”, aby utworzyć schemat i terenową listę kontrolną.",
+          clEmptyText: "Brak listy kontrolnej montażu. Wybierz instrukcję w bibliotece i kliknij „Lista kontrolna montażu”, aby utworzyć schemat i terenową listę kontrolną.",
           clGoLibrary: "📘 Przejdź do biblioteki instrukcji",
           clFromManual: "Instrukcja listy kontrolnej: {name}",
           checklistRebuild: "🔄 Odtwórz listę kontrolną",
@@ -5934,7 +6104,7 @@
           matchNoResult: "Geen enkele pagina in deze handleiding komt duidelijk overeen met de foto. Maak een close-upfoto van het label of onderdeel, of blader door de paginalijst.",
           matchCautionsTitle: "Installatievoorzorgsmaatregelen",
           matchLabelsTitle: "Gelezen labels",
-          clEmptyText: "Nog geen installatiechecklist. Selecteer een handleiding in de bibliotheek en tik op ‘✅ Installatiechecklist’ om het stroomdiagram en de veldchecklist te maken.",
+          clEmptyText: "Nog geen installatiechecklist. Selecteer een handleiding in de bibliotheek en tik op ‘Installatiechecklist’ om het stroomdiagram en de veldchecklist te maken.",
           clGoLibrary: "📘 Naar de handleidingbibliotheek",
           clFromManual: "Handleiding van checklist: {name}",
           checklistRebuild: "🔄 Checklist opnieuw opbouwen",
@@ -6357,8 +6527,16 @@
         exportBusy: false
       };
 
+      // The 19-language dictionary prefixes some labels with decorative emoji/arrows.
+      // This UI draws crisp inline SVG icons instead, so strip the glyph prefixes here.
+      const UI_LABEL_PREFIX = /^[\s\u2190-\u21FF\u2300-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u20E3\u3030\u303D\u3297\u3299\u{1F000}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}]+/u;
+      const UI_LABEL_SUFFIX = /\s+[\u2190-\u21FF\u25B6\u25C0\u25B8\u203A]+$/u;
+      function cleanUiLabel(text) {
+        return String(text).replace(UI_LABEL_PREFIX, "").replace(UI_LABEL_SUFFIX, "").trim();
+      }
+
       function t(key) {
-        return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+        return cleanUiLabel((I18N[lang] && I18N[lang][key]) || I18N.en[key] || key);
       }
 
       function fmt(template, vars) {
@@ -10590,7 +10768,7 @@
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
-        delBtn.className = "btn ghost small";
+        delBtn.className = "btn ghost small danger";
         delBtn.textContent = t("libDelete");
         delBtn.addEventListener("click", function () { deleteLibraryManual(manual.id); });
         quick.appendChild(delBtn);
@@ -10612,8 +10790,9 @@
         const p1Row = el("div", "quickRow");
         const p1Btn = document.createElement("button");
         p1Btn.type = "button";
+        p1Btn.id = "selP1Btn";
         p1Btn.className = "btn small";
-        p1Btn.textContent = "📄 p.1 · " + pdfTranslateBtnLabel().replace(/^🌐\s*/, "");
+        p1Btn.textContent = "p.1 · " + pdfTranslateBtnLabel();
         p1Btn.addEventListener("click", function () {
           openPdfPageAt(manual.id, 1, { manualName: manual.name, autoTranslate: true });
         });
