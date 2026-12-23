@@ -320,6 +320,38 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .filePickerBox {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--fill);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .filePickerBtn {
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 12px;
+      background: var(--key);
+      color: var(--on-key);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .filePickerBtn:hover { opacity: 0.92; }
+    .filePickerName {
+      font-size: 13px;
+      color: var(--quiet);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
     .alignStart { align-self: flex-start; }
     .photoPreview {
       display: flex;
@@ -1192,7 +1224,11 @@
 
       <div class="field">
         <label for="libPdfInput" data-i18n="libAddLabel">📄 매뉴얼 PDF 추가 (여러 개 선택 가능)</label>
-        <input id="libPdfInput" type="file" accept=".pdf,application/pdf" multiple>
+        <div id="libPdfPicker" class="filePickerBox">
+          <button id="libPdfPickBtn" type="button" class="filePickerBtn" data-i18n="chooseFile">파일 선택</button>
+          <span id="libPdfFileName" class="filePickerName" data-i18n="noFileSelected">선택된 파일 없음</span>
+        </div>
+        <input id="libPdfInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" tabindex="-1" aria-hidden="true">
         <div id="libStatus" class="status hidden" role="status" aria-live="polite"></div>
       </div>
 
@@ -1227,7 +1263,11 @@
 
       <div class="field photoPrimary">
         <label for="photoInput" data-i18n="photoLabel">Photo / Camera</label>
-        <input id="photoInput" type="file" accept="image/*" capture="environment">
+        <div id="photoPicker" class="filePickerBox">
+          <button id="photoPickBtn" type="button" class="filePickerBtn" data-i18n="chooseFile">파일 선택</button>
+          <span id="photoFileName" class="filePickerName" data-i18n="noFileSelected">선택된 파일 없음</span>
+        </div>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" tabindex="-1" aria-hidden="true">
         <button id="pickLibraryBtn" type="button" class="btn ghost small alignStart" data-i18n="pickLibrary">Choose from library</button>
         <input id="photoLibraryInput" type="file" accept="image/*" class="hidden" tabindex="-1" aria-hidden="true">
         <div id="photoPreview" class="photoPreview hidden">
@@ -1242,7 +1282,11 @@
 
       <div class="field manualUpload">
         <label for="manualPdfInput" data-i18n="manualUploadLabel">📄 PDF 매뉴얼 / 작업도 첨부 (선택)</label>
-        <input id="manualPdfInput" type="file" accept=".pdf,application/pdf">
+        <div id="manualPdfPicker" class="filePickerBox">
+          <button id="manualPdfPickBtn" type="button" class="filePickerBtn" data-i18n="chooseFile">파일 선택</button>
+          <span id="manualPdfFileName" class="filePickerName" data-i18n="noFileSelected">선택된 파일 없음</span>
+        </div>
+        <input id="manualPdfInput" type="file" accept=".pdf,application/pdf" class="hidden" tabindex="-1" aria-hidden="true">
         <div id="manualPdfStatus" class="status hidden" role="status" aria-live="polite"></div>
         <div id="manualPdfInfo" class="manualFileRow hidden">
           <div class="photoMetaWrap">
@@ -1493,6 +1537,8 @@
 
       const I18N = {
         en: {
+            chooseFile: "Choose file",
+            noFileSelected: "No file chosen",
           pageTitle: "PartSnap — Field Install Manuals · Photo Part Match · Instant Translation",
           brandSub: "Manual · Photo Match · Translate",
           planFree: "Free mode",
@@ -1725,6 +1771,8 @@
           exportWorking: "Creating Excel file…"
         },
         ko: {
+            chooseFile: "파일 선택",
+            noFileSelected: "선택된 파일 없음",
           pageTitle: "PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역",
           brandSub: "매뉴얼 · 사진 매칭 · 번역",
           planFree: "무료 체험",
@@ -2189,6 +2237,8 @@
           exportWorking: "Excelファイルを作成中…"
         },
         "zh-CN": {
+            chooseFile: "选择文件",
+            noFileSelected: "未选择任何文件",
           pageTitle: "PartSnap — 现场安装手册 · 照片部件匹配 · 即时翻译",
           brandSub: "手册 · 照片匹配 · 翻译",
           planFree: "免费模式",
@@ -2421,6 +2471,8 @@
           exportWorking: "正在创建 Excel 文件…"
         },
         "zh-TW": {
+            chooseFile: "選擇檔案",
+            noFileSelected: "未選擇任何檔案",
           pageTitle: "PartSnap — 現場安裝手冊 · 照片零件比對 · 即時翻譯",
           brandSub: "手冊 · 照片比對 · 翻譯",
           planFree: "免費模式",
@@ -5930,6 +5982,8 @@
           colStep: "Step", colStageTitle: "Stage title", colSummary: "Summary", colKeyCheck: "Key check", colProgress: "Progress"
         },
         ja: {
+            chooseFile: "ファイルを選択",
+            noFileSelected: "ファイルが選択されていません",
           exportedAt: "書き出し日時", noData: "記録なし",
           sheetDiag: "診断結果", sheetMatch: "写真マッチ", sheetChecklist: "チェックリスト", sheetFlow: "設置フロー", sheetLog: "作業履歴",
           titleDiag: "PartSnap — 故障診断レポート", titleMatch: "PartSnap — 写真パーツマッチ結果", titleChecklist: "PartSnap — 設置チェックリスト", titleFlow: "PartSnap — 設置フローチャート", titleLog: "PartSnap — 作業履歴",
@@ -5966,6 +6020,8 @@
           colStep: "步驟編號", colStageTitle: "階段名稱", colSummary: "摘要", colKeyCheck: "關鍵檢查", colProgress: "進度"
         },
         es: {
+            chooseFile: "Elegir archivo",
+            noFileSelected: "Ningún archivo seleccionado",
           exportedAt: "Exportado el", noData: "Sin registros",
           sheetDiag: "Diagnóstico", sheetMatch: "Coincidencia foto", sheetChecklist: "Lista de verificación", sheetFlow: "Flujo de instalación", sheetLog: "Historial",
           titleDiag: "PartSnap — Informe de diagnóstico", titleMatch: "PartSnap — Coincidencia de piezas por foto", titleChecklist: "PartSnap — Lista de verificación de instalación", titleFlow: "PartSnap — Diagrama de flujo de instalación", titleLog: "PartSnap — Historial de trabajo",
@@ -5978,6 +6034,8 @@
           colStep: "Paso", colStageTitle: "Nombre de etapa", colSummary: "Resumen", colKeyCheck: "Comprobación clave", colProgress: "Progreso"
         },
         de: {
+            chooseFile: "Datei auswählen",
+            noFileSelected: "Keine Datei ausgewählt",
           exportedAt: "Exportiert am", noData: "Keine Einträge",
           sheetDiag: "Diagnose", sheetMatch: "Foto-Abgleich", sheetChecklist: "Checkliste", sheetFlow: "Montageablauf", sheetLog: "Arbeitsverlauf",
           titleDiag: "PartSnap — Diagnosebericht", titleMatch: "PartSnap — Foto-Bauteilabgleich", titleChecklist: "PartSnap — Montage-Checkliste", titleFlow: "PartSnap — Montage-Ablaufplan", titleLog: "PartSnap — Arbeitsverlauf",
@@ -5990,6 +6048,8 @@
           colStep: "Schritt-Nr.", colStageTitle: "Schrittname", colSummary: "Zusammenfassung", colKeyCheck: "Kernprüfung", colProgress: "Fortschritt"
         },
         fr: {
+            chooseFile: "Choisir un fichier",
+            noFileSelected: "Aucun fichier sélectionné",
           exportedAt: "Exporté le", noData: "Aucun enregistrement",
           sheetDiag: "Diagnostic", sheetMatch: "Correspondance photo", sheetChecklist: "Liste de contrôle", sheetFlow: "Flux d'installation", sheetLog: "Historique",
           titleDiag: "PartSnap — Rapport de diagnostic", titleMatch: "PartSnap — Correspondance de pièce par photo", titleChecklist: "PartSnap — Liste de contrôle d'installation", titleFlow: "PartSnap — Organigramme d'installation", titleLog: "PartSnap — Historique des travaux",
@@ -6002,6 +6062,8 @@
           colStep: "N° d'étape", colStageTitle: "Nom de l'étape", colSummary: "Résumé", colKeyCheck: "Vérification clé", colProgress: "Progression"
         },
         pt: {
+            chooseFile: "Escolher arquivo",
+            noFileSelected: "Nenhum arquivo selecionado",
           exportedAt: "Exportado em", noData: "Sem registros",
           sheetDiag: "Diagnóstico", sheetMatch: "Correspondência foto", sheetChecklist: "Lista de verificação", sheetFlow: "Fluxo de instalação", sheetLog: "Histórico",
           titleDiag: "PartSnap — Relatório de diagnóstico", titleMatch: "PartSnap — Correspondência de peça por foto", titleChecklist: "PartSnap — Lista de verificação de instalação", titleFlow: "PartSnap — Fluxograma de instalação", titleLog: "PartSnap — Histórico de trabalho",
@@ -6014,6 +6076,8 @@
           colStep: "Nº da etapa", colStageTitle: "Nome da etapa", colSummary: "Resumo", colKeyCheck: "Verificação chave", colProgress: "Progresso"
         },
         it: {
+            chooseFile: "Scegli file",
+            noFileSelected: "Nessun file selezionato",
           exportedAt: "Esportato il", noData: "Nessun dato",
           sheetDiag: "Diagnosi", sheetMatch: "Corrispondenza foto", sheetChecklist: "Checklist", sheetFlow: "Flusso di installazione", sheetLog: "Storico lavori",
           titleDiag: "PartSnap — Report diagnostico", titleMatch: "PartSnap — Corrispondenza componente da foto", titleChecklist: "PartSnap — Checklist di installazione", titleFlow: "PartSnap — Diagramma di flusso installazione", titleLog: "PartSnap — Storico lavori",
@@ -6026,6 +6090,8 @@
           colStep: "N. fase", colStageTitle: "Nome fase", colSummary: "Riepilogo", colKeyCheck: "Controllo chiave", colProgress: "Avanzamento"
         },
         vi: {
+            chooseFile: "Chọn tệp",
+            noFileSelected: "Chưa chọn tệp nào",
           exportedAt: "Xuất lúc", noData: "Không có dữ liệu",
           sheetDiag: "Kết quả chẩn đoán", sheetMatch: "Khớp ảnh", sheetChecklist: "Danh sách kiểm tra", sheetFlow: "Quy trình lắp đặt", sheetLog: "Lịch sử công việc",
           titleDiag: "PartSnap — Báo cáo chẩn đoán", titleMatch: "PartSnap — Kết quả khớp bộ phận từ ảnh", titleChecklist: "PartSnap — Danh sách kiểm tra lắp đặt", titleFlow: "PartSnap — Lưu đồ lắp đặt", titleLog: "PartSnap — Lịch sử công việc",
@@ -6038,6 +6104,8 @@
           colStep: "Bước", colStageTitle: "Tên giai đoạn", colSummary: "Tóm tắt", colKeyCheck: "Kiểm tra chính", colProgress: "Tiến độ"
         },
         th: {
+            chooseFile: "เลือกไฟล์",
+            noFileSelected: "ยังไม่ได้เลือกไฟล์",
           exportedAt: "ส่งออกเมื่อ", noData: "ไม่มีข้อมูล",
           sheetDiag: "ผลการวินิจฉัย", sheetMatch: "จับคู่ภาพ", sheetChecklist: "รายการตรวจสอบ", sheetFlow: "ลำดับการติดตั้ง", sheetLog: "ประวัติงาน",
           titleDiag: "PartSnap — รายงานการวินิจฉัย", titleMatch: "PartSnap — ผลจับคู่ชิ้นส่วนจากภาพ", titleChecklist: "PartSnap — รายการตรวจสอบการติดตั้ง", titleFlow: "PartSnap — ผังขั้นตอนการติดตั้ง", titleLog: "PartSnap — ประวัติงาน",
@@ -6050,6 +6118,8 @@
           colStep: "ลำดับขั้น", colStageTitle: "ชื่อขั้นตอน", colSummary: "สรุป", colKeyCheck: "จุดตรวจสำคัญ", colProgress: "ความคืบหน้า"
         },
         id: {
+            chooseFile: "Pilih file",
+            noFileSelected: "Tidak ada file yang dipilih",
           exportedAt: "Diekspor pada", noData: "Tidak ada data",
           sheetDiag: "Hasil diagnosis", sheetMatch: "Pencocokan foto", sheetChecklist: "Daftar periksa", sheetFlow: "Alur pemasangan", sheetLog: "Riwayat kerja",
           titleDiag: "PartSnap — Laporan diagnosis", titleMatch: "PartSnap — Hasil pencocokan bagian dari foto", titleChecklist: "PartSnap — Daftar periksa pemasangan", titleFlow: "PartSnap — Diagram alur pemasangan", titleLog: "PartSnap — Riwayat kerja",
@@ -6062,6 +6132,8 @@
           colStep: "Langkah", colStageTitle: "Nama tahap", colSummary: "Ringkasan", colKeyCheck: "Pemeriksaan utama", colProgress: "Kemajuan"
         },
         ar: {
+            chooseFile: "اختر ملفًا",
+            noFileSelected: "لم يتم اختيار ملف",
           exportedAt: "تاريخ التصدير", noData: "لا توجد سجلات",
           sheetDiag: "نتيجة التشخيص", sheetMatch: "مطابقة الصورة", sheetChecklist: "قائمة التحقق", sheetFlow: "مراحل التركيب", sheetLog: "سجل العمل",
           titleDiag: "PartSnap — تقرير التشخيص", titleMatch: "PartSnap — نتيجة مطابقة الجزء من الصورة", titleChecklist: "PartSnap — قائمة تحقق التركيب", titleFlow: "PartSnap — مخطط مراحل التركيب", titleLog: "PartSnap — سجل العمل",
@@ -6074,6 +6146,8 @@
           colStep: "رقم الخطوة", colStageTitle: "اسم المرحلة", colSummary: "الملخص", colKeyCheck: "الفحص الأساسي", colProgress: "التقدم"
         },
         ru: {
+            chooseFile: "Выбрать файл",
+            noFileSelected: "Файл не выбран",
           exportedAt: "Экспортировано", noData: "Нет записей",
           sheetDiag: "Диагностика", sheetMatch: "Сопоставление фото", sheetChecklist: "Чек-лист", sheetFlow: "Этапы монтажа", sheetLog: "Журнал работ",
           titleDiag: "PartSnap — Отчёт о диагностике", titleMatch: "PartSnap — Результат сопоставления детали по фото", titleChecklist: "PartSnap — Чек-лист монтажа", titleFlow: "PartSnap — Схема этапов монтажа", titleLog: "PartSnap — Журнал работ",
@@ -6086,6 +6160,8 @@
           colStep: "Шаг", colStageTitle: "Название этапа", colSummary: "Резюме", colKeyCheck: "Ключевая проверка", colProgress: "Прогресс"
         },
         hi: {
+            chooseFile: "फ़ाइल चुनें",
+            noFileSelected: "कोई फ़ाइल नहीं चुनी गई",
           exportedAt: "निर्यात समय", noData: "कोई रिकॉर्ड नहीं",
           sheetDiag: "निदान परिणाम", sheetMatch: "फ़ोटो मिलान", sheetChecklist: "जाँच सूची", sheetFlow: "इंस्टॉलेशन प्रवाह", sheetLog: "कार्य इतिहास",
           titleDiag: "PartSnap — खराबी निदान रिपोर्ट", titleMatch: "PartSnap — फ़ोटो से पुर्ज़ा मिलान परिणाम", titleChecklist: "PartSnap — इंस्टॉलेशन जाँच सूची", titleFlow: "PartSnap — इंस्टॉलेशन फ़्लोचार्ट", titleLog: "PartSnap — कार्य इतिहास",
@@ -6098,6 +6174,8 @@
           colStep: "चरण संख्या", colStageTitle: "चरण का नाम", colSummary: "सारांश", colKeyCheck: "मुख्य जाँच", colProgress: "प्रगति"
         },
         tr: {
+            chooseFile: "Dosya seç",
+            noFileSelected: "Dosya seçilmedi",
           exportedAt: "Dışa aktarım", noData: "Kayıt yok",
           sheetDiag: "Tanı sonucu", sheetMatch: "Fotoğraf eşleşmesi", sheetChecklist: "Kontrol listesi", sheetFlow: "Kurulum akışı", sheetLog: "İş geçmişi",
           titleDiag: "PartSnap — Arıza tanı raporu", titleMatch: "PartSnap — Fotoğraftan parça eşleştirme sonucu", titleChecklist: "PartSnap — Kurulum kontrol listesi", titleFlow: "PartSnap — Kurulum akış şeması", titleLog: "PartSnap — İş geçmişi",
@@ -6110,6 +6188,8 @@
           colStep: "Adım", colStageTitle: "Aşama adı", colSummary: "Özet", colKeyCheck: "Ana kontrol", colProgress: "İlerleme"
         },
         pl: {
+            chooseFile: "Wybierz plik",
+            noFileSelected: "Nie wybrano pliku",
           exportedAt: "Wyeksportowano", noData: "Brak wpisów",
           sheetDiag: "Wynik diagnozy", sheetMatch: "Dopasowanie zdjęcia", sheetChecklist: "Lista kontrolna", sheetFlow: "Przebieg montażu", sheetLog: "Historia pracy",
           titleDiag: "PartSnap — Raport diagnostyczny", titleMatch: "PartSnap — Wynik dopasowania części ze zdjęcia", titleChecklist: "PartSnap — Lista kontrolna montażu", titleFlow: "PartSnap — Schemat przebiegu montażu", titleLog: "PartSnap — Historia pracy",
@@ -6122,6 +6202,8 @@
           colStep: "Nr kroku", colStageTitle: "Nazwa etapu", colSummary: "Podsumowanie", colKeyCheck: "Kluczowe sprawdzenie", colProgress: "Postęp"
         },
         nl: {
+            chooseFile: "Bestand kiezen",
+            noFileSelected: "Geen bestand gekozen",
           exportedAt: "Geëxporteerd op", noData: "Geen gegevens",
           sheetDiag: "Diagnose", sheetMatch: "Foto-overeenkomst", sheetChecklist: "Checklist", sheetFlow: "Installatieproces", sheetLog: "Werkgeschiedenis",
           titleDiag: "PartSnap — Diagnoserapport", titleMatch: "PartSnap — Foto-onderdelenovereenkomst", titleChecklist: "PartSnap — Installatiechecklist", titleFlow: "PartSnap — Stroomdiagram installatie", titleLog: "PartSnap — Werkgeschiedenis",
@@ -11190,7 +11272,11 @@
             btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-tab")); });
           });
         }
+        const libPdfPicker = document.getElementById("libPdfPicker");
         const libPdfInput = document.getElementById("libPdfInput");
+        if (libPdfPicker && libPdfInput) {
+          libPdfPicker.addEventListener("click", function () { libPdfInput.click(); });
+        }
         if (libPdfInput) {
           libPdfInput.addEventListener("change", function () { handleLibraryPdfFiles(libPdfInput); });
         }
@@ -11215,7 +11301,11 @@
         const clExportBtn = document.getElementById("clExportBtn");
         if (clExportBtn) clExportBtn.addEventListener("click", exportChecklistWorkbook);
 
+        const photoPicker = document.getElementById("photoPicker");
         const photoInput = document.getElementById("photoInput");
+        if (photoPicker && photoInput) {
+          photoPicker.addEventListener("click", function () { photoInput.click(); });
+        }
         const photoLibraryInput = document.getElementById("photoLibraryInput");
         photoInput.addEventListener("change", function () { handlePhotoFile(photoInput); });
         photoLibraryInput.addEventListener("change", function () { handlePhotoFile(photoLibraryInput); });
@@ -11230,7 +11320,11 @@
           renderPhoto();
         });
 
+        const manualPdfPicker = document.getElementById("manualPdfPicker");
         const manualPdfInput = document.getElementById("manualPdfInput");
+        if (manualPdfPicker && manualPdfInput) {
+          manualPdfPicker.addEventListener("click", function () { manualPdfInput.click(); });
+        }
         manualPdfInput.addEventListener("change", function () {
           handleManualPdfFile(manualPdfInput);
         });
