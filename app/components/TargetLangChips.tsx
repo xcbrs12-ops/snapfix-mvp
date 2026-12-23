@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: font.medium, fontSize: 14, color: colors.quiet },
   row: { gap: 6, paddingRight: 8 },
   chip: {
+    justifyContent: "center",
     paddingVertical: 9,
     paddingHorizontal: 13,
     borderRadius: 8,
