@@ -3,50 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역</title>
-  <style>
+    <style>
     /* =====================================================================
-       PartSnap — Apple-style (iOS / macOS HIG) interface
-       Light canvas #F5F5F7 · white cards · hairline borders · Apple Blue
+       PartSnap — bright iOS 18 native-style interface
+       Canvas #F2F2F7 · pure white cards · hairline #E5E5EA · iOS Blue #007AFF
+       Colorful squircle icon badges · frosted top bar · bottom tab bar (mobile)
        ===================================================================== */
     :root {
-      color-scheme: light dark;
-      --ground: #F5F5F7;
+      color-scheme: light;
+      --ground: #F2F2F7;
       --card: #FFFFFF;
-      --card-2: #F5F5F7;
+      --card-2: #FFFFFF;
       --fill: #F2F2F7;
-      --fill-hover: #E8E8EE;
-      --line: rgba(0, 0, 0, 0.07);
-      --line-strong: rgba(0, 0, 0, 0.14);
-      --text: #1D1D1F;
-      --quiet: #6E6E73;
-      --faint: #86868B;
-      --key: #0071E3;
-      --key-hover: #0077ED;
+      --fill-hover: #E9E9EF;
+      --line: #E5E5EA;
+      --line-strong: #D1D1D6;
+      --text: #1C1C1E;
+      --heading: #000000;
+      --quiet: #5E5E63;
+      --faint: #8E8E93;
+      --key: #007AFF;
+      --key-hover: #0066D6;
       --on-key: #FFFFFF;
-      --key-soft: rgba(0, 113, 227, 0.08);
-      --key-soft-2: rgba(0, 113, 227, 0.14);
-      --focus-ring: rgba(0, 113, 227, 0.22);
+      --key-soft: rgba(0, 122, 255, 0.10);
+      --key-soft-2: rgba(0, 122, 255, 0.16);
+      --focus-ring: rgba(0, 122, 255, 0.22);
       --green: #1E8E3E;
       --green-solid: #34C759;
       --green-bg: rgba(52, 199, 89, 0.13);
       --red: #FF3B30;
       --red-ink: #D70015;
-      --red-bg: rgba(255, 59, 48, 0.08);
-      --red-bg-2: rgba(255, 59, 48, 0.15);
-      --amber: #B25000;
-      --amber-bg: rgba(255, 159, 10, 0.12);
-      --amber-line: rgba(255, 159, 10, 0.28);
+      --red-bg: rgba(255, 59, 48, 0.10);
+      --red-bg-2: rgba(255, 59, 48, 0.18);
+      --amber: #C25E00;
+      --amber-bg: rgba(255, 149, 0, 0.12);
+      --amber-line: rgba(255, 149, 0, 0.30);
       --amber-text: #7A4100;
-      --blue: #0071E3;
-      --blue-bg: rgba(0, 113, 227, 0.09);
+      --blue: #007AFF;
+      --blue-bg: rgba(0, 122, 255, 0.10);
+      --indigo: #5856D6;
+      --orange: #FF9500;
       --seg-bg: rgba(118, 118, 128, 0.12);
       --seg-active: #FFFFFF;
       --ctrl-bg: rgba(118, 118, 128, 0.12);
-      --topbar-bg: rgba(255, 255, 255, 0.78);
-      --topbar-line: rgba(0, 0, 0, 0.10);
-      --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.04);
+      --topbar-bg: rgba(255, 255, 255, 0.88);
+      --topbar-line: rgba(0, 0, 0, 0.12);
+      --tabbar-bg: rgba(255, 255, 255, 0.88);
+      --tabbar-line: rgba(0, 0, 0, 0.12);
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.03);
       --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.10), 0 1px 1px rgba(0, 0, 0, 0.04);
       --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.22);
       --backdrop: rgba(0, 0, 0, 0.40);
@@ -56,57 +62,13 @@
       --doc-bg: #FFFFFF;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --ground: #000000;
-        --card: #1C1C1E;
-        --card-2: #2C2C2E;
-        --fill: #2C2C2E;
-        --fill-hover: #3A3A3C;
-        --line: rgba(255, 255, 255, 0.10);
-        --line-strong: rgba(255, 255, 255, 0.18);
-        --text: #F5F5F7;
-        --quiet: #98989D;
-        --faint: #8E8E93;
-        --key: #0A84FF;
-        --key-hover: #409CFF;
-        --on-key: #FFFFFF;
-        --key-soft: rgba(10, 132, 255, 0.16);
-        --key-soft-2: rgba(10, 132, 255, 0.26);
-        --focus-ring: rgba(10, 132, 255, 0.35);
-        --green: #30D158;
-        --green-solid: #30D158;
-        --green-bg: rgba(48, 209, 88, 0.16);
-        --red: #FF453A;
-        --red-ink: #FF6961;
-        --red-bg: rgba(255, 69, 58, 0.15);
-        --red-bg-2: rgba(255, 69, 58, 0.24);
-        --amber: #FF9F0A;
-        --amber-bg: rgba(255, 159, 10, 0.14);
-        --amber-line: rgba(255, 159, 10, 0.30);
-        --amber-text: #FFD60A;
-        --blue: #0A84FF;
-        --blue-bg: rgba(10, 132, 255, 0.16);
-        --seg-bg: rgba(118, 118, 128, 0.24);
-        --seg-active: #636366;
-        --ctrl-bg: rgba(118, 118, 128, 0.24);
-        --topbar-bg: rgba(22, 22, 23, 0.78);
-        --topbar-line: rgba(255, 255, 255, 0.12);
-        --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.35);
-        --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.35);
-        --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.60);
-        --backdrop: rgba(0, 0, 0, 0.60);
-        --solved-bg: rgba(48, 209, 88, 0.18);
-        --solved-bg-hover: rgba(48, 209, 88, 0.28);
-        --solved-fg: #30D158;
-        --doc-bg: #1C1C1E;
-      }
-    }
     * { box-sizing: border-box; }
     html { background: var(--ground); -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      background: var(--ground);
+      background-color: var(--ground);
+      background-image: radial-gradient(120% 220px at 50% -40px, rgba(0, 122, 255, 0.10), rgba(0, 122, 255, 0) 72%);
+      background-repeat: no-repeat;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
       font-size: 15px;
@@ -116,10 +78,10 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       -webkit-tap-highlight-color: transparent;
-      padding-bottom: calc(44px + env(safe-area-inset-bottom));
+      padding-bottom: 0;
     }
 
-    /* ---------- Sticky frosted top bar ---------- */
+    /* ---------- Frosted iOS top navigation bar ---------- */
     .topbar {
       position: sticky;
       top: 0;
@@ -133,11 +95,11 @@
     .topbar-inner {
       max-width: 720px;
       margin: 0 auto;
-      padding: 10px 16px;
-      min-height: 52px;
+      padding: 9px 16px;
+      min-height: 54px;
     }
     @media (min-width: 640px) {
-      .topbar-inner { padding: 12px 20px; }
+      .topbar-inner { padding: 11px 20px; }
     }
     .nav {
       display: flex;
@@ -147,55 +109,75 @@
     }
     .nav-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
     .brand {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--text);
       display: flex;
-      align-items: baseline;
-      gap: 7px;
+      align-items: center;
+      gap: 9px;
+      color: var(--heading);
       white-space: nowrap;
       min-width: 0;
+    }
+    .appIcon {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #45A8FF 0%, #007AFF 58%, #0063E0 100%);
+      box-shadow: 0 2px 7px rgba(0, 122, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .appIcon svg { display: block; width: 19px; height: 19px; }
+    .brand-text {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--heading);
+      line-height: 1.1;
     }
     .brand-sub {
       font-size: 12px;
       font-weight: 500;
       letter-spacing: 0;
-      color: var(--quiet);
+      color: var(--faint);
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    @media (max-width: 560px) {
+    @media (max-width: 620px) {
       .brand-sub { display: none; }
     }
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      height: 30px;
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0;
-      padding: 5px 11px;
+      padding: 0 10px;
       border-radius: 980px;
       white-space: nowrap;
-      line-height: 1.3;
+      line-height: 1;
     }
-    .pill.neutral { background: var(--ctrl-bg); color: var(--quiet); }
+    .pill.neutral { background: var(--key-soft); color: var(--key); }
     .pill.tester { background: var(--green-bg); color: var(--green); }
     .pill.fixPill { background: var(--green-bg); color: var(--green); }
     .targetLangWrap {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 0 6px 0 10px;
+      gap: 5px;
+      padding: 0 8px 0 10px;
       border-radius: 980px;
-      background: var(--ctrl-bg);
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
       color: var(--text);
-      min-height: 34px;
-      max-width: 190px;
+      height: 36px;
+      max-width: 170px;
     }
-    [dir="rtl"] .targetLangWrap { padding: 0 10px 0 6px; }
-    .globeIcon { flex: 0 0 auto; color: var(--quiet); display: block; }
+    [dir="rtl"] .targetLangWrap { padding: 0 10px 0 8px; }
+    .globeIcon { flex: 0 0 auto; color: var(--key); display: block; }
     .targetLangSelect {
       border: 0;
       background: transparent;
@@ -204,7 +186,7 @@
       font-size: 13px;
       font-weight: 600;
       padding: 6px 2px;
-      max-width: 150px;
+      max-width: 110px;
       cursor: pointer;
       outline: none;
       border-radius: 980px;
@@ -216,62 +198,77 @@
     .wrap {
       max-width: 720px;
       margin: 0 auto;
-      padding: 16px 16px 8px;
+      padding: 12px 16px 28px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     @media (min-width: 640px) {
-      .wrap { padding: 22px 20px 8px; gap: 16px; }
+      .wrap { padding: 22px 20px 32px; gap: 16px; }
     }
-    .statusStrip {
+    @media (max-width: 768px) {
+      .wrap { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 480px) {
+      .wrap { padding-left: 14px; padding-right: 14px; }
+      .topbar-inner { padding-left: 14px; padding-right: 14px; }
+    }
+
+    /* ---------- Thin sub toolbar (quota + landing link) ---------- */
+    .subbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       padding: 0 4px;
-      flex-wrap: wrap;
+      min-height: 20px;
+      margin-top: -4px;
     }
     .quotaText {
-      font-size: 12.5px;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 11.5px;
       font-weight: 500;
-      color: var(--quiet);
-      line-height: 1.4;
+      color: var(--faint);
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .homeLink {
+      flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      font-size: 13px;
-      font-weight: 500;
+      gap: 2px;
+      font-size: 12.5px;
+      font-weight: 600;
       color: var(--key);
       text-decoration: none;
       padding: 4px 8px;
-      margin: -4px -8px;
+      margin: -4px -8px -4px 0;
       border-radius: 980px;
       white-space: nowrap;
       transition: background 140ms ease-out;
     }
+    [dir="rtl"] .homeLink { margin: -4px 0 -4px -8px; }
     .homeLink:hover { background: var(--key-soft); }
 
-    /* ---------- Segmented tabs ---------- */
+    /* ---------- Tabs: desktop = iOS segmented control · mobile = fixed bottom tab bar ---------- */
     .tabs {
       display: flex;
       gap: 2px;
       padding: 3px;
       border-radius: 13px;
       background: var(--seg-bg);
-      overflow-x: auto;
-      scrollbar-width: none;
     }
-    .tabs::-webkit-scrollbar { display: none; }
     .tabs button {
-      flex: 1 0 auto;
+      flex: 1 1 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      min-height: 38px;
+      gap: 7px;
+      min-width: 0;
+      min-height: 40px;
       border: 0;
       border-radius: 10px;
       background: transparent;
@@ -280,22 +277,62 @@
       font-size: 13.5px;
       font-weight: 600;
       letter-spacing: -0.01em;
-      padding: 0 12px;
+      padding: 0 10px;
       cursor: pointer;
       white-space: nowrap;
       transition: background 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
     }
     .tabs button.active {
       background: var(--seg-active);
-      color: var(--text);
+      color: var(--heading);
       box-shadow: var(--shadow-seg);
     }
-    @media (max-width: 480px) {
-      .wrap { padding-left: 14px; padding-right: 14px; }
-      .topbar-inner { padding-left: 14px; padding-right: 14px; }
-      .card { padding: 18px 16px; }
-      .tabs button { padding: 0 7px; gap: 4px; font-size: 13px; min-height: 36px; }
-      .tabs button::before { width: 13px; height: 13px; }
+    .tabs button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+
+    @media (max-width: 768px) {
+      .tabs {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 90;
+        gap: 0;
+        padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        height: calc(58px + env(safe-area-inset-bottom));
+        border-radius: 0;
+        background: var(--tabbar-bg);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        backdrop-filter: saturate(180%) blur(20px);
+        border-top: 0.5px solid var(--tabbar-line);
+        box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.04);
+      }
+      .tabs button {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 0;
+        height: 100%;
+        padding: 5px 4px 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--faint);
+        font-size: clamp(9px, 2.6vw, 10.5px);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
+        overflow: hidden;
+        transition: color 140ms ease-out;
+      }
+      .tabs button.active {
+        background: transparent;
+        color: var(--key);
+        box-shadow: none;
+      }
+      .tabs button:active { opacity: 0.65; }
     }
 
     /* ---------- Stepper ---------- */
@@ -313,15 +350,17 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      min-height: 36px;
+      min-height: 38px;
       padding: 4px 8px;
-      border-radius: 980px;
-      background: var(--fill);
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
       color: var(--faint);
       font-size: 12.5px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
     }
     .stepper li > span:last-child { overflow: hidden; text-overflow: ellipsis; }
     .stepper li .num {
@@ -333,62 +372,66 @@
       justify-content: center;
       font-size: 11px;
       font-weight: 700;
-      background: var(--card);
+      background: var(--fill);
       color: var(--faint);
       flex-shrink: 0;
     }
-    .stepper li.active { background: var(--key); color: var(--on-key); }
+    .stepper li.active { background: var(--key); border-color: var(--key); color: var(--on-key); box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25); }
     .stepper li.active .num { background: rgba(255, 255, 255, 0.24); color: var(--on-key); }
-    .stepper li.done { color: var(--green); }
+    .stepper li.done { color: var(--green); border-color: rgba(52, 199, 89, 0.45); }
     .stepper li.done .num { background: var(--green-bg); color: var(--green); }
 
     /* ---------- Cards ---------- */
     .card {
       background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 20px 18px;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      border-radius: 16px;
+      padding: 18px 16px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       box-shadow: var(--shadow-card);
     }
     @media (min-width: 640px) {
-      .card { padding: 24px; gap: 18px; }
+      .card { padding: 22px; gap: 16px; }
     }
     .cardHead { display: flex; align-items: flex-start; gap: 12px; }
+    .cardHead > div:last-child { flex: 1; min-width: 0; }
     .badge {
-      flex-shrink: 0;
+      flex: 0 0 auto;
       width: 32px;
       height: 32px;
-      border-radius: 10px;
+      border-radius: 9px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #45A8FF 0%, #007AFF 58%, #0063E0 100%);
+      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      margin: 0;
       font-size: 15px;
       font-weight: 700;
       letter-spacing: 0;
-      background: var(--blue-bg);
-      color: var(--blue);
-      margin-top: 1px;
     }
-    .badge svg { display: block; }
-    .badge.green { background: var(--green-bg); color: var(--green); }
+    .badge svg { display: block; width: 18px; height: 18px; }
+    .badge.green { background: linear-gradient(180deg, #52DB6E 0%, #34C759 60%, #28AD4C 100%); box-shadow: 0 2px 6px rgba(52, 199, 89, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+    .badge.orange { background: linear-gradient(180deg, #FFBE50 0%, #FF9500 60%, #F08600 100%); box-shadow: 0 2px 6px rgba(255, 149, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+    .badge.indigo { background: linear-gradient(180deg, #8280F0 0%, #5856D6 60%, #4A48C4 100%); box-shadow: 0 2px 6px rgba(88, 86, 214, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
     h2 {
       margin: 0;
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.022em;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
       line-height: 1.25;
-      color: var(--text);
+      color: var(--heading);
     }
     @media (min-width: 640px) {
-      h2 { font-size: 21px; }
+      h2 { font-size: 22px; }
     }
     .hint {
-      margin: 4px 0 0;
+      margin: 3px 0 0;
       font-size: 13.5px;
-      line-height: 1.5;
+      line-height: 1.45;
       color: var(--quiet);
       letter-spacing: -0.005em;
     }
@@ -398,9 +441,14 @@
       line-height: 1.5;
       color: var(--faint);
     }
+    /* Density trim: card hints are hidden — title + core action + list only. */
+    .cardHead .hint { display: none; }
+    #step0 .photoPrimary > .small,
+    #step0 .manualUpload > .small,
+    #step0 .optionalNote { display: none; }
 
     /* ---------- Form fields ---------- */
-    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     label {
       font-size: 12.5px;
       font-weight: 600;
@@ -413,10 +461,10 @@
     textarea,
     select:not(.targetLangSelect) {
       width: 100%;
-      min-height: 48px;
-      border: 1px solid transparent;
+      min-height: 46px;
+      border: 1px solid var(--line);
       border-radius: 12px;
-      background: var(--fill);
+      background: #FFFFFF;
       color: var(--text);
       padding: 0 14px;
       font: inherit;
@@ -425,10 +473,10 @@
       outline: none;
       -webkit-appearance: none;
       appearance: none;
-      transition: box-shadow 150ms ease-out, background 150ms ease-out, border-color 150ms ease-out;
+      transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background 150ms ease-out;
     }
     textarea {
-      min-height: 92px;
+      min-height: 88px;
       padding: 12px 14px;
       line-height: 1.5;
       resize: vertical;
@@ -436,7 +484,6 @@
     input::placeholder, textarea::placeholder { color: var(--faint); }
     input:focus, textarea:focus, select:not(.targetLangSelect):focus {
       border-color: var(--key);
-      background: var(--card);
       box-shadow: 0 0 0 3px var(--focus-ring);
     }
     input[type="file"] {
@@ -444,7 +491,8 @@
       font: inherit;
       font-size: 13px;
       color: var(--quiet);
-      background: var(--fill);
+      background: #FFFFFF;
+      border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
       cursor: pointer;
@@ -461,45 +509,62 @@
       font-weight: 600;
       cursor: pointer;
     }
+    #libSearch {
+      padding-inline-start: 38px;
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%238E8E93'%20stroke-width='2'%20stroke-linecap='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='M21%2021l-4.3-4.3'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 12px center;
+      background-size: 16px 16px;
+      border-radius: 12px;
+    }
+    [dir="rtl"] #libSearch { background-position: right 12px center; }
 
     /* ---------- File picker ---------- */
     .filePickerBox {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: var(--fill);
+      gap: 10px;
+      min-height: 52px;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 7px 7px 7px 7px;
+      padding: 6px 10px 6px 6px;
       cursor: pointer;
-      transition: background 150ms ease-out;
+      transition: border-color 150ms ease-out, background 150ms ease-out;
     }
-    [dir="rtl"] .filePickerBox { padding: 7px; }
-    .filePickerBox:hover { background: var(--fill-hover); }
+    [dir="rtl"] .filePickerBox { padding: 6px 6px 6px 10px; }
+    .filePickerBox:hover { border-color: var(--line-strong); background: #FAFAFD; }
     .filePickerBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
       border: 0;
       border-radius: 980px;
-      padding: 9px 16px;
-      min-height: 34px;
+      padding: 0 16px;
+      height: 36px;
       background: var(--key);
       color: var(--on-key);
       font: inherit;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0, 122, 255, 0.30);
       transition: background 150ms ease-out, transform 150ms ease-out;
     }
     .filePickerBtn:hover { background: var(--key-hover); }
     .filePickerBtn:active { transform: scale(.97); }
     .filePickerName {
+      flex: 1 1 auto;
+      min-width: 0;
       font-size: 13.5px;
+      font-weight: 500;
       color: var(--quiet);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      min-width: 0;
       padding-inline-end: 6px;
     }
     .alignStart { align-self: flex-start; }
@@ -512,10 +577,10 @@
       gap: 7px;
       min-height: 48px;
       padding: 0 18px;
-      border: 1px solid transparent;
+      border: 1px solid var(--line);
       border-radius: 12px;
-      background: var(--fill);
-      color: var(--text);
+      background: #FFFFFF;
+      color: var(--key);
       font: inherit;
       font-size: 15px;
       font-weight: 600;
@@ -525,25 +590,25 @@
       cursor: pointer;
       -webkit-appearance: none;
       appearance: none;
-      transition: background 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out, color 150ms ease-out;
+      transition: background 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
     }
-    .btn:hover { background: var(--fill-hover); }
+    .btn:hover { background: #F6F6FA; }
     .btn:active { transform: scale(.98); opacity: .9; }
     .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
     .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
-    .btn.primary { background: var(--key); color: var(--on-key); }
-    .btn.primary:hover { background: var(--key-hover); }
-    .btn.ghost { background: transparent; color: var(--key); }
+    .btn.primary { background: var(--key); border-color: var(--key); color: var(--on-key); box-shadow: 0 2px 8px rgba(0, 122, 255, 0.28); }
+    .btn.primary:hover { background: var(--key-hover); border-color: var(--key-hover); }
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--key); }
     .btn.ghost:hover { background: var(--key-soft); }
-    .btn.danger, .btn.ghost.danger { background: var(--red-bg); color: var(--red); }
+    .btn.danger, .btn.ghost.danger { background: var(--red-bg); border-color: transparent; color: var(--red-ink); }
     .btn.danger:hover, .btn.ghost.danger:hover { background: var(--red-bg-2); }
     .btn.block { width: 100%; }
-    .btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: 980px; gap: 5px; }
-    .btn.solved { background: var(--solved-bg); color: var(--solved-fg); }
-    .btn.solved:hover { background: var(--solved-bg-hover); }
-    .btn.unsolved { background: var(--fill); color: var(--text); }
-    .btn.checklistBtn { background: var(--key-soft); color: var(--key); }
-    .btn.checklistBtn:hover { background: var(--key-soft-2); }
+    .btn.small { min-height: 34px; padding: 0 13px; font-size: 13px; border-radius: 980px; gap: 5px; }
+    .btn.solved { background: var(--solved-bg); border-color: var(--solved-bg); color: var(--solved-fg); }
+    .btn.solved:hover { background: var(--solved-bg-hover); border-color: var(--solved-bg-hover); }
+    .btn.unsolved { background: #FFFFFF; border-color: var(--line); color: var(--text); }
+    .btn.checklistBtn { background: var(--green-bg); border-color: transparent; color: var(--green); }
+    .btn.checklistBtn:hover { background: rgba(52, 199, 89, 0.20); }
     .feedbackRow { display: flex; gap: 10px; }
     .feedbackRow .btn { flex: 1; padding: 0 10px; }
 
@@ -591,10 +656,10 @@
       -webkit-mask-size: contain;
       mask-size: contain;
     }
-    .tabs button[data-tab="library"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2019.5A2.5%202.5%200%200%201%206.5%2017H20'/%3E%3Cpath%20d='M6.5%202H20v20H6.5A2.5%202.5%200%200%201%204%2019.5v-15A2.5%202.5%200%200%201%206.5%202z'/%3E%3C/svg%3E"); }
-    .tabs button[data-tab="checklist"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%207l2%202%203.5-3.5'/%3E%3Cpath%20d='M3%2017l2%202%203.5-3.5'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); }
-    .tabs button[data-tab="diagnosis"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14.7%206.3a1%201%200%200%200%200%201.4l1.6%201.6a1%201%200%200%200%201.4%200l3.77-3.77a6%206%200%200%201-7.94%207.94l-6.91%206.91a2.12%202.12%200%200%201-3-3l6.91-6.91a6%206%200%200%201%207.94-7.94l-3.76%203.76z'/%3E%3C/svg%3E"); }
-    .tabs button::before { width: 15px; height: 15px; }
+    .tabs button[data-tab="library"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2019.5A2.5%202.5%200%200%201%206.5%2017H20'/%3E%3Cpath%20d='M6.5%202H20v20H6.5A2.5%202.5%200%200%201%204%2019.5v-15A2.5%202.5%200%200%201%206.5%202z'/%3E%3C/svg%3E"); --tile: url("data:image/svg+xml,%3Csvg%20xmlns='http%3A//www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6.5'%20fill='%23007AFF'/%3E%3Cg%20fill='none'%20stroke='%23fff'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%2019A2.2%202.2%200%200%201%206.7%2016.8H19.5'/%3E%3Cpath%20d='M6.7%204H19.5v16H6.7A2.2%202.2%200%200%201%204.5%2017.8V6.2A2.2%202.2%200%200%201%206.7%204z'/%3E%3C/g%3E%3C/svg%3E"); }
+    .tabs button[data-tab="checklist"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%207l2%202%203.5-3.5'/%3E%3Cpath%20d='M3%2017l2%202%203.5-3.5'/%3E%3Cpath%20d='M13%206h8'/%3E%3Cpath%20d='M13%2012h8'/%3E%3Cpath%20d='M13%2018h8'/%3E%3C/svg%3E"); --tile: url("data:image/svg+xml,%3Csvg%20xmlns='http%3A//www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6.5'%20fill='%2334C759'/%3E%3Cg%20fill='none'%20stroke='%23fff'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%208l1.8%201.8L9.5%206.5'/%3E%3Cpath%20d='M4.5%2016l1.8%201.8L9.5%2014.5'/%3E%3Cpath%20d='M12.5%208h7'/%3E%3Cpath%20d='M12.5%2013h7'/%3E%3Cpath%20d='M12.5%2018h7'/%3E%3C/g%3E%3C/svg%3E"); }
+    .tabs button[data-tab="diagnosis"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14.7%206.3a1%201%200%200%200%200%201.4l1.6%201.6a1%201%200%200%200%201.4%200l3.77-3.77a6%206%200%200%201-7.94%207.94l-6.91%206.91a2.12%202.12%200%200%201-3-3l6.91-6.91a6%206%200%200%201%207.94-7.94l-3.76%203.76z'/%3E%3C/svg%3E"); --tile: url("data:image/svg+xml,%3Csvg%20xmlns='http%3A//www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6.5'%20fill='%23FF9500'/%3E%3Cpath%20d='M14.7%206.3a1%201%200%200%200%200%201.4l1.6%201.6a1%201%200%200%200%201.4%200l3.77-3.77a6%206%200%200%201-7.94%207.94l-6.91%206.91a2.12%202.12%200%200%201-3-3l6.91-6.91a6%206%200%200%201%207.94-7.94l-3.76%203.76z'%20fill='none'%20stroke='%23fff'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    .tabs button::before { width: 22px; height: 22px; border-radius: 6px; background: var(--tile) center / contain no-repeat; -webkit-mask-image: none; mask-image: none; }
     #startBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14'/%3E%3Cpath%20d='M13%206l6%206-6%206'/%3E%3C/svg%3E"); }
     #prescribeBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14'/%3E%3Cpath%20d='M13%206l6%206-6%206'/%3E%3C/svg%3E"); }
     #startNewBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%205v14'/%3E%3Cpath%20d='M5%2012h14'/%3E%3C/svg%3E"); }
@@ -633,6 +698,24 @@
     [dir="rtl"] #prescribeBtn::before,
     [dir="rtl"] .matchCard .btn.primary::before { transform: scaleX(-1); }
 
+    /* ---------- Mobile bottom tab bar: tinted glyph icons (iOS style) ---------- */
+    @media (max-width: 768px) {
+      .tabs button::before {
+        width: 25px;
+        height: 25px;
+        border-radius: 0;
+        background: currentColor;
+        -webkit-mask-image: var(--ic);
+        mask-image: var(--ic);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+      }
+    }
+
     /* ---------- Status messages ---------- */
     .status {
       font-size: 13px;
@@ -646,10 +729,25 @@
     .status.ok { color: var(--green); background: var(--green-bg); }
     .status.info { color: var(--quiet); background: var(--fill); }
     .hidden { display: none !important; }
+    #exportStatus:not(.hidden) {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      z-index: 250;
+      width: max-content;
+      max-width: min(560px, calc(100vw - 28px));
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+    }
+    @media (min-width: 769px) {
+      #exportStatus:not(.hidden) { bottom: 24px; }
+    }
 
     /* ---------- Photo / manual blocks ---------- */
     .detectedBox {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 14px 16px;
@@ -661,18 +759,19 @@
     .detectedEquipment { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.35; word-break: break-word; }
     .detectedSymptom { font-size: 13px; color: var(--quiet); line-height: 1.5; word-break: break-word; }
     .photoPrimary, .manualUpload {
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 14px 16px;
-      gap: 10px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      gap: 8px;
     }
     .manualFileRow {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: var(--fill);
+      background: #FFFFFF;
+      border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px 12px;
     }
@@ -683,7 +782,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      background: var(--fill);
+      background: #FFFFFF;
+      border: 1px solid var(--line);
       border-radius: 14px;
       padding: 10px;
     }
@@ -692,7 +792,7 @@
       height: 80px;
       border-radius: 12px;
       object-fit: cover;
-      background: var(--card);
+      background: var(--fill);
       flex-shrink: 0;
     }
     .photoMetaWrap {
@@ -709,7 +809,7 @@
     .questionBlock {
       display: flex;
       gap: 12px;
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 14px;
@@ -734,9 +834,9 @@
     .chip {
       display: inline-flex;
       align-items: center;
-      border: 1px solid transparent;
+      border: 1px solid var(--line);
       border-radius: 980px;
-      background: var(--fill);
+      background: #FFFFFF;
       color: var(--text);
       font: inherit;
       font-size: 13px;
@@ -746,18 +846,18 @@
       cursor: pointer;
       text-align: left;
       line-height: 1.3;
-      transition: background 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+      transition: background 150ms ease-out, color 150ms ease-out, transform 150ms ease-out, border-color 150ms ease-out;
     }
-    .chip:hover { background: var(--fill-hover); }
+    .chip:hover { background: #F6F6FA; border-color: var(--line-strong); }
     .chip:active { transform: scale(.97); }
-    .chip.selected { background: var(--key); color: var(--on-key); }
+    .chip.selected { background: var(--key); border-color: var(--key); color: var(--on-key); }
     .emptyNote { margin: 0; font-size: 13px; color: var(--faint); }
 
     /* ---------- Prescription ---------- */
     .rxHero {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: 14px;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -774,7 +874,7 @@
     .rxSectionTitle { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
     .actionsList { display: flex; flex-direction: column; gap: 10px; }
     .actionCard {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 14px 16px;
@@ -810,7 +910,7 @@
     .safetyTitle { font-size: 12.5px; font-weight: 700; color: var(--amber); }
     .safetyText { font-size: 14px; line-height: 1.55; color: var(--amber-text); word-break: break-word; }
     .feedbackCard {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 16px;
@@ -833,13 +933,14 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 16px 20px;
+      padding: 15px 18px;
       cursor: pointer;
       font-size: 14.5px;
       font-weight: 600;
       letter-spacing: -0.01em;
-      min-height: 54px;
-      border-radius: 20px;
+      min-height: 52px;
+      border-radius: 16px;
+      color: var(--text);
     }
     .detailsCard summary::-webkit-details-marker { display: none; }
     .summaryRight { display: flex; align-items: center; gap: 10px; }
@@ -856,10 +957,10 @@
       flex-shrink: 0;
     }
     details[open] .chevron { transform: rotate(-135deg); margin-top: 3px; }
-    .detailsBody { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .detailsBody { padding: 0 18px 18px; display: flex; flex-direction: column; gap: 14px; }
     @media (min-width: 640px) {
-      .detailsBody { padding: 0 24px 24px; }
-      .detailsCard summary { padding: 16px 24px; }
+      .detailsBody { padding: 0 22px 22px; }
+      .detailsCard summary { padding: 15px 22px; }
     }
     .inlineRow { display: flex; gap: 8px; align-items: stretch; }
     .inlineRow input { flex: 1; min-width: 0; }
@@ -869,7 +970,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 14px 16px;
@@ -897,8 +998,8 @@
     /* ---------- Checklist & flowchart ---------- */
     #clBody { display: flex; flex-direction: column; gap: 16px; }
     #clBody > #clManualName { margin-bottom: -12px; }
-    .clManualTitle { font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: -0.022em; word-break: break-word; }
-    .clSectionTitle { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 10px; }
+    .clManualTitle { font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: -0.022em; word-break: break-word; color: var(--heading); }
+    .clSectionTitle { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 10px; color: var(--heading); }
     .clFlowWrap { display: flex; flex-direction: column; }
     .flowItem { display: flex; align-items: stretch; gap: 12px; }
     .flowRail { width: 26px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
@@ -937,7 +1038,7 @@
     .flowBody { flex: 1; min-width: 0; padding-bottom: 16px; }
     .flowItem:last-child .flowBody { padding-bottom: 0; }
     .flowCard {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 13px 15px;
@@ -990,7 +1091,7 @@
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 13px 14px;
@@ -1044,7 +1145,7 @@
     .clEmptyBox {
       border: 1px dashed var(--line-strong);
       border-radius: 16px;
-      padding: 26px 16px;
+      padding: 24px 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -1053,7 +1154,7 @@
       font-size: 13px;
       color: var(--quiet);
       line-height: 1.55;
-      background: var(--card-2);
+      background: #FFFFFF;
     }
     .clEmptyBox .btn { align-self: center; }
     .workLogBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -1180,87 +1281,110 @@
       line-height: 1.4;
       text-align: center;
       color: var(--quiet);
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       word-break: break-word;
     }
     .pdfTranslateStatus.is-error { color: var(--red-ink); }
 
     /* ---------- PartSnap manual library ---------- */
-    .libList { display: flex; flex-direction: column; gap: 10px; }
+    .libList { display: flex; flex-direction: column; gap: 8px; }
     .libEmptyBox {
       border: 1px dashed var(--line-strong);
       border-radius: 14px;
-      padding: 22px 16px;
+      padding: 20px 16px;
       text-align: center;
       font-size: 13px;
-      line-height: 1.55;
+      line-height: 1.5;
       color: var(--quiet);
-      background: var(--card-2);
+      background: #FFFFFF;
     }
     .libItem {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       width: 100%;
       text-align: left;
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 11px 12px;
       color: inherit;
       font: inherit;
       cursor: pointer;
-      transition: border-color 150ms ease-out, background 150ms ease-out, transform 150ms ease-out;
+      transition: border-color 150ms ease-out, background 150ms ease-out, box-shadow 150ms ease-out, transform 150ms ease-out;
     }
-    .libItem:hover { background: var(--fill); }
+    .libItem:hover { background: #FAFAFD; border-color: var(--line-strong); }
     .libItem:active { transform: scale(.995); }
-    .libItem.selected { border-color: rgba(0, 113, 227, 0.45); background: var(--key-soft); }
-    .libItemTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .libName { font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; word-break: break-word; }
-    .libMeta { margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--quiet); line-height: 1.4; }
+    .libItem.selected { border-color: var(--key); box-shadow: 0 0 0 3px var(--key-soft); background: #FFFFFF; }
+    .libItemIcon {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #45A8FF 0%, #007AFF 58%, #0063E0 100%);
+      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .libItemIcon svg { display: block; width: 19px; height: 19px; }
+    .libItem.selected .libItemIcon,
+    .libItemIcon.selected { background: linear-gradient(180deg, #52DB6E 0%, #34C759 60%, #28AD4C 100%); box-shadow: 0 2px 6px rgba(52, 199, 89, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+    .libItemMain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+    .libItemTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .libItemText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .libName { font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--heading); word-break: break-word; }
+    .libMeta { margin-top: 0; font-size: 12px; font-weight: 500; color: var(--faint); line-height: 1.4; }
     .libTapHint {
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
-      color: var(--blue);
+      color: var(--key);
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .libKeywords { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .libItem.selected .libTapHint { color: var(--green); }
+    /* Keyword chips are hidden in the list (clean Files-style rows: name + meta + action). */
+    .libKeywords { display: none; }
     .libKeyword {
       font-size: 11px;
-      font-weight: 500;
-      padding: 3px 8px;
+      font-weight: 600;
+      padding: 3px 9px;
       border-radius: 980px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      color: var(--quiet);
+      background: var(--key-soft);
+      border: 0;
+      color: #0062CC;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .selectedPanel {
-      border: 1.5px solid rgba(0, 113, 227, 0.45);
+      border: 1.5px solid var(--key);
       border-radius: 16px;
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      background: var(--card);
-      box-shadow: 0 0 0 4px var(--key-soft);
+      background: #FFFFFF;
+      box-shadow: 0 0 0 4px var(--key-soft), var(--shadow-card);
     }
     .selectedHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .selectedKicker { font-size: 11px; font-weight: 600; color: var(--blue); letter-spacing: 0.04em; }
-    .selectedName { font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; word-break: break-word; }
+    .selectedHeadMain { display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1; }
+    .selectedHeadText { min-width: 0; flex: 1; }
+    .selectedKicker { font-size: 11px; font-weight: 700; color: var(--blue); letter-spacing: 0.04em; }
+    .selectedName { font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -0.015em; word-break: break-word; color: var(--heading); }
     .photoBtns { display: flex; flex-wrap: wrap; gap: 8px; }
     .photoBtns .btn { flex: 1 1 140px; }
     .quickRow { display: flex; flex-wrap: wrap; gap: 8px; }
     .quickRow .btn { flex: 1 1 130px; }
     .matchStatus { }
     .matchDetected {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 13px 15px;
@@ -1275,7 +1399,7 @@
     .matchResult { display: flex; flex-direction: column; gap: 10px; }
     .matchList { display: flex; flex-direction: column; gap: 10px; }
     .matchCard {
-      background: var(--card-2);
+      background: #FFFFFF;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 13px 15px;
@@ -1313,7 +1437,7 @@
       overflow-y: auto;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: var(--card);
+      background: #FFFFFF;
       display: flex;
       flex-direction: column;
     }
@@ -1340,7 +1464,7 @@
     .searchHitMeta { font-size: 11px; font-weight: 600; color: var(--quiet); }
     .searchHitText { font-size: 13px; line-height: 1.45; }
     .searchHitText mark { background: var(--amber-bg); color: var(--amber-text); border-radius: 3px; padding: 0 1px; }
-    details.libDetails { border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--card); }
+    details.libDetails { border: 1px solid var(--line); border-radius: 12px; padding: 0; background: #FFFFFF; }
     details.libDetails > summary {
       cursor: pointer;
       list-style: none;
@@ -1356,18 +1480,356 @@
     details.libDetails > summary::after { content: "▾"; font-size: 12px; }
     details.libDetails[open] > summary::after { content: "▴"; }
     details.libDetails > .libDetailsBody { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* ---------- ⋯ button, big add-PDF button, optional input fold, bottom sheet ---------- */
+    .iconBtn {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 980px;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
+      color: var(--key);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      -webkit-tap-highlight-color: transparent;
+      transition: background 150ms ease-out, transform 150ms ease-out;
+    }
+    .iconBtn svg { display: block; }
+    .iconBtn:hover { background: var(--key-soft); }
+    .iconBtn:active { transform: scale(.94); background: var(--key-soft-2); }
+
+    .libAddBtn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 52px;
+      padding: 0 18px;
+      border-radius: 14px;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 122, 255, 0.30);
+      -webkit-tap-highlight-color: transparent;
+      transition: background 150ms ease-out, transform 150ms ease-out;
+      user-select: none;
+      --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2.2'%20stroke-linecap='round'%3E%3Cpath%20d='M12%205v14'/%3E%3Cpath%20d='M5%2012h14'/%3E%3C/svg%3E");
+    }
+    .libAddBtn::before {
+      content: "";
+      display: inline-block;
+      flex: 0 0 auto;
+      width: 1.05em;
+      height: 1.05em;
+      background-color: currentColor;
+      -webkit-mask-image: var(--ic);
+      mask-image: var(--ic);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+    }
+    .libAddBtn:hover { background: var(--key-hover); }
+    .libAddBtn:active { transform: scale(.985); }
+
+    .optFields { border-top: 1px solid var(--line); padding-top: 10px; }
+    .optFields > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--quiet);
+      min-height: 36px;
+    }
+    .optFields > summary::-webkit-details-marker { display: none; }
+    .optFields > summary::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-right: 1.75px solid var(--faint);
+      border-bottom: 1.75px solid var(--faint);
+      transform: rotate(45deg);
+      margin-top: -3px;
+      transition: transform 180ms ease-out;
+      flex-shrink: 0;
+    }
+    .optFields[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+    .optFieldsBody { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+
+    /* iOS bottom sheet */
+    .sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 769px) {
+      .sheet { align-items: center; padding: 24px; }
+    }
+    .sheetBackdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.36);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+    }
+    .sheetPanel {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--ground);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.18);
+      padding-bottom: env(safe-area-inset-bottom);
+      overflow: hidden;
+    }
+    @media (min-width: 769px) {
+      .sheetPanel { border-radius: 20px; box-shadow: var(--shadow-modal); padding-bottom: 0; }
+    }
+    .sheetGrabber {
+      width: 38px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line-strong);
+      margin: 8px auto 0;
+      flex: 0 0 auto;
+    }
+    .sheetHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 18px 6px;
+      flex: 0 0 auto;
+    }
+    .sheetTitle { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--heading); }
+    .sheetBody {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sheetStatusRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sheetStatusRow .quotaText { flex: 1 1 140px; white-space: normal; overflow: visible; text-overflow: clip; font-size: 12.5px; color: var(--quiet); }
+    .sheetLinkRow { display: flex; align-items: center; }
+    .sheetLink { margin: 0; padding: 4px 0; font-size: 14px; }
+    .sheetWorkLog { margin-top: 2px; }
+    .sheetPrivacy { text-align: center; font-size: 12px; padding: 4px 0 6px; }
+    .sheetPrivacy a { color: var(--faint); }
+    .sheetDetails {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+    .sheetDetails > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .sheetDetails > summary::-webkit-details-marker { display: none; }
+    .sheetDetails .detailsBody { padding: 0 14px 14px; }
+    .sheetDetails .hint { display: none; }
+    body.sheetOpen { overflow: hidden; }
+
+    /* ---------- Home tab icon (house) ---------- */
+    .tabs button[data-tab="home"] { --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http%3A//www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2010.5L12%203l9%207.5'/%3E%3Cpath%20d='M5.5%209.5V20h13V9.5'/%3E%3C/svg%3E"); --tile: url("data:image/svg+xml,%3Csvg%20xmlns='http%3A//www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Crect%20width='24'%20height='24'%20rx='6.5'%20fill='%23007AFF'/%3E%3Cg%20fill='none'%20stroke='%23fff'%20stroke-width='1.9'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4.5%2011%2012%204.5l7.5%206.5'/%3E%3Cpath%20d='M6.7%2010.2V19.5h10.6v-9.3'/%3E%3C/g%3E%3C/svg%3E"); }
+
+    /* ---------- Home launcher (iOS App Library–style frosted panel + 3×2 squircle tiles) ---------- */
+    .homeView { display: flex; flex-direction: column; gap: 14px; }
+    .homePanel {
+      border-radius: 30px;
+      padding: 22px 14px 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.62));
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 36px rgba(30, 60, 120, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .homeGrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px 10px;
+      justify-items: center;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tileIcon {
+      width: min(100%, 92px);
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #4AA8FF 0%, #007AFF 58%, #0060DF 100%);
+      box-shadow: 0 6px 16px rgba(0, 122, 255, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+      transition: transform 150ms ease-out, filter 150ms ease-out;
+    }
+    .tileIcon svg { display: block; width: 42px; height: 42px; }
+    .tileIcon.tileBlue { background: linear-gradient(180deg, #4AA8FF 0%, #007AFF 58%, #0060DF 100%); box-shadow: 0 6px 16px rgba(0, 122, 255, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
+    .tileIcon.tileIndigo { background: linear-gradient(180deg, #8B89F5 0%, #5856D6 60%, #4744BE 100%); box-shadow: 0 6px 16px rgba(88, 86, 214, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
+    .tileIcon.tileTeal { background: linear-gradient(180deg, #5AD1E3 0%, #30B0C7 60%, #2599AE 100%); box-shadow: 0 6px 16px rgba(48, 176, 199, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
+    .tileIcon.tileGreen { background: linear-gradient(180deg, #5CE07A 0%, #34C759 60%, #28AD4C 100%); box-shadow: 0 6px 16px rgba(52, 199, 89, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
+    .tileIcon.tileOrange { background: linear-gradient(180deg, #FFBE50 0%, #FF9500 60%, #F08600 100%); box-shadow: 0 6px 16px rgba(255, 149, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
+    .tileIcon.tilePurple { background: linear-gradient(180deg, #C67AF0 0%, #AF52DE 60%, #9740C4 100%); box-shadow: 0 6px 16px rgba(175, 82, 222, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
+    .tile:active .tileIcon { transform: scale(.94); filter: brightness(.96); }
+    .tile:focus-visible { outline: none; }
+    .tile:focus-visible .tileIcon { box-shadow: 0 0 0 4px var(--focus-ring), 0 6px 16px rgba(0, 0, 0, 0.15); }
+    .tileLabel {
+      max-width: 100%;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: var(--heading);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (min-width: 640px) {
+      .homePanel { padding: 28px 24px 24px; }
+      .homeGrid { gap: 24px 16px; }
+      .tileIcon { width: 112px; border-radius: 26px; }
+      .tileIcon svg { width: 52px; height: 52px; }
+      .tileLabel { font-size: 14px; }
+    }
+    .homeRecent { display: flex; flex-direction: column; gap: 8px; padding: 0 4px; }
+    .homeRecentLabel { font-size: 12px; font-weight: 600; color: var(--faint); letter-spacing: 0; }
+    .homeRecentList { display: flex; flex-direction: column; gap: 8px; }
+    .recentChip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      background: #FFFFFF;
+      box-shadow: var(--shadow-card);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .recentChip:active { transform: scale(.99); }
+    .recentChipIcon {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #45A8FF 0%, #007AFF 58%, #0063E0 100%);
+    }
+    .recentChipIcon svg { display: block; }
+    .recentChipName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Top-left "< Home" back button (shown outside the home tab) */
+    .homeBackBtn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 36px;
+      padding: 0 13px 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 980px;
+      background: #FFFFFF;
+      color: var(--key);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .homeBackBtn::before {
+      content: "";
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      background-color: currentColor;
+      -webkit-mask-image: var(--ic);
+      mask-image: var(--ic);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      --ic: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M15%2018l-6-6%206-6'/%3E%3C/svg%3E");
+    }
+    [dir="rtl"] .homeBackBtn::before { transform: scaleX(-1); }
+    .homeBackBtn:active { transform: scale(.96); }
+    .tabLabel { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   </style>
+
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner nav">
-      <div class="brand">PartSnap <span class="brand-sub" data-i18n="brandSub">Manual · Photo Match · Translate</span></div>
+      <button id="homeBackBtn" type="button" class="homeBackBtn hidden" aria-label="Home"><span data-i18n="tabHome">Home</span></button>
+      <div class="brand">
+        <span class="appIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" stroke="none"><path d="M13.2 4.6 7.3 12.6h4l-1 6.8 5.9-8h-4l1-6.8z"/></svg></span>
+        <span class="brand-text">PartSnap</span>
+        <span class="brand-sub" data-i18n="brandSub">Manual · Photo Match · Translate</span>
+      </div>
       <div class="nav-right">
         <label class="targetLangWrap" for="targetLangSelect">
           <svg class="globeIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14.5 14.5 0 0 1 0 18a14.5 14.5 0 0 1 0-18z"/></svg>
           <select id="targetLangSelect" class="targetLangSelect" aria-label="Language" title="Language"></select>
         </label>
-        <div id="planBadge" class="pill neutral" data-i18n="planFree">Free mode</div>
+        <button id="moreBtn" type="button" class="iconBtn" aria-label="More" aria-haspopup="dialog" aria-controls="moreSheet"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
       </div>
     </div>
   </header>
@@ -1375,21 +1837,49 @@
   <div class="wrap">
 
     <nav class="tabs" id="appTabs" role="tablist" aria-label="PartSnap">
-      <button type="button" class="tab active" data-tab="library" role="tab" aria-selected="true" data-i18n="tabLibrary">매뉴얼 보관함</button>
-      <button type="button" class="tab" data-tab="checklist" role="tab" aria-selected="false" data-i18n="tabChecklist">설치 체크리스트</button>
-      <button type="button" class="tab" data-tab="diagnosis" role="tab" aria-selected="false" data-i18n="tabDiagnosis">고장 진단</button>
+      <button type="button" class="tab active" data-tab="home" role="tab" aria-selected="true"><span class="tabLabel" data-i18n="tabHome">Home</span></button>
+      <button type="button" class="tab" data-tab="library" role="tab" aria-selected="false"><span class="tabLabel" data-i18n="tileManuals">Manuals</span></button>
+      <button type="button" class="tab" data-tab="checklist" role="tab" aria-selected="false"><span class="tabLabel" data-i18n="tileChecklist">Checklist</span></button>
+      <button type="button" class="tab" data-tab="diagnosis" role="tab" aria-selected="false"><span class="tabLabel" data-i18n="tileDiagnosis">Diagnosis</span></button>
     </nav>
 
-    <div class="statusStrip">
-      <span id="quotaText" class="quotaText"></span>
-      <a class="homeLink" href="/" data-i18n="homeLink">Landing</a>
-    </div>
-
-    <div id="workLogBar" class="workLogBar">
-      <button id="workLogExportBtn" type="button" class="btn small">작업 이력 엑셀 저장 (0건)</button>
-      <button id="workLogClearBtn" type="button" class="btn ghost danger small hidden">이력 초기화</button>
-    </div>
     <div id="exportStatus" class="status hidden" role="status" aria-live="polite"></div>
+
+    <!-- Home launcher (iOS App Library–style tile grid) -->
+    <section id="homeView" class="homeView" aria-label="PartSnap">
+      <div class="homePanel">
+        <div class="homeGrid">
+          <button type="button" class="tile" id="tileAddPdf">
+            <span class="tileIcon tileBlue" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11.5v6"/><path d="M9 14.5h6"/></svg></span>
+            <span class="tileLabel" data-i18n="tileAddPdf">Add PDF</span>
+          </button>
+          <button type="button" class="tile" id="tileManuals">
+            <span class="tileIcon tileIndigo" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <span class="tileLabel" data-i18n="tileManuals">Manuals</span>
+          </button>
+          <button type="button" class="tile" id="tilePhotoMatch">
+            <span class="tileIcon tileTeal" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+            <span class="tileLabel" data-i18n="tilePhotoMatch">Photo Match</span>
+          </button>
+          <button type="button" class="tile" id="tileChecklist">
+            <span class="tileIcon tileGreen" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l2 2 3.5-3.5"/><path d="M3 17l2 2 3.5-3.5"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg></span>
+            <span class="tileLabel" data-i18n="tileChecklist">Checklist</span>
+          </button>
+          <button type="button" class="tile" id="tileDiagnosis">
+            <span class="tileIcon tileOrange" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+            <span class="tileLabel" data-i18n="tileDiagnosis">Diagnosis</span>
+          </button>
+          <button type="button" class="tile" id="tileWorkLog">
+            <span class="tileIcon tilePurple" aria-hidden="true"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M9 4v16"/></svg></span>
+            <span class="tileLabel" data-i18n="tileWorkLog">Work Log</span>
+          </button>
+        </div>
+      </div>
+      <div id="homeRecent" class="homeRecent hidden">
+        <div class="homeRecentLabel" data-i18n="homeRecent">Recent manuals</div>
+        <div id="homeRecentList" class="homeRecentList"></div>
+      </div>
+    </section>
 
     <!-- PartSnap — Manual library (home) -->
     <section id="libraryView" class="card" aria-labelledby="libTitle">
@@ -1402,8 +1892,8 @@
       </div>
 
       <div class="field">
-        <label for="libPdfInput" data-i18n="libAddLabel">매뉴얼 PDF 추가 (여러 개 선택 가능)</label>
-        <div id="libPdfPicker" class="filePickerBox">
+        <label for="libPdfInput" class="libAddBtn" data-i18n="libAddLabel">매뉴얼 PDF 추가 (여러 개 선택 가능)</label>
+        <div id="libPdfPicker" class="filePickerBox hidden">
           <button id="libPdfPickBtn" type="button" class="filePickerBtn" data-i18n="chooseFile">파일 선택</button>
           <span id="libPdfFileName" class="filePickerName" data-i18n="noFileSelected">선택된 파일 없음</span>
         </div>
@@ -1415,13 +1905,6 @@
 
       <div id="libList" class="libList"></div>
       <div id="libEmpty" class="libEmptyBox" data-i18n="libEmpty">아직 저장된 매뉴얼이 없습니다. 위에서 설치 매뉴얼 PDF를 올려 주세요. 한 번 올리면 다음부터는 목록에서 바로 클릭해 씁니다.</div>
-
-      <div class="field">
-        <label for="libSearch" data-i18n="libSearchLabel">보관함 전체에서 내용 검색 (선택)</label>
-        <input id="libSearch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="libSearchPlaceholder" placeholder="부품명 · 커넥터 · 밸브 · 에러코드">
-      </div>
-      <div id="libSearchResults" class="libList"></div>
-      <p class="small" data-i18n="libLocalNote">매뉴얼 파일과 추출한 텍스트는 이 기기 브라우저(IndexedDB)에만 저장됩니다. 서버로 업로드되지 않습니다.</p>
     </section>
 
     <ol id="stepper" class="stepper" aria-label="Progress">
@@ -1433,7 +1916,7 @@
     <!-- Step 0 — Input (photo-first) -->
     <section id="step0" class="card" aria-labelledby="inputTitle">
       <div class="cardHead">
-        <div class="badge">1</div>
+        <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
         <div>
           <h2 id="inputTitle" data-i18n="inputTitle">Photo-first diagnosis</h2>
           <p class="hint" data-i18n="inputHint">Upload one photo and get a solution right away! Direct input is optional — AI reads the equipment and symptom from the photo.</p>
@@ -1484,6 +1967,9 @@
       <button id="askQuestionsBtn" type="button" class="btn ghost block" data-i18n="askQuestionsBtn">Ask 2 follow-up questions first</button>
 
       <p class="small optionalNote" data-i18n="optionalNote">Direct input is optional — AI reads the equipment and symptom from your photo automatically.</p>
+      <details class="optFields">
+        <summary><span data-i18n="optionalFields">Enter details manually (optional)</span></summary>
+        <div class="optFieldsBody">
       <div class="field">
         <label for="equipment" data-i18n="equipmentLabel">Equipment name (optional)</label>
         <input id="equipment" type="text" placeholder="e.g. Bambu Lab X1 Carbon, Siemens VIDA MRI" data-i18n-placeholder="equipmentPlaceholder" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1498,12 +1984,14 @@
         <label for="symptom" data-i18n="symptomLabel">Symptom description (optional)</label>
         <textarea id="symptom" rows="3" placeholder="e.g. nozzle clog, error E-04, unusual noise" data-i18n-placeholder="symptomPlaceholder"></textarea>
       </div>
+        </div>
+      </details>
     </section>
 
     <!-- Step 1 — Follow-up Q&A -->
     <section id="step1" class="card hidden" aria-labelledby="qaTitle">
       <div class="cardHead">
-        <div class="badge">2</div>
+        <div class="badge orange" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-.8.7-1.7 1.3-1.7 2.7"/><path d="M12 17h.01"/></svg></div>
         <div>
           <h2 id="qaTitle" data-i18n="qaTitle">Follow-up questions</h2>
           <p class="hint" data-i18n="qaHint">Just two quick checks to narrow down the most likely cause.</p>
@@ -1521,7 +2009,7 @@
     <!-- Step 2 — Prescription -->
     <section id="step2" class="card hidden" aria-labelledby="rxTitle">
       <div class="cardHead">
-        <div class="badge green">3</div>
+        <div class="badge green" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <div>
           <h2 id="rxTitle" data-i18n="rxTitle">Prescription</h2>
           <p class="hint" data-i18n="rxActionsSub">Apply them in order from the top.</p>
@@ -1608,67 +2096,102 @@
       </div>
       </div>
     </section>
+  </div>
 
-    <!-- Optional tester code / manual drawer -->
-    <details id="advanced" class="card detailsCard">
-      <summary>
-        <span data-i18n="advancedTitle">Have a tester code?</span>
-        <span class="summaryRight">
-          <span id="testerDot" class="dot" aria-hidden="true"></span>
-          <span class="chevron" aria-hidden="true"></span>
-        </span>
-      </summary>
-      <div class="detailsBody">
-        <p class="hint" style="margin-top:0;" data-i18n="advancedSub">You can diagnose for free without a code. A tester code adds a 30-day pass with a higher daily limit on this device.</p>
-        <div id="testerStateNote" class="status info"></div>
-
-        <div class="field">
-          <label for="testerCode" data-i18n="testerCodeLabel">Tester code</label>
-          <div class="inlineRow">
-            <input id="testerCode" type="text" placeholder="SNAP-XXXX-XXXX" data-i18n-placeholder="testerCodePlaceholder" autocapitalize="characters" autocomplete="off" spellcheck="false">
-            <button id="redeemBtn" type="button" class="btn" data-i18n="redeemBtn">Redeem</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="testerEmail" data-i18n="emailLabel">Email (optional)</label>
-          <input id="testerEmail" type="email" placeholder="you@example.com" data-i18n-placeholder="emailPlaceholder" autocomplete="email" autocapitalize="off" spellcheck="false">
-        </div>
-
-        <div id="redeemStatus" class="status hidden" role="alert" aria-live="polite"></div>
-
-        <div class="divider"></div>
-
-        <div class="field">
-          <label for="adminKey" data-i18n="adminKeyLabel">Admin key (optional)</label>
-          <input id="adminKey" type="password" placeholder="X-Admin-Key" data-i18n-placeholder="adminKeyPlaceholder" autocomplete="off" spellcheck="false">
-        </div>
-        <p class="small" data-i18n="adminKeyHint">Enter an admin key or activate a tester pass to unlock service-manual options.</p>
-
-        <div id="manualFields" class="manualFields hidden">
-          <div class="manualHead" data-i18n="manualSectionTitle">Manual context (optional)</div>
-          <div class="field">
-            <label for="manualDocId" data-i18n="manualDocLabel">Manual document ID</label>
-            <input id="manualDocId" type="text" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off" autocapitalize="off" spellcheck="false">
-          </div>
-          <div class="field">
-            <label for="manualContext" data-i18n="manualCtxLabel">Manual excerpt text</label>
-            <textarea id="manualContext" rows="3"></textarea>
-          </div>
-          <p class="small" data-i18n="manualHint">Sent with the diagnosis request. Leave blank to diagnose without a manual.</p>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="field">
-          <label data-i18n="deviceIdLabel">Device ID (X-Device-Id)</label>
-          <div id="deviceIdText" class="deviceIdText mono">—</div>
-          <p class="small" data-i18n="deviceIdHint">Stored in this browser and linked to your tester pass.</p>
-        </div>
+  <!-- More / settings bottom sheet (⋯) -->
+  <div id="moreSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="moreSheetTitle">
+    <div id="moreSheetBackdrop" class="sheetBackdrop"></div>
+    <div class="sheetPanel" role="document">
+      <div class="sheetGrabber" aria-hidden="true"></div>
+      <div class="sheetHead">
+        <span id="moreSheetTitle" class="sheetTitle" data-i18n="moreTitle">More</span>
+        <button id="moreCloseBtn" type="button" class="btn ghost small" data-i18n="pdfModalClose">Close</button>
       </div>
-    </details>
+      <div class="sheetBody">
+        <div class="sheetStatusRow">
+          <div id="planBadge" class="pill neutral" data-i18n="planFree">Free mode</div>
+          <span id="quotaText" class="quotaText"></span>
+        </div>
+        <div class="sheetLinkRow">
+          <a class="homeLink sheetLink" href="/" data-i18n="homeLink">Landing</a>
+        </div>
+        
+        <div id="workLogBar" class="workLogBar sheetWorkLog">
+                  <button id="workLogExportBtn" type="button" class="btn small">작업 이력 엑셀 저장 (0건)</button>
+                  <button id="workLogClearBtn" type="button" class="btn ghost danger small hidden">이력 초기화</button>
+                </div>
 
-    <p class="footerNote" data-i18n="footerNote">Photos and text are sent to the PartSnap API only to run manual matching, translation and diagnosis.</p>
+        <div class="divider"></div>
+        <div class="field">
+          <label for="libSearch" data-i18n="libSearchLabel">Search inside all manuals (optional)</label>
+          <input id="libSearch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="libSearchPlaceholder" placeholder="부품명 · 커넥터 · 밸브 · 에러코드">
+        </div>
+        <div id="libSearchResults" class="libList"></div>
+        <div class="divider"></div>
+        
+        <details id="advanced" class="sheetDetails">
+              <summary>
+                <span data-i18n="advancedTitle">Have a tester code?</span>
+                <span class="summaryRight">
+                  <span id="testerDot" class="dot" aria-hidden="true"></span>
+                  <span class="chevron" aria-hidden="true"></span>
+                </span>
+              </summary>
+              <div class="detailsBody">
+                <p class="hint" style="margin-top:0;" data-i18n="advancedSub">You can diagnose for free without a code. A tester code adds a 30-day pass with a higher daily limit on this device.</p>
+                <div id="testerStateNote" class="status info"></div>
+        
+                <div class="field">
+                  <label for="testerCode" data-i18n="testerCodeLabel">Tester code</label>
+                  <div class="inlineRow">
+                    <input id="testerCode" type="text" placeholder="SNAP-XXXX-XXXX" data-i18n-placeholder="testerCodePlaceholder" autocapitalize="characters" autocomplete="off" spellcheck="false">
+                    <button id="redeemBtn" type="button" class="btn" data-i18n="redeemBtn">Redeem</button>
+                  </div>
+                </div>
+        
+                <div class="field">
+                  <label for="testerEmail" data-i18n="emailLabel">Email (optional)</label>
+                  <input id="testerEmail" type="email" placeholder="you@example.com" data-i18n-placeholder="emailPlaceholder" autocomplete="email" autocapitalize="off" spellcheck="false">
+                </div>
+        
+                <div id="redeemStatus" class="status hidden" role="alert" aria-live="polite"></div>
+        
+                <div class="divider"></div>
+        
+                <div class="field">
+                  <label for="adminKey" data-i18n="adminKeyLabel">Admin key (optional)</label>
+                  <input id="adminKey" type="password" placeholder="X-Admin-Key" data-i18n-placeholder="adminKeyPlaceholder" autocomplete="off" spellcheck="false">
+                </div>
+                <p class="small" data-i18n="adminKeyHint">Enter an admin key or activate a tester pass to unlock service-manual options.</p>
+        
+                <div id="manualFields" class="manualFields hidden">
+                  <div class="manualHead" data-i18n="manualSectionTitle">Manual context (optional)</div>
+                  <div class="field">
+                    <label for="manualDocId" data-i18n="manualDocLabel">Manual document ID</label>
+                    <input id="manualDocId" type="text" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  </div>
+                  <div class="field">
+                    <label for="manualContext" data-i18n="manualCtxLabel">Manual excerpt text</label>
+                    <textarea id="manualContext" rows="3"></textarea>
+                  </div>
+                  <p class="small" data-i18n="manualHint">Sent with the diagnosis request. Leave blank to diagnose without a manual.</p>
+                </div>
+        
+                <div class="divider"></div>
+        
+                <div class="field">
+                  <label data-i18n="deviceIdLabel">Device ID (X-Device-Id)</label>
+                  <div id="deviceIdText" class="deviceIdText mono">—</div>
+                  <p class="small" data-i18n="deviceIdHint">Stored in this browser and linked to your tester pass.</p>
+                </div>
+              </div>
+            </details>
+
+        <p class="small" data-i18n="libLocalNote">Saved only in this browser · never uploaded</p>
+        <p class="footerNote" data-i18n="footerNote">Photos and text are sent to the PartSnap API only to run manual matching, translation and diagnosis.</p>
+        <div class="sheetPrivacy"><a href="/privacy">개인정보처리방침 · Privacy Policy</a></div>
+      </div>
+    </div>
   </div>
 
   <!-- PDF page viewer modal -->
@@ -1721,6 +2244,16 @@
           pageTitle: "PartSnap — Field Install Manuals · Photo Part Match · Instant Translation",
           brandSub: "Manual · Photo Match · Translate",
           planFree: "Free mode",
+          tabHome: "Home",
+          tileAddPdf: "Add PDF",
+          tileManuals: "Manuals",
+          tilePhotoMatch: "Photo Match",
+          tileChecklist: "Checklist",
+          tileDiagnosis: "Diagnosis",
+          tileWorkLog: "Work Log",
+          homeRecent: "Recent manuals",
+          optionalFields: "Manual input (optional)",
+          moreTitle: "More",
           planTester: "Tester pass",
           quotaFree: "No code needed · {count} run(s) today in this browser",
           quotaTester: "Tester pass active · {days} day(s) left",
@@ -1883,11 +2416,11 @@
           tabDiagnosis: "🔧 Diagnosis",
           libTitle: "Installation Manual Library",
           libHint: "Upload a PDF manual once and it stays saved in this browser. Tap the manual in the list, take a photo, and the matching manual page opens right away with translation overlay.",
-          libAddLabel: "📄 Add manual PDF (multiple files allowed)",
-          libEmpty: "No saved manuals yet. Upload an installation manual PDF above. Once saved, tap it in the list whenever you need it.",
-          libSearchLabel: "🔎 Search inside all manuals (optional)",
+          libAddLabel: "Add PDF",
+          libEmpty: "No manuals yet. Add a PDF above.",
+          libSearchLabel: "Search manual contents",
           libSearchPlaceholder: "part name · connector · valve · error code",
-          libLocalNote: "Manual files and extracted text are stored only in this browser (IndexedDB) on this device. They are not uploaded to the server.",
+          libLocalNote: "Saved only in this browser · never uploaded",
           libReadingFile: "Reading {name}…",
           libReading: "Reading PDF… {current} / {total} pages",
           libSaved: "Saved to this browser: {name} ({pages} pages)",
@@ -1955,6 +2488,16 @@
           pageTitle: "PartSnap — 현장 설치 매뉴얼 · 사진 부위 매칭 · 즉시 번역",
           brandSub: "매뉴얼 · 사진 매칭 · 번역",
           planFree: "무료 체험",
+          tabHome: "홈",
+          tileAddPdf: "PDF 추가",
+          tileManuals: "매뉴얼",
+          tilePhotoMatch: "사진 찾기",
+          tileChecklist: "체크리스트",
+          tileDiagnosis: "고장 진단",
+          tileWorkLog: "작업 이력",
+          homeRecent: "최근 매뉴얼",
+          optionalFields: "직접 입력 (선택)",
+          moreTitle: "더보기",
           planTester: "테스터 패스",
           quotaFree: "코드 없이 바로 사용 · 오늘 이 브라우저에서 {count}회 사용",
           quotaTester: "테스터 패스 활성 · {days}일 남음",
@@ -2117,11 +2660,11 @@
           tabDiagnosis: "🔧 고장 진단",
           libTitle: "설치 매뉴얼 보관함",
           libHint: "PDF 매뉴얼을 한 번 올리면 이 브라우저에 저장됩니다. 목록에서 매뉴얼을 클릭하고 사진을 찍으면 그 부위의 매뉴얼 페이지와 번역이 바로 열립니다.",
-          libAddLabel: "📄 매뉴얼 PDF 추가 (여러 개 선택 가능)",
-          libEmpty: "아직 저장된 매뉴얼이 없습니다. 위에서 설치 매뉴얼 PDF를 올려 주세요. 한 번 올리면 다음부터는 목록에서 바로 클릭해 씁니다.",
-          libSearchLabel: "🔎 보관함 전체에서 내용 검색 (선택)",
+          libAddLabel: "PDF 추가",
+          libEmpty: "아직 매뉴얼이 없어요. 위에서 PDF를 추가해 보세요.",
+          libSearchLabel: "매뉴얼 내용 검색",
           libSearchPlaceholder: "부품명 · 커넥터 · 밸브 · 에러코드",
-          libLocalNote: "매뉴얼 파일과 추출한 텍스트는 이 기기 브라우저(IndexedDB)에만 저장됩니다. 서버로 업로드되지 않습니다.",
+          libLocalNote: "이 기기 브라우저에만 저장 · 서버로 전송 안 됨",
           libReadingFile: "{name} 읽는 중…",
           libReading: "PDF 읽는 중… {current} / {total}페이지",
           libSaved: "이 브라우저에 저장됨: {name} ({pages}페이지)",
@@ -2187,6 +2730,16 @@
           pageTitle: "PartSnap — 現場設置マニュアル · 写真部品マッチング · 即時翻訳",
           brandSub: "マニュアル · 写真マッチング · 翻訳",
           planFree: "無料モード",
+          tabHome: "ホーム",
+          tileAddPdf: "PDFを追加",
+          tileManuals: "マニュアル",
+          tilePhotoMatch: "写真で探す",
+          tileChecklist: "チェックリスト",
+          tileDiagnosis: "故障診断",
+          tileWorkLog: "作業履歴",
+          homeRecent: "最近のマニュアル",
+          optionalFields: "手動で入力（任意）",
+          moreTitle: "その他",
           planTester: "テスターパス",
           quotaFree: "コード不要 · 本日このブラウザで{count}回利用可能",
           quotaTester: "テスターパス有効 · 残り{days}日",
@@ -2349,11 +2902,11 @@
           tabDiagnosis: "🔧 故障診断",
           libTitle: "設置マニュアル保管庫",
           libHint: "PDFマニュアルを一度アップロードすると、このブラウザに保存されます。一覧でマニュアルをクリックして写真を撮ると、その部位のマニュアルページと翻訳がすぐに表示されます。",
-          libAddLabel: "📄 マニュアルPDFを追加（複数選択可）",
-          libEmpty: "保存されたマニュアルはまだありません。上から設置マニュアルPDFをアップロードしてください。一度保存すれば、次回から一覧でクリックするだけです。",
-          libSearchLabel: "🔎 保管庫全体から内容を検索（任意）",
+          libAddLabel: "PDFを追加",
+          libEmpty: "マニュアルはまだありません。上からPDFを追加してください。",
+          libSearchLabel: "マニュアル内容を検索",
           libSearchPlaceholder: "部品名 · コネクタ · バルブ · エラーコード",
-          libLocalNote: "マニュアルファイルと抽出したテキストは、この端末のブラウザ（IndexedDB）にのみ保存されます。サーバーにはアップロードされません。",
+          libLocalNote: "この端末のブラウザにのみ保存 · サーバー送信なし",
           libReadingFile: "{name} を読み込み中…",
           libReading: "PDFを読み込み中… {current} / {total}ページ",
           libSaved: "このブラウザに保存しました: {name}（{pages}ページ）",
@@ -2423,6 +2976,16 @@
           pageTitle: "PartSnap — 现场安装手册 · 照片部件匹配 · 即时翻译",
           brandSub: "手册 · 照片匹配 · 翻译",
           planFree: "免费模式",
+          tabHome: "首页",
+          tileAddPdf: "添加 PDF",
+          tileManuals: "手册",
+          tilePhotoMatch: "拍照查找",
+          tileChecklist: "检查清单",
+          tileDiagnosis: "故障诊断",
+          tileWorkLog: "作业记录",
+          homeRecent: "最近的手册",
+          optionalFields: "手动输入（可选）",
+          moreTitle: "更多",
           planTester: "测试通行证",
           quotaFree: "无需代码 · 今天此浏览器可用 {count} 次",
           quotaTester: "测试通行证已激活 · 剩余 {days} 天",
@@ -2585,11 +3148,11 @@
           tabDiagnosis: "🔧 故障诊断",
           libTitle: "安装手册库",
           libHint: "上传一次 PDF 手册后就会保存在此浏览器中。在列表中点击手册并拍照，即可立即打开对应部位的页面并显示翻译。",
-          libAddLabel: "📄 添加手册 PDF（可多选）",
-          libEmpty: "还没有保存的手册。请在上方上传安装手册 PDF。保存一次后，下次直接点击列表即可使用。",
-          libSearchLabel: "🔎 在整个手册库中搜索内容（可选）",
+          libAddLabel: "添加 PDF",
+          libEmpty: "还没有手册。请在上方添加 PDF。",
+          libSearchLabel: "搜索手册内容",
           libSearchPlaceholder: "部件名 · 连接器 · 阀门 · 错误代码",
-          libLocalNote: "手册文件和提取的文本仅保存在此设备的浏览器（IndexedDB）中，不会上传到服务器。",
+          libLocalNote: "仅保存在此浏览器 · 不上传服务器",
           libReadingFile: "正在读取 {name}…",
           libReading: "正在读取 PDF… 第 {current} / {total} 页",
           libSaved: "已保存到此浏览器：{name}（{pages} 页）",
@@ -2657,6 +3220,16 @@
           pageTitle: "PartSnap — 現場安裝手冊 · 照片零件比對 · 即時翻譯",
           brandSub: "手冊 · 照片比對 · 翻譯",
           planFree: "免費模式",
+          tabHome: "首頁",
+          tileAddPdf: "新增 PDF",
+          tileManuals: "手冊",
+          tilePhotoMatch: "拍照尋找",
+          tileChecklist: "檢查清單",
+          tileDiagnosis: "故障診斷",
+          tileWorkLog: "作業紀錄",
+          homeRecent: "最近的手冊",
+          optionalFields: "手動輸入（選填）",
+          moreTitle: "更多",
           planTester: "測試通行證",
           quotaFree: "免代碼 · 今天此瀏覽器可用 {count} 次",
           quotaTester: "測試通行證啟用中 · 剩餘 {days} 天",
@@ -2819,11 +3392,11 @@
           tabDiagnosis: "🔧 故障診斷",
           libTitle: "安裝手冊庫",
           libHint: "上傳一次 PDF 手冊後就會儲存在此瀏覽器中。在清單中點選手冊並拍照，即可立即開啟對應部位的頁面並顯示翻譯。",
-          libAddLabel: "📄 新增手冊 PDF（可多選）",
-          libEmpty: "尚未儲存任何手冊。請在上方上傳安裝手冊 PDF。儲存一次後，之後直接點選清單即可使用。",
-          libSearchLabel: "🔎 在整個手冊庫搜尋內容（選填）",
+          libAddLabel: "新增 PDF",
+          libEmpty: "還沒有手冊。請在上方新增 PDF。",
+          libSearchLabel: "搜尋手冊內容",
           libSearchPlaceholder: "零件名稱 · 連接器 · 閥門 · 錯誤代碼",
-          libLocalNote: "手冊檔案與擷取的文字只儲存在此裝置的瀏覽器（IndexedDB）中，不會上傳至伺服器。",
+          libLocalNote: "只儲存在此瀏覽器 · 不上傳伺服器",
           libReadingFile: "正在讀取 {name}…",
           libReading: "正在讀取 PDF… 第 {current} / {total} 頁",
           libSaved: "已儲存至此瀏覽器：{name}（{pages} 頁）",
@@ -2889,6 +3462,16 @@
           pageTitle: "PartSnap — Manuales de instalación en campo · Coincidencia de piezas por foto · Traducción instantánea",
           brandSub: "Manual · Coincidencia por foto · Traducción",
           planFree: "Modo gratuito",
+          tabHome: "Inicio",
+          tileAddPdf: "Añadir PDF",
+          tileManuals: "Manuales",
+          tilePhotoMatch: "Buscar por foto",
+          tileChecklist: "Lista",
+          tileDiagnosis: "Diagnóstico",
+          tileWorkLog: "Historial",
+          homeRecent: "Manuales recientes",
+          optionalFields: "Entrada manual (opcional)",
+          moreTitle: "Más",
           planTester: "Pase de prueba",
           quotaFree: "Sin código · {count} uso(s) hoy en este navegador",
           quotaTester: "Pase de prueba activo · {days} día(s) restante(s)",
@@ -3051,11 +3634,11 @@
           tabDiagnosis: "🔧 Diagnóstico",
           libTitle: "Biblioteca de manuales de instalación",
           libHint: "Sube un manual PDF una vez y queda guardado en este navegador. Toca el manual en la lista, haz una foto y la página correspondiente se abre al instante con la traducción superpuesta.",
-          libAddLabel: "📄 Añadir manual PDF (varios archivos permitidos)",
-          libEmpty: "Aún no hay manuales guardados. Sube arriba un PDF de manual de instalación. Una vez guardado, tócalo en la lista cuando lo necesites.",
-          libSearchLabel: "🔎 Buscar dentro de todos los manuales (opcional)",
+          libAddLabel: "Añadir PDF",
+          libEmpty: "Aún no hay manuales. Añade un PDF arriba.",
+          libSearchLabel: "Buscar en el contenido",
           libSearchPlaceholder: "nombre de pieza · conector · válvula · código de error",
-          libLocalNote: "Los archivos de manual y el texto extraído se guardan solo en este navegador (IndexedDB) de este dispositivo. No se suben al servidor.",
+          libLocalNote: "Solo en este navegador · nunca se sube",
           libReadingFile: "Leyendo {name}…",
           libReading: "Leyendo PDF… {current} / {total} páginas",
           libSaved: "Guardado en este navegador: {name} ({pages} páginas)",
@@ -3123,6 +3706,16 @@
           pageTitle: "PartSnap — Installationshandbücher für den Außendienst · Foto-Teilevergleich · Sofortübersetzung",
           brandSub: "Handbuch · Fotovergleich · Übersetzung",
           planFree: "Gratismodus",
+          tabHome: "Start",
+          tileAddPdf: "PDF hinzufügen",
+          tileManuals: "Handbücher",
+          tilePhotoMatch: "Foto-Suche",
+          tileChecklist: "Checkliste",
+          tileDiagnosis: "Diagnose",
+          tileWorkLog: "Arbeitsprotokoll",
+          homeRecent: "Letzte Handbücher",
+          optionalFields: "Manuell eingeben (optional)",
+          moreTitle: "Mehr",
           planTester: "Tester-Pass",
           quotaFree: "Kein Code nötig · {count} Nutzung(en) heute in diesem Browser",
           quotaTester: "Tester-Pass aktiv · noch {days} Tag(e)",
@@ -3285,11 +3878,11 @@
           tabDiagnosis: "🔧 Fehlerdiagnose",
           libTitle: "Installationshandbuch-Bibliothek",
           libHint: "Laden Sie ein PDF-Handbuch einmal hoch, und es bleibt in diesem Browser gespeichert. Tippen Sie das Handbuch in der Liste an, machen Sie ein Foto, und die passende Handbuchseite öffnet sich sofort mit eingeblendeter Übersetzung.",
-          libAddLabel: "📄 Handbuch-PDF hinzufügen (mehrere Dateien möglich)",
-          libEmpty: "Noch keine Handbücher gespeichert. Laden Sie oben ein Installationshandbuch als PDF hoch. Nach dem Speichern tippen Sie es in der Liste an, wann immer Sie es brauchen.",
-          libSearchLabel: "🔎 In allen Handbüchern suchen (optional)",
+          libAddLabel: "PDF hinzufügen",
+          libEmpty: "Noch keine Handbücher. Fügen Sie oben ein PDF hinzu.",
+          libSearchLabel: "Inhalt durchsuchen",
           libSearchPlaceholder: "Teilename · Stecker · Ventil · Fehlercode",
-          libLocalNote: "Handbuchdateien und extrahierter Text werden nur in diesem Browser (IndexedDB) auf diesem Gerät gespeichert. Sie werden nicht auf den Server hochgeladen.",
+          libLocalNote: "Nur in diesem Browser gespeichert · kein Upload",
           libReadingFile: "{name} wird gelesen…",
           libReading: "PDF wird gelesen… {current} / {total} Seiten",
           libSaved: "In diesem Browser gespeichert: {name} ({pages} Seiten)",
@@ -3357,6 +3950,16 @@
           pageTitle: "PartSnap — Manuels d'installation sur le terrain · Correspondance de pièces par photo · Traduction instantanée",
           brandSub: "Manuel · Correspondance photo · Traduction",
           planFree: "Mode gratuit",
+          tabHome: "Accueil",
+          tileAddPdf: "Ajouter PDF",
+          tileManuals: "Manuels",
+          tilePhotoMatch: "Photo-recherche",
+          tileChecklist: "Liste",
+          tileDiagnosis: "Diagnostic",
+          tileWorkLog: "Historique",
+          homeRecent: "Manuels récents",
+          optionalFields: "Saisie manuelle (facultatif)",
+          moreTitle: "Plus",
           planTester: "Pass testeur",
           quotaFree: "Sans code · {count} utilisation(s) aujourd'hui dans ce navigateur",
           quotaTester: "Pass testeur actif · {days} jour(s) restant(s)",
@@ -3519,11 +4122,11 @@
           tabDiagnosis: "🔧 Diagnostic de panne",
           libTitle: "Bibliothèque de manuels d'installation",
           libHint: "Envoyez un manuel PDF une fois et il reste enregistré dans ce navigateur. Appuyez sur le manuel dans la liste, prenez une photo, et la page correspondante s'ouvre aussitôt avec la traduction superposée.",
-          libAddLabel: "📄 Ajouter un manuel PDF (plusieurs fichiers possibles)",
-          libEmpty: "Aucun manuel enregistré pour l'instant. Envoyez un PDF de manuel d'installation ci-dessus. Une fois enregistré, appuyez dessus dans la liste quand vous en avez besoin.",
-          libSearchLabel: "🔎 Rechercher dans tous les manuels (facultatif)",
+          libAddLabel: "Ajouter PDF",
+          libEmpty: "Aucun manuel pour l'instant. Ajoutez un PDF ci-dessus.",
+          libSearchLabel: "Rechercher dans le contenu",
           libSearchPlaceholder: "nom de pièce · connecteur · vanne · code d'erreur",
-          libLocalNote: "Les fichiers de manuel et le texte extrait sont stockés uniquement dans ce navigateur (IndexedDB) sur cet appareil. Ils ne sont pas envoyés au serveur.",
+          libLocalNote: "Enregistré dans ce navigateur uniquement · jamais envoyé",
           libReadingFile: "Lecture de {name}…",
           libReading: "Lecture du PDF… {current} / {total} pages",
           libSaved: "Enregistré dans ce navigateur : {name} ({pages} pages)",
@@ -3591,6 +4194,16 @@
           pageTitle: "PartSnap — Manuais de instalação em campo · Correspondência de peças por foto · Tradução instantânea",
           brandSub: "Manual · Correspondência por foto · Tradução",
           planFree: "Modo gratuito",
+          tabHome: "Início",
+          tileAddPdf: "Adicionar PDF",
+          tileManuals: "Manuais",
+          tilePhotoMatch: "Buscar por foto",
+          tileChecklist: "Checklist",
+          tileDiagnosis: "Diagnóstico",
+          tileWorkLog: "Histórico",
+          homeRecent: "Manuais recentes",
+          optionalFields: "Entrada manual (opcional)",
+          moreTitle: "Mais",
           planTester: "Passe de testador",
           quotaFree: "Sem código · {count} uso(s) hoje neste navegador",
           quotaTester: "Passe de testador ativo · {days} dia(s) restante(s)",
@@ -3753,11 +4366,11 @@
           tabDiagnosis: "🔧 Diagnóstico de falha",
           libTitle: "Biblioteca de manuais de instalação",
           libHint: "Envie um manual em PDF uma vez e ele fica salvo neste navegador. Toque no manual da lista, tire uma foto e a página correspondente abre na hora com a tradução sobreposta.",
-          libAddLabel: "📄 Adicionar manual PDF (vários arquivos permitidos)",
-          libEmpty: "Nenhum manual salvo ainda. Envie acima um PDF de manual de instalação. Depois de salvo, toque nele na lista sempre que precisar.",
-          libSearchLabel: "🔎 Pesquisar em todos os manuais (opcional)",
+          libAddLabel: "Adicionar PDF",
+          libEmpty: "Nenhum manual ainda. Adicione um PDF acima.",
+          libSearchLabel: "Buscar no conteúdo",
           libSearchPlaceholder: "nome da peça · conector · válvula · código de erro",
-          libLocalNote: "Os arquivos de manual e o texto extraído ficam armazenados apenas neste navegador (IndexedDB) neste dispositivo. Não são enviados ao servidor.",
+          libLocalNote: "Salvo só neste navegador · nunca enviado",
           libReadingFile: "Lendo {name}…",
           libReading: "Lendo PDF… {current} / {total} páginas",
           libSaved: "Salvo neste navegador: {name} ({pages} páginas)",
@@ -3825,6 +4438,16 @@
           pageTitle: "PartSnap — Manuali di installazione sul campo · Corrispondenza ricambi da foto · Traduzione istantanea",
           brandSub: "Manuale · Corrispondenza foto · Traduzione",
           planFree: "Modalità gratuita",
+          tabHome: "Home",
+          tileAddPdf: "Aggiungi PDF",
+          tileManuals: "Manuali",
+          tilePhotoMatch: "Trova da foto",
+          tileChecklist: "Checklist",
+          tileDiagnosis: "Diagnosi",
+          tileWorkLog: "Cronologia",
+          homeRecent: "Manuali recenti",
+          optionalFields: "Inserimento manuale (opzionale)",
+          moreTitle: "Altro",
           planTester: "Pass tester",
           quotaFree: "Nessun codice · {count} utilizzo/i oggi in questo browser",
           quotaTester: "Pass tester attivo · {days} giorno/i rimanente/i",
@@ -3987,11 +4610,11 @@
           tabDiagnosis: "🔧 Diagnosi guasti",
           libTitle: "Libreria dei manuali di installazione",
           libHint: "Carica una volta un manuale PDF e resterà salvato in questo browser. Tocca il manuale nell'elenco, scatta una foto e la pagina corrispondente si apre subito con la traduzione sovrapposta.",
-          libAddLabel: "📄 Aggiungi manuale PDF (più file consentiti)",
-          libEmpty: "Nessun manuale salvato. Carica sopra un PDF di manuale di installazione. Una volta salvato, toccalo nell'elenco quando ti serve.",
-          libSearchLabel: "🔎 Cerca in tutti i manuali (facoltativo)",
+          libAddLabel: "Aggiungi PDF",
+          libEmpty: "Nessun manuale ancora. Aggiungi un PDF sopra.",
+          libSearchLabel: "Cerca nel contenuto",
           libSearchPlaceholder: "nome ricambio · connettore · valvola · codice errore",
-          libLocalNote: "I file dei manuali e il testo estratto sono memorizzati solo in questo browser (IndexedDB) su questo dispositivo. Non vengono caricati sul server.",
+          libLocalNote: "Salvato solo in questo browser · mai caricato",
           libReadingFile: "Lettura di {name}…",
           libReading: "Lettura PDF… {current} / {total} pagine",
           libSaved: "Salvato in questo browser: {name} ({pages} pagine)",
@@ -4059,6 +4682,16 @@
           pageTitle: "PartSnap — Hướng dẫn lắp đặt hiện trường · Đối chiếu linh kiện bằng ảnh · Dịch tức thì",
           brandSub: "Hướng dẫn · Đối chiếu ảnh · Dịch thuật",
           planFree: "Chế độ miễn phí",
+          tabHome: "Trang chính",
+          tileAddPdf: "Thêm PDF",
+          tileManuals: "Hướng dẫn",
+          tilePhotoMatch: "Tìm theo ảnh",
+          tileChecklist: "Danh sách",
+          tileDiagnosis: "Chẩn đoán",
+          tileWorkLog: "Lịch sử",
+          homeRecent: "Hướng dẫn gần đây",
+          optionalFields: "Nhập thủ công (tùy chọn)",
+          moreTitle: "Thêm",
           planTester: "Thẻ tester",
           quotaFree: "Không cần mã · {count} lượt hôm nay trên trình duyệt này",
           quotaTester: "Thẻ tester đang hoạt động · còn {days} ngày",
@@ -4221,11 +4854,11 @@
           tabDiagnosis: "🔧 Chẩn đoán sự cố",
           libTitle: "Thư viện hướng dẫn lắp đặt",
           libHint: "Tải lên một lần hướng dẫn PDF và nó được lưu trong trình duyệt này. Nhấn vào hướng dẫn trong danh sách, chụp ảnh, trang hướng dẫn tương ứng sẽ mở ngay kèm bản dịch chồng lên.",
-          libAddLabel: "📄 Thêm hướng dẫn PDF (có thể chọn nhiều tệp)",
-          libEmpty: "Chưa có hướng dẫn nào được lưu. Hãy tải lên PDF hướng dẫn lắp đặt ở trên. Sau khi lưu một lần, lần sau chỉ cần nhấn vào trong danh sách.",
-          libSearchLabel: "🔎 Tìm nội dung trong toàn bộ hướng dẫn (tùy chọn)",
+          libAddLabel: "Thêm PDF",
+          libEmpty: "Chưa có hướng dẫn nào. Hãy thêm PDF ở trên.",
+          libSearchLabel: "Tìm trong nội dung",
           libSearchPlaceholder: "tên linh kiện · đầu nối · van · mã lỗi",
-          libLocalNote: "Tệp hướng dẫn và văn bản trích xuất chỉ được lưu trong trình duyệt (IndexedDB) trên thiết bị này. Không được tải lên máy chủ.",
+          libLocalNote: "Chỉ lưu trong trình duyệt này · không tải lên máy chủ",
           libReadingFile: "Đang đọc {name}…",
           libReading: "Đang đọc PDF… {current} / {total} trang",
           libSaved: "Đã lưu trong trình duyệt này: {name} ({pages} trang)",
@@ -4293,6 +4926,16 @@
           pageTitle: "PartSnap — คู่มือติดตั้งภาคสนาม · จับคู่ชิ้นส่วนด้วยรูปถ่าย · แปลทันที",
           brandSub: "คู่มือ · จับคู่ด้วยรูป · แปลภาษา",
           planFree: "โหมดฟรี",
+          tabHome: "หน้าแรก",
+          tileAddPdf: "เพิ่ม PDF",
+          tileManuals: "คู่มือ",
+          tilePhotoMatch: "ค้นหาด้วยภาพ",
+          tileChecklist: "เช็กลิสต์",
+          tileDiagnosis: "วินิจฉัย",
+          tileWorkLog: "ประวัติงาน",
+          homeRecent: "คู่มือล่าสุด",
+          optionalFields: "กรอกเอง (ไม่บังคับ)",
+          moreTitle: "เพิ่มเติม",
           planTester: "บัตรทดสอบ",
           quotaFree: "ไม่ต้องใช้โค้ด · วันนี้ใช้ได้ {count} ครั้งในเบราว์เซอร์นี้",
           quotaTester: "บัตรทดสอบใช้งานอยู่ · เหลืออีก {days} วัน",
@@ -4455,11 +5098,11 @@
           tabDiagnosis: "🔧 วินิจฉัยอาการขัดข้อง",
           libTitle: "คลังคู่มือการติดตั้ง",
           libHint: "อัปโหลดคู่มือ PDF ครั้งเดียวแล้วจะถูกเก็บไว้ในเบราว์เซอร์นี้ คลิกคู่มือในรายการและถ่ายรูป หน้าคู่มือของส่วนนั้นพร้อมคำแปลจะเปิดขึ้นทันที",
-          libAddLabel: "📄 เพิ่มคู่มือ PDF (เลือกได้หลายไฟล์)",
-          libEmpty: "ยังไม่มีคู่มือที่บันทึกไว้ โปรดอัปโหลด PDF คู่มือการติดตั้งด้านบน เมื่อบันทึกแล้วครั้งต่อไปเพียงคลิกในรายการ",
-          libSearchLabel: "🔎 ค้นหาเนื้อหาในคลังคู่มือทั้งหมด (ไม่บังคับ)",
+          libAddLabel: "เพิ่ม PDF",
+          libEmpty: "ยังไม่มีคู่มือ โปรดเพิ่ม PDF ด้านบน",
+          libSearchLabel: "ค้นหาเนื้อหา",
           libSearchPlaceholder: "ชื่อชิ้นส่วน · ขั้วต่อ · วาล์ว · รหัสข้อผิดพลาด",
-          libLocalNote: "ไฟล์คู่มือและข้อความที่ดึงได้ถูกเก็บไว้ในเบราว์เซอร์ (IndexedDB) บนอุปกรณ์นี้เท่านั้น ไม่ได้อัปโหลดไปยังเซิร์ฟเวอร์",
+          libLocalNote: "บันทึกในเบราว์เซอร์นี้เท่านั้น · ไม่อัปโหลด",
           libReadingFile: "กำลังอ่าน {name}…",
           libReading: "กำลังอ่าน PDF… {current} / {total} หน้า",
           libSaved: "บันทึกในเบราว์เซอร์นี้แล้ว: {name} ({pages} หน้า)",
@@ -4527,6 +5170,16 @@
           pageTitle: "PartSnap — Manual Instalasi Lapangan · Pencocokan Komponen via Foto · Terjemahan Instan",
           brandSub: "Manual · Cocokkan Foto · Terjemahan",
           planFree: "Mode gratis",
+          tabHome: "Beranda",
+          tileAddPdf: "Tambah PDF",
+          tileManuals: "Manual",
+          tilePhotoMatch: "Cari via foto",
+          tileChecklist: "Daftar periksa",
+          tileDiagnosis: "Diagnosis",
+          tileWorkLog: "Riwayat kerja",
+          homeRecent: "Manual terbaru",
+          optionalFields: "Isi manual (opsional)",
+          moreTitle: "Lainnya",
           planTester: "Tiket penguji",
           quotaFree: "Tanpa kode · {count} kali hari ini di browser ini",
           quotaTester: "Tiket penguji aktif · sisa {days} hari",
@@ -4689,11 +5342,11 @@
           tabDiagnosis: "🔧 Diagnosis kerusakan",
           libTitle: "Pustaka manual instalasi",
           libHint: "Unggah manual PDF sekali dan tersimpan di browser ini. Ketuk manual dalam daftar, ambil foto, dan halaman manual yang cocok langsung terbuka dengan terjemahan menimpa.",
-          libAddLabel: "📄 Tambah manual PDF (bisa banyak berkas)",
-          libEmpty: "Belum ada manual tersimpan. Unggah PDF manual instalasi di atas. Setelah tersimpan, ketuk saja dalam daftar kapan pun diperlukan.",
-          libSearchLabel: "🔎 Cari isi di semua manual (opsional)",
+          libAddLabel: "Tambah PDF",
+          libEmpty: "Belum ada manual. Tambahkan PDF di atas.",
+          libSearchLabel: "Cari isi manual",
           libSearchPlaceholder: "nama komponen · konektor · katup · kode galat",
-          libLocalNote: "Berkas manual dan teks yang diekstrak disimpan hanya di browser (IndexedDB) pada perangkat ini. Tidak diunggah ke server.",
+          libLocalNote: "Hanya tersimpan di browser ini · tidak diunggah",
           libReadingFile: "Membaca {name}…",
           libReading: "Membaca PDF… {current} / {total} halaman",
           libSaved: "Tersimpan di browser ini: {name} ({pages} halaman)",
@@ -4761,6 +5414,16 @@
           pageTitle: "PartSnap — أدلة التركيب الميداني · مطابقة القطع بالصور · ترجمة فورية",
           brandSub: "دليل · مطابقة بالصورة · ترجمة",
           planFree: "الوضع المجاني",
+          tabHome: "الرئيسية",
+          tileAddPdf: "إضافة PDF",
+          tileManuals: "الأدلة",
+          tilePhotoMatch: "بحث بالصورة",
+          tileChecklist: "قائمة التحقق",
+          tileDiagnosis: "التشخيص",
+          tileWorkLog: "سجل العمل",
+          homeRecent: "الأدلة الأخيرة",
+          optionalFields: "إدخال يدوي (اختياري)",
+          moreTitle: "المزيد",
           planTester: "تصريح المختبر",
           quotaFree: "بدون رمز · {count} استخدام اليوم في هذا المتصفح",
           quotaTester: "تصريح المختبر مفعّل · متبقٍ {days} يوم",
@@ -4923,11 +5586,11 @@
           tabDiagnosis: "🔧 تشخيص الأعطال",
           libTitle: "مكتبة أدلة التركيب",
           libHint: "ارفع دليل PDF مرة واحدة وسيبقى محفوظًا في هذا المتصفح. اضغط الدليل في القائمة والتقط صورة، وستُفتح صفحة الدليل المطابقة فورًا مع الترجمة المتراكبة.",
-          libAddLabel: "📄 إضافة دليل PDF (يمكن اختيار عدة ملفات)",
-          libEmpty: "لا توجد أدلة محفوظة بعد. ارفع ملف PDF لدليل التركيب أعلاه. بعد الحفظ مرة واحدة، اضغطه في القائمة متى شئت.",
-          libSearchLabel: "🔎 البحث في محتوى جميع الأدلة (اختياري)",
+          libAddLabel: "إضافة PDF",
+          libEmpty: "لا توجد أدلة بعد. أضف ملف PDF أعلاه.",
+          libSearchLabel: "البحث في المحتوى",
           libSearchPlaceholder: "اسم القطعة · الموصل · الصمام · رمز الخطأ",
-          libLocalNote: "تُحفظ ملفات الأدلة والنص المستخرج في متصفح هذا الجهاز (IndexedDB) فقط. ولا تُرفع إلى الخادم.",
+          libLocalNote: "يُحفظ في هذا المتصفح فقط · لا يُرفع إلى الخادم",
           libReadingFile: "جارٍ قراءة {name}…",
           libReading: "جارٍ قراءة PDF… {current} / {total} صفحة",
           libSaved: "تم الحفظ في هذا المتصفح: {name} ({pages} صفحة)",
@@ -4995,6 +5658,16 @@
           pageTitle: "PartSnap — Руководства по монтажу на объекте · Подбор деталей по фото · Мгновенный перевод",
           brandSub: "Руководство · Подбор по фото · Перевод",
           planFree: "Бесплатный режим",
+          tabHome: "Главная",
+          tileAddPdf: "Добавить PDF",
+          tileManuals: "Руководства",
+          tilePhotoMatch: "Поиск по фото",
+          tileChecklist: "Чек-лист",
+          tileDiagnosis: "Диагностика",
+          tileWorkLog: "История работ",
+          homeRecent: "Недавние руководства",
+          optionalFields: "Ввести вручную (необязательно)",
+          moreTitle: "Ещё",
           planTester: "Тестовый пропуск",
           quotaFree: "Без кода · {count} запуск(ов) сегодня в этом браузере",
           quotaTester: "Тестовый пропуск активен · осталось {days} дн.",
@@ -5157,11 +5830,11 @@
           tabDiagnosis: "🔧 Диагностика неисправностей",
           libTitle: "Библиотека руководств по монтажу",
           libHint: "Загрузите руководство PDF один раз, и оно сохранится в этом браузере. Нажмите на руководство в списке, сделайте фото, и подходящая страница сразу откроется с наложенным переводом.",
-          libAddLabel: "📄 Добавить руководство PDF (можно несколько файлов)",
-          libEmpty: "Сохранённых руководств пока нет. Загрузите выше PDF руководства по монтажу. После сохранения просто нажимайте на него в списке при необходимости.",
-          libSearchLabel: "🔎 Поиск по всем руководствам (необязательно)",
+          libAddLabel: "Добавить PDF",
+          libEmpty: "Руководств пока нет. Добавьте PDF выше.",
+          libSearchLabel: "Поиск по содержанию",
           libSearchPlaceholder: "название детали · разъём · клапан · код ошибки",
-          libLocalNote: "Файлы руководств и извлечённый текст хранятся только в этом браузере (IndexedDB) на этом устройстве. Они не загружаются на сервер.",
+          libLocalNote: "Хранится только в этом браузере · не загружается на сервер",
           libReadingFile: "Чтение {name}…",
           libReading: "Чтение PDF… {current} / {total} стр.",
           libSaved: "Сохранено в этом браузере: {name} ({pages} стр.)",
@@ -5229,6 +5902,16 @@
           pageTitle: "PartSnap — फ़ील्ड इंस्टॉलेशन मैनुअल · फ़ोटो से पार्ट मिलान · तुरंत अनुवाद",
           brandSub: "मैनुअल · फ़ोटो मिलान · अनुवाद",
           planFree: "मुफ़्त मोड",
+          tabHome: "होम",
+          tileAddPdf: "PDF जोड़ें",
+          tileManuals: "मैनुअल",
+          tilePhotoMatch: "फ़ोटो से खोजें",
+          tileChecklist: "चेकलिस्ट",
+          tileDiagnosis: "ख़राबी निदान",
+          tileWorkLog: "कार्य इतिहास",
+          homeRecent: "हाल के मैनुअल",
+          optionalFields: "मैन्युअल रूप से भरें (वैकल्पिक)",
+          moreTitle: "अधिक",
           planTester: "टेस्टर पास",
           quotaFree: "कोड की ज़रूरत नहीं · आज इस ब्राउज़र में {count} बार",
           quotaTester: "टेस्टर पास सक्रिय · {days} दिन शेष",
@@ -5391,11 +6074,11 @@
           tabDiagnosis: "🔧 ख़राबी निदान",
           libTitle: "इंस्टॉलेशन मैनुअल संग्रह",
           libHint: "PDF मैनुअल एक बार अपलोड करें और वह इस ब्राउज़र में सहेजा रहेगा। सूची में मैनुअल पर टैप करें, फ़ोटो लें, और उस हिस्से का मैनुअल पृष्ठ अनुवाद के साथ तुरंत खुल जाएगा।",
-          libAddLabel: "📄 मैनुअल PDF जोड़ें (कई फ़ाइलें चुन सकते हैं)",
-          libEmpty: "अभी कोई मैनुअल सहेजा नहीं गया। ऊपर से इंस्टॉलेशन मैनुअल PDF अपलोड करें। एक बार सहेजने के बाद अगली बार सूची में सीधे क्लिक करें।",
-          libSearchLabel: "🔎 पूरे संग्रह में सामग्री खोजें (वैकल्पिक)",
+          libAddLabel: "PDF जोड़ें",
+          libEmpty: "अभी कोई मैनुअल नहीं। ऊपर से PDF जोड़ें।",
+          libSearchLabel: "सामग्री खोजें",
           libSearchPlaceholder: "पार्ट का नाम · कनेक्टर · वाल्व · त्रुटि कोड",
-          libLocalNote: "मैनुअल फ़ाइलें और निकाला गया टेक्स्ट केवल इस डिवाइस के ब्राउज़र (IndexedDB) में सहेजे जाते हैं। सर्वर पर अपलोड नहीं होते।",
+          libLocalNote: "केवल इस ब्राउज़र में सहेजा जाता है · सर्वर पर अपलोड नहीं",
           libReadingFile: "{name} पढ़ी जा रही है…",
           libReading: "PDF पढ़ी जा रही है… {current} / {total} पृष्ठ",
           libSaved: "इस ब्राउज़र में सहेजा गया: {name} ({pages} पृष्ठ)",
@@ -5463,6 +6146,16 @@
           pageTitle: "PartSnap — Saha Kurulum Kılavuzları · Fotoğraftan Parça Eşleştirme · Anında Çeviri",
           brandSub: "Kılavuz · Fotoğraf Eşleştirme · Çeviri",
           planFree: "Ücretsiz mod",
+          tabHome: "Ana sayfa",
+          tileAddPdf: "PDF ekle",
+          tileManuals: "Kılavuzlar",
+          tilePhotoMatch: "Fotoğrafla bul",
+          tileChecklist: "Kontrol listesi",
+          tileDiagnosis: "Arıza tanısı",
+          tileWorkLog: "İş geçmişi",
+          homeRecent: "Son kılavuzlar",
+          optionalFields: "Elle girin (isteğe bağlı)",
+          moreTitle: "Daha fazla",
           planTester: "Testçi geçişi",
           quotaFree: "Kod gerekmez · bugün bu tarayıcıda {count} kullanım",
           quotaTester: "Testçi geçişi etkin · {days} gün kaldı",
@@ -5625,11 +6318,11 @@
           tabDiagnosis: "🔧 Arıza tanısı",
           libTitle: "Kurulum kılavuzu kütüphanesi",
           libHint: "Bir PDF kılavuzu bir kez yükleyin, bu tarayıcıda kayıtlı kalır. Listedeki kılavuza dokunun, fotoğraf çekin; o bölümün kılavuz sayfası çeviri katmanıyla hemen açılır.",
-          libAddLabel: "📄 Kılavuz PDF ekle (birden fazla dosya seçilebilir)",
-          libEmpty: "Henüz kayıtlı kılavuz yok. Yukarıdan bir kurulum kılavuzu PDF'i yükleyin. Bir kez kaydedildiğinde, ihtiyaç duyduğunuzda listeden dokunmanız yeterli.",
-          libSearchLabel: "🔎 Tüm kılavuzların içinde ara (isteğe bağlı)",
+          libAddLabel: "PDF ekle",
+          libEmpty: "Henüz kılavuz yok. Yukarıdan bir PDF ekleyin.",
+          libSearchLabel: "İçerikte ara",
           libSearchPlaceholder: "parça adı · konektör · valf · hata kodu",
-          libLocalNote: "Kılavuz dosyaları ve çıkarılan metin yalnızca bu cihazın tarayıcısında (IndexedDB) saklanır. Sunucuya yüklenmez.",
+          libLocalNote: "Yalnızca bu tarayıcıda saklanır · sunucuya yüklenmez",
           libReadingFile: "{name} okunuyor…",
           libReading: "PDF okunuyor… {current} / {total} sayfa",
           libSaved: "Bu tarayıcıya kaydedildi: {name} ({pages} sayfa)",
@@ -5697,6 +6390,16 @@
           pageTitle: "PartSnap — Instrukcje montażu w terenie · Dopasowanie części ze zdjęcia · Natychmiastowe tłumaczenie",
           brandSub: "Instrukcja · Dopasowanie ze zdjęcia · Tłumaczenie",
           planFree: "Tryb darmowy",
+          tabHome: "Start",
+          tileAddPdf: "Dodaj PDF",
+          tileManuals: "Instrukcje",
+          tilePhotoMatch: "Szukaj ze zdjęcia",
+          tileChecklist: "Lista kontrolna",
+          tileDiagnosis: "Diagnoza",
+          tileWorkLog: "Historia pracy",
+          homeRecent: "Ostatnie instrukcje",
+          optionalFields: "Wpisz ręcznie (opcjonalnie)",
+          moreTitle: "Więcej",
           planTester: "Przepustka testera",
           quotaFree: "Bez kodu · {count} użycie/użycia dziś w tej przeglądarce",
           quotaTester: "Przepustka testera aktywna · pozostało {days} dni",
@@ -5859,11 +6562,11 @@
           tabDiagnosis: "🔧 Diagnoza usterek",
           libTitle: "Biblioteka instrukcji montażu",
           libHint: "Prześlij instrukcję PDF raz, a zostanie zapisana w tej przeglądarce. Kliknij instrukcję na liście, zrób zdjęcie, a pasująca strona otworzy się od razu z nałożonym tłumaczeniem.",
-          libAddLabel: "📄 Dodaj instrukcję PDF (można wybrać wiele plików)",
-          libEmpty: "Brak zapisanych instrukcji. Prześlij powyżej PDF instrukcji montażu. Po zapisaniu klikaj go na liście, kiedy będzie potrzebny.",
-          libSearchLabel: "🔎 Szukaj we wszystkich instrukcjach (opcjonalnie)",
+          libAddLabel: "Dodaj PDF",
+          libEmpty: "Brak instrukcji. Dodaj PDF powyżej.",
+          libSearchLabel: "Szukaj w treści",
           libSearchPlaceholder: "nazwa części · złącze · zawór · kod błędu",
-          libLocalNote: "Pliki instrukcji i wyodrębniony tekst są przechowywane tylko w tej przeglądarce (IndexedDB) na tym urządzeniu. Nie są wysyłane na serwer.",
+          libLocalNote: "Zapisywane tylko w tej przeglądarce · bez wysyłania na serwer",
           libReadingFile: "Czytanie {name}…",
           libReading: "Czytanie PDF… {current} / {total} stron",
           libSaved: "Zapisano w tej przeglądarce: {name} ({pages} stron)",
@@ -5931,6 +6634,16 @@
           pageTitle: "PartSnap — Installatiehandleidingen voor het veld · Onderdeelherkenning via foto · Directe vertaling",
           brandSub: "Handleiding · Fotovergelijking · Vertaling",
           planFree: "Gratis modus",
+          tabHome: "Start",
+          tileAddPdf: "PDF toevoegen",
+          tileManuals: "Handleidingen",
+          tilePhotoMatch: "Zoek via foto",
+          tileChecklist: "Checklist",
+          tileDiagnosis: "Diagnose",
+          tileWorkLog: "Werklogboek",
+          homeRecent: "Recente handleidingen",
+          optionalFields: "Handmatig invullen (optioneel)",
+          moreTitle: "Meer",
           planTester: "Testerpas",
           quotaFree: "Geen code nodig · {count} keer vandaag in deze browser",
           quotaTester: "Testerpas actief · nog {days} dag(en)",
@@ -6093,11 +6806,11 @@
           tabDiagnosis: "🔧 Storingdiagnose",
           libTitle: "Bibliotheek met installatiehandleidingen",
           libHint: "Upload een PDF-handleiding één keer en deze blijft in deze browser opgeslagen. Tik op de handleiding in de lijst, maak een foto, en de bijpassende handleidingspagina opent direct met vertaling eroverheen.",
-          libAddLabel: "📄 Handleiding-PDF toevoegen (meerdere bestanden mogelijk)",
-          libEmpty: "Nog geen handleidingen opgeslagen. Upload hierboven een PDF van een installatiehandleiding. Eenmaal opgeslagen, tik je er in de lijst op wanneer je het nodig hebt.",
-          libSearchLabel: "🔎 In alle handleidingen zoeken (optioneel)",
+          libAddLabel: "PDF toevoegen",
+          libEmpty: "Nog geen handleidingen. Voeg hierboven een PDF toe.",
+          libSearchLabel: "Zoek in inhoud",
           libSearchPlaceholder: "onderdeelnaam · connector · klep · foutcode",
-          libLocalNote: "Handleidingsbestanden en geëxtraheerde tekst worden alleen in deze browser (IndexedDB) op dit apparaat opgeslagen. Ze worden niet naar de server geüpload.",
+          libLocalNote: "Alleen in deze browser opgeslagen · niet geüpload",
           libReadingFile: "{name} lezen…",
           libReading: "PDF lezen… {current} / {total} pagina's",
           libSaved: "Opgeslagen in deze browser: {name} ({pages} pagina's)",
@@ -6465,7 +7178,7 @@
       const state = {
         step: 0,
         view: "diagnosis",
-        tab: "library",
+        tab: "home",
         checklistManualId: null,
         checklistReturnTab: "library",
         selectedManualId: null,
@@ -6560,6 +7273,9 @@
         if (text !== undefined && text !== null) node.textContent = String(text);
         return node;
       }
+
+      // White document glyph used inside the blue squircle icon of each manual row.
+      const LIB_DOC_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>';
 
       function detectLang() {
         try {
@@ -6833,17 +7549,23 @@
       }
 
       function renderStepVisibility() {
-        const tab = state.tab || "library";
+        const tab = state.tab || "home";
         state.view = tab === "checklist" ? "checklist" : "diagnosis";
         const stepper = document.getElementById("stepper");
         if (stepper) stepper.classList.toggle("hidden", tab !== "diagnosis");
         ["step0", "step1", "step2"].forEach(function (id, idx) {
           document.getElementById(id).classList.toggle("hidden", tab !== "diagnosis" || state.step !== idx);
         });
+        const home = document.getElementById("homeView");
+        if (home) home.classList.toggle("hidden", tab !== "home");
         const lib = document.getElementById("libraryView");
         if (lib) lib.classList.toggle("hidden", tab !== "library");
         const check = document.getElementById("checklistView");
         if (check) check.classList.toggle("hidden", tab !== "checklist");
+        const homeBack = document.getElementById("homeBackBtn");
+        if (homeBack) homeBack.classList.toggle("hidden", tab === "home");
+        const brand = document.querySelector(".topbar .brand");
+        if (brand) brand.classList.toggle("hidden", tab !== "home");
         const tabs = document.getElementById("appTabs");
         if (tabs) {
           tabs.querySelectorAll("button[data-tab]").forEach(function (btn) {
@@ -7194,6 +7916,7 @@
       }
 
       function renderAll() {
+        renderHome();
         renderStepper();
         renderStepVisibility();
         renderLibrary();
@@ -9439,7 +10162,7 @@
       // ---------- PartSnap: tabs ----------
 
       function switchTab(tab) {
-        if (tab !== "library" && tab !== "checklist" && tab !== "diagnosis") tab = "library";
+        if (tab !== "home" && tab !== "library" && tab !== "checklist" && tab !== "diagnosis") tab = "home";
         const changed = state.tab !== tab;
         state.tab = tab;
         state.view = tab === "checklist" ? "checklist" : "diagnosis";
@@ -9448,6 +10171,38 @@
         if (changed) {
           try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
         }
+      }
+
+      // ---------- Home launcher (iOS tile grid) ----------
+
+      function renderHome() {
+        const wrap = document.getElementById("homeRecent");
+        const list = document.getElementById("homeRecentList");
+        if (!wrap || !list) return;
+        list.innerHTML = "";
+        const manuals = (state.library.manuals || []).slice(0, 2);
+        wrap.classList.toggle("hidden", manuals.length === 0);
+        manuals.forEach(function (manual) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "recentChip";
+          const ic = el("span", "recentChipIcon");
+          ic.setAttribute("aria-hidden", "true");
+          ic.innerHTML = LIB_DOC_SVG.replace('width="19" height="19"', 'width="14" height="14"');
+          chip.appendChild(ic);
+          chip.appendChild(el("span", "recentChipName", manual.name));
+          chip.addEventListener("click", function () {
+            selectLibraryManual(manual.id);
+            switchTab("library");
+          });
+          list.appendChild(chip);
+        });
+      }
+
+      function openPhotoMatchView() {
+        const manuals = state.library.manuals || [];
+        if (!state.selectedManualId && manuals.length) selectLibraryManual(manuals[0].id);
+        switchTab("library");
       }
 
       // ---------- PartSnap: IndexedDB manual library ----------
@@ -9846,6 +10601,7 @@
 
       function renderLibrary() {
         renderLibStatus();
+        renderHome();
         const listWrap = document.getElementById("libList");
         const empty = document.getElementById("libEmpty");
         if (!listWrap) return;
@@ -9858,9 +10614,14 @@
           card.type = "button";
           card.className = "libItem" + (selected ? " selected" : "");
           card.setAttribute("data-manual-id", manual.id);
-          const top = el("div", "libItemTop");
-          const left = document.createElement("div");
-          left.appendChild(el("div", "libName", manual.name));
+          const rowIcon = el("span", "libItemIcon");
+          rowIcon.setAttribute("aria-hidden", "true");
+          rowIcon.innerHTML = LIB_DOC_SVG;
+          card.appendChild(rowIcon);
+          const main = el("span", "libItemMain");
+          const top = el("span", "libItemTop");
+          const left = el("span", "libItemText");
+          left.appendChild(el("span", "libName", manual.name));
           const metaParts = [
             fmt(t("libMeta"), {
               pages: manual.pageCount || 0,
@@ -9870,17 +10631,18 @@
             fmt(t("libAddedOn"), { date: formatLibDate(manual.addedAt) })
           ];
           if (manual.indexedDocId) metaParts.push(t("libIndexBadge"));
-          left.appendChild(el("div", "libMeta", metaParts.join(" · ")));
+          left.appendChild(el("span", "libMeta", metaParts.join(" · ")));
           top.appendChild(left);
           top.appendChild(el("span", "libTapHint", selected ? "✓" : t("libTapHint")));
-          card.appendChild(top);
+          main.appendChild(top);
           if (manual.keywords && manual.keywords.length) {
             const kw = el("div", "libKeywords");
             manual.keywords.slice(0, 8).forEach(function (word) {
               kw.appendChild(el("span", "libKeyword", word));
             });
-            card.appendChild(kw);
+            main.appendChild(kw);
           }
+          card.appendChild(main);
           card.addEventListener("click", function () { selectLibraryManual(manual.id); });
           listWrap.appendChild(card);
         });
@@ -10636,7 +11398,13 @@
         panel.innerHTML = "";
 
         const head = el("div", "selectedHead");
+        const headMain = el("div", "selectedHeadMain");
+        const selIcon = el("span", "libItemIcon");
+        selIcon.setAttribute("aria-hidden", "true");
+        selIcon.innerHTML = LIB_DOC_SVG;
+        headMain.appendChild(selIcon);
         const headText = document.createElement("div");
+        headText.className = "selectedHeadText";
         headText.appendChild(el("div", "selectedKicker", t("selectedKicker")));
         headText.appendChild(el("div", "selectedName", manual.name));
         headText.appendChild(el("div", "libMeta", fmt(t("libMeta"), {
@@ -10644,7 +11412,8 @@
           textPages: manual.textPages ? manual.textPages : t("libTextPagesNone"),
           size: formatLibSize(manual.size)
         })));
-        head.appendChild(headText);
+        headMain.appendChild(headText);
+        head.appendChild(headMain);
         const closeBtn = document.createElement("button");
         closeBtn.type = "button";
         closeBtn.className = "btn ghost small";
@@ -11466,8 +12235,30 @@
           libPdfPicker.addEventListener("click", function () { libPdfInput.click(); });
         }
         if (libPdfInput) {
-          libPdfInput.addEventListener("change", function () { handleLibraryPdfFiles(libPdfInput); });
+          libPdfInput.addEventListener("change", function () {
+            handleLibraryPdfFiles(libPdfInput);
+            if (state.tab === "home") switchTab("library");
+          });
         }
+
+        // Home launcher tiles
+        const tileAddPdf = document.getElementById("tileAddPdf");
+        if (tileAddPdf) tileAddPdf.addEventListener("click", function () {
+          const input = document.getElementById("libPdfInput");
+          if (input) input.click();
+        });
+        const tileManuals = document.getElementById("tileManuals");
+        if (tileManuals) tileManuals.addEventListener("click", function () { switchTab("library"); });
+        const tilePhotoMatch = document.getElementById("tilePhotoMatch");
+        if (tilePhotoMatch) tilePhotoMatch.addEventListener("click", openPhotoMatchView);
+        const tileChecklist = document.getElementById("tileChecklist");
+        if (tileChecklist) tileChecklist.addEventListener("click", function () { switchTab("checklist"); });
+        const tileDiagnosis = document.getElementById("tileDiagnosis");
+        if (tileDiagnosis) tileDiagnosis.addEventListener("click", function () { switchTab("diagnosis"); });
+        const tileWorkLog = document.getElementById("tileWorkLog");
+        if (tileWorkLog) tileWorkLog.addEventListener("click", function () { openMoreSheet(); });
+        const homeBackBtn = document.getElementById("homeBackBtn");
+        if (homeBackBtn) homeBackBtn.addEventListener("click", function () { switchTab("home"); });
         const libSearch = document.getElementById("libSearch");
         if (libSearch) {
           libSearch.addEventListener("input", function () {
@@ -11601,6 +12392,35 @@
             redeemTesterCode();
           }
         });
+
+        // ⋯ more / settings bottom sheet
+        const moreBtn = document.getElementById("moreBtn");
+        const moreSheet = document.getElementById("moreSheet");
+        const moreBackdrop = document.getElementById("moreSheetBackdrop");
+        const moreCloseBtn = document.getElementById("moreCloseBtn");
+        if (moreBtn) moreBtn.addEventListener("click", openMoreSheet);
+        if (moreBackdrop) moreBackdrop.addEventListener("click", closeMoreSheet);
+        if (moreCloseBtn) moreCloseBtn.addEventListener("click", closeMoreSheet);
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape" && moreSheet && !moreSheet.classList.contains("hidden") && !state.pdfViewer.open) {
+            ev.preventDefault();
+            closeMoreSheet();
+          }
+        });
+      }
+
+      function openMoreSheet() {
+        const sheet = document.getElementById("moreSheet");
+        if (!sheet) return;
+        sheet.classList.remove("hidden");
+        document.body.classList.add("sheetOpen");
+      }
+
+      function closeMoreSheet() {
+        const sheet = document.getElementById("moreSheet");
+        if (!sheet) return;
+        sheet.classList.add("hidden");
+        document.body.classList.remove("sheetOpen");
       }
 
       function init() {
@@ -11615,7 +12435,7 @@
         document.getElementById("adminKey").value = state.adminKey;
         try {
           const tabParam = (new URLSearchParams(window.location.search).get("tab") || "").toLowerCase();
-          if (tabParam === "diagnosis" || tabParam === "checklist" || tabParam === "library") {
+          if (tabParam === "home" || tabParam === "diagnosis" || tabParam === "checklist" || tabParam === "library") {
             state.tab = tabParam;
           }
         } catch (e) {}
@@ -11631,8 +12451,5 @@
       init();
     })();
   </script>
-  <div style="text-align:center;font-size:12px;color:#6B7078;padding:16px 0 24px;">
-    <a href="/privacy" style="color:#6B7078;">개인정보처리방침 · Privacy Policy</a>
-  </div>
 </body>
 </html>
