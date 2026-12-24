@@ -1274,7 +1274,7 @@
       box-sizing: border-box;
       overflow: hidden;
       padding: 0 1px;
-      background: rgba(255, 255, 255, 0.94);
+      background: #FFFFFF;
       color: #111827;
       font-family: inherit;
       font-weight: 500;
@@ -1285,6 +1285,26 @@
       overflow-wrap: anywhere;
       word-break: break-word;
     }
+    .figMark { position: absolute; box-sizing: border-box; border: 1.5px solid #B45309; border-radius: 3px; }
+    .figMark.is-active { border-width: 3px; background: rgba(245, 158, 11, 0.2); }
+    .figMark span, .figNum {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px;
+      background: #92400E; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 1;
+    }
+    .figMark span { position: absolute; top: -2px; right: calc(100% + 2px); min-width: 16px; height: 16px; font-size: 10px; }
+    .figPanel { flex: 0 1 auto; max-height: 36vh; overflow: auto; -webkit-overflow-scrolling: touch; padding: 2px 0; color: var(--text); font-size: 14px; line-height: 1.5; }
+    .figPanel p { margin: 0; color: var(--quiet); font-size: 13px; }
+    .figPanel p.is-error { color: var(--red-ink); }
+    .figList { list-style: none; margin: 10px 0 0; padding: 0; }
+    .figItem {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; width: 100%; min-height: 44px; padding: 10px 0;
+      border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+    }
+    .figItem[aria-pressed="true"] { background: var(--amber-bg); }
+    .figItem .figNum { grid-row: 1 / span 2; margin-top: 2px; }
+    .figItem b { font-weight: 700; overflow-wrap: anywhere; }
+    .figItem small { grid-column: 2; color: var(--quiet); font-size: 13px; overflow-wrap: anywhere; }
     .pdfModalStatus { padding: 24px 12px; text-align: center; font-size: 13px; font-weight: 500; color: var(--quiet); }
     .pdfModalControls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .pdfModalNav { display: flex; align-items: center; gap: 8px; }
@@ -2580,8 +2600,10 @@
         <div id="pdfCanvasWrap" class="pdfCanvasWrap hidden">
           <canvas id="pdfModalCanvas"></canvas>
           <div id="pdfOverlayLayer" class="pdfOverlayLayer hidden" aria-hidden="true"></div>
+          <div id="pdfFigureLayer" class="pdfOverlayLayer hidden" aria-hidden="true"></div>
         </div>
       </div>
+      <div id="pdfFigurePanel" class="figPanel hidden" role="status" aria-live="polite"></div>
       <div id="pdfModalControls" class="pdfModalControls">
         <div class="pdfModalNav">
           <button id="pdfPrevBtn" type="button" class="btn ghost small" data-i18n="pdfModalPrev">이전</button>
@@ -2594,6 +2616,7 @@
             <select id="pdfTargetLangSelect" class="targetLangSelect" aria-label="Translation language" title="Translation language"></select>
           </label>
           <button id="pdfTranslateBtn" type="button" class="btn primary small" data-i18n="pdfTranslateBtn">이 페이지 번역</button>
+          <button id="pdfFigureBtn" type="button" class="btn ghost small" aria-pressed="false" data-i18n="figBtn">그림도 번역</button>
           <button id="pdfZoomBtn" type="button" class="btn ghost small">확대</button>
         </div>
       </div>
@@ -2703,7 +2726,12 @@
           pdfTranslateShow: "📄 Show original",
           pdfTranslateBusy: "🌐 Translating…",
           pdfTranslateLoading: "Translating this page…",
-          pdfTranslateNoText: "This page appears to be a scanned image, so text translation is not available.",
+          pdfTranslateNoText: "This page has no text layer. Tap “Translate figures” to read it as a picture.",
+          figBtn: "Translate figures",
+          figHide: "Hide figure labels",
+          figLoading: "Reading the text in the figures…",
+          figEmpty: "No readable text was found in the figures on this page.",
+          figNote: "Read by AI from the picture. Check the original drawing before you install.",
           pdfTranslateEmpty: "No translation was returned for this page.",
           pdfTranslateFailed: "Could not translate this page. Please try again.",
           pdfTranslateRateLimit: "Daily page translation limit reached. Try again tomorrow or redeem a tester code.",
@@ -2947,7 +2975,12 @@
           pdfTranslateShow: "📄 원문 보기",
           pdfTranslateBusy: "🌐 번역 중…",
           pdfTranslateLoading: "이 페이지를 번역하는 중…",
-          pdfTranslateNoText: "이 페이지는 이미지 스캔이라 텍스트 번역이 어렵습니다.",
+          pdfTranslateNoText: "이 페이지에는 글자 정보가 없습니다. ‘그림도 번역’을 누르면 그림으로 읽어 번역합니다.",
+          figBtn: "그림도 번역",
+          figHide: "그림 번역 닫기",
+          figLoading: "그림 속 글자를 읽는 중…",
+          figEmpty: "이 페이지의 그림에서 읽을 수 있는 글자를 찾지 못했습니다.",
+          figNote: "AI가 그림을 보고 읽은 내용입니다. 설치 전에 원본 도면을 꼭 확인하세요.",
           pdfTranslateEmpty: "이 페이지의 번역 결과가 비어 있습니다.",
           pdfTranslateFailed: "이 페이지를 번역하지 못했습니다. 다시 시도해 주세요.",
           pdfTranslateRateLimit: "오늘 페이지 번역 한도에 도달했습니다. 내일 다시 시도하거나 테스터 코드를 등록해 주세요.",
@@ -3189,7 +3222,12 @@
           pdfTranslateShow: "📄 原文を表示",
           pdfTranslateBusy: "🌐 翻訳中…",
           pdfTranslateLoading: "このページを翻訳中…",
-          pdfTranslateNoText: "このページは画像スキャンのため、テキスト翻訳は利用できません。",
+          pdfTranslateNoText: "このページには文字情報がありません。「図も翻訳」を押すと画像として読み取ります。",
+          figBtn: "図も翻訳",
+          figHide: "図の翻訳を閉じる",
+          figLoading: "図の中の文字を読み取り中…",
+          figEmpty: "このページの図から読み取れる文字が見つかりませんでした。",
+          figNote: "AIが図から読み取った内容です。設置前に必ず元の図面を確認してください。",
           pdfTranslateEmpty: "このページの翻訳結果が空です。",
           pdfTranslateFailed: "このページを翻訳できませんでした。再度お試しください。",
           pdfTranslateRateLimit: "本日のページ翻訳上限に達しました。明日もう一度お試しいただくか、テスターコードを登録してください。",
@@ -3435,7 +3473,12 @@
           pdfTranslateShow: "📄 查看原文",
           pdfTranslateBusy: "🌐 翻译中…",
           pdfTranslateLoading: "正在翻译此页面…",
-          pdfTranslateNoText: "此页面是扫描图片，无法进行文字翻译。",
+          pdfTranslateNoText: "此页没有文字信息。点按“翻译图中文字”即可按图片识别。",
+          figBtn: "翻译图中文字",
+          figHide: "关闭图中翻译",
+          figLoading: "正在读取图中文字…",
+          figEmpty: "未在此页的图中找到可识别的文字。",
+          figNote: "以下内容由 AI 从图片中识别。安装前请务必核对原图。",
           pdfTranslateEmpty: "此页面没有返回翻译结果。",
           pdfTranslateFailed: "无法翻译此页面。请重试。",
           pdfTranslateRateLimit: "已达到今日页面翻译上限。请明天再试或兑换测试代码。",
@@ -3679,7 +3722,12 @@
           pdfTranslateShow: "📄 查看原文",
           pdfTranslateBusy: "🌐 翻譯中…",
           pdfTranslateLoading: "正在翻譯此頁面…",
-          pdfTranslateNoText: "此頁面是掃描圖片，無法進行文字翻譯。",
+          pdfTranslateNoText: "此頁沒有文字資訊。點選「翻譯圖中文字」即可以圖片方式辨識。",
+          figBtn: "翻譯圖中文字",
+          figHide: "關閉圖中翻譯",
+          figLoading: "正在讀取圖中文字…",
+          figEmpty: "未在此頁的圖中找到可辨識的文字。",
+          figNote: "以下內容由 AI 從圖片中辨識。安裝前請務必核對原圖。",
           pdfTranslateEmpty: "此頁面沒有傳回翻譯結果。",
           pdfTranslateFailed: "無法翻譯此頁面。請再試一次。",
           pdfTranslateRateLimit: "已達今日頁面翻譯上限。請明天再試或兌換測試代碼。",
@@ -3921,7 +3969,12 @@
           pdfTranslateShow: "📄 Ver original",
           pdfTranslateBusy: "🌐 Traduciendo…",
           pdfTranslateLoading: "Traduciendo esta página…",
-          pdfTranslateNoText: "Esta página parece una imagen escaneada, por lo que la traducción de texto no está disponible.",
+          pdfTranslateNoText: "Esta página no tiene capa de texto. Pulsa «Traducir figuras» para leerla como imagen.",
+          figBtn: "Traducir figuras",
+          figHide: "Ocultar figuras",
+          figLoading: "Leyendo el texto de las figuras…",
+          figEmpty: "No se encontró texto legible en las figuras de esta página.",
+          figNote: "Leído por IA a partir de la imagen. Comprueba el plano original antes de instalar.",
           pdfTranslateEmpty: "No se devolvió traducción para esta página.",
           pdfTranslateFailed: "No se pudo traducir esta página. Inténtalo de nuevo.",
           pdfTranslateRateLimit: "Se alcanzó el límite diario de traducción de páginas. Inténtalo mañana o canjea un código de prueba.",
@@ -4165,7 +4218,12 @@
           pdfTranslateShow: "📄 Original anzeigen",
           pdfTranslateBusy: "🌐 Wird übersetzt…",
           pdfTranslateLoading: "Diese Seite wird übersetzt…",
-          pdfTranslateNoText: "Diese Seite scheint ein Scanbild zu sein, daher ist keine Textübersetzung möglich.",
+          pdfTranslateNoText: "Diese Seite enthält keine Textebene. Tippen Sie auf „Bilder übersetzen“, um sie als Bild zu lesen.",
+          figBtn: "Bilder übersetzen",
+          figHide: "Bildtexte ausblenden",
+          figLoading: "Text in den Abbildungen wird gelesen…",
+          figEmpty: "In den Abbildungen dieser Seite wurde kein lesbarer Text gefunden.",
+          figNote: "Von KI aus dem Bild gelesen. Vor der Installation die Originalzeichnung prüfen.",
           pdfTranslateEmpty: "Für diese Seite wurde keine Übersetzung zurückgegeben.",
           pdfTranslateFailed: "Diese Seite konnte nicht übersetzt werden. Bitte versuchen Sie es erneut.",
           pdfTranslateRateLimit: "Tägliches Limit für Seitenübersetzungen erreicht. Versuchen Sie es morgen erneut oder lösen Sie einen Tester-Code ein.",
@@ -4409,7 +4467,12 @@
           pdfTranslateShow: "📄 Voir l'original",
           pdfTranslateBusy: "🌐 Traduction…",
           pdfTranslateLoading: "Traduction de cette page…",
-          pdfTranslateNoText: "Cette page semble être une image numérisée, la traduction du texte n'est donc pas disponible.",
+          pdfTranslateNoText: "Cette page n'a pas de couche de texte. Touchez « Traduire les figures » pour la lire comme image.",
+          figBtn: "Traduire les figures",
+          figHide: "Masquer les figures",
+          figLoading: "Lecture du texte des figures…",
+          figEmpty: "Aucun texte lisible n'a été trouvé dans les figures de cette page.",
+          figNote: "Lu par l'IA à partir de l'image. Vérifiez le plan original avant l'installation.",
           pdfTranslateEmpty: "Aucune traduction n'a été renvoyée pour cette page.",
           pdfTranslateFailed: "Impossible de traduire cette page. Veuillez réessayer.",
           pdfTranslateRateLimit: "Limite quotidienne de traduction de pages atteinte. Réessayez demain ou utilisez un code testeur.",
@@ -4653,7 +4716,12 @@
           pdfTranslateShow: "📄 Ver original",
           pdfTranslateBusy: "🌐 Traduzindo…",
           pdfTranslateLoading: "Traduzindo esta página…",
-          pdfTranslateNoText: "Esta página parece ser uma imagem digitalizada, portanto a tradução de texto não está disponível.",
+          pdfTranslateNoText: "Esta página não tem camada de texto. Toque em “Traduzir figuras” para lê-la como imagem.",
+          figBtn: "Traduzir figuras",
+          figHide: "Ocultar figuras",
+          figLoading: "Lendo o texto das figuras…",
+          figEmpty: "Nenhum texto legível foi encontrado nas figuras desta página.",
+          figNote: "Lido por IA a partir da imagem. Confira o desenho original antes de instalar.",
           pdfTranslateEmpty: "Nenhuma tradução foi retornada para esta página.",
           pdfTranslateFailed: "Não foi possível traduzir esta página. Tente novamente.",
           pdfTranslateRateLimit: "Limite diário de tradução de páginas atingido. Tente novamente amanhã ou resgate um código de testador.",
@@ -4897,7 +4965,12 @@
           pdfTranslateShow: "📄 Mostra originale",
           pdfTranslateBusy: "🌐 Traduzione…",
           pdfTranslateLoading: "Traduzione di questa pagina…",
-          pdfTranslateNoText: "Questa pagina sembra un'immagine scansionata, quindi la traduzione del testo non è disponibile.",
+          pdfTranslateNoText: "Questa pagina non ha un livello di testo. Tocca “Traduci figure” per leggerla come immagine.",
+          figBtn: "Traduci figure",
+          figHide: "Nascondi figure",
+          figLoading: "Lettura del testo nelle figure…",
+          figEmpty: "Nessun testo leggibile trovato nelle figure di questa pagina.",
+          figNote: "Letto dall'IA dall'immagine. Controlla il disegno originale prima dell'installazione.",
           pdfTranslateEmpty: "Nessuna traduzione restituita per questa pagina.",
           pdfTranslateFailed: "Impossibile tradurre questa pagina. Riprova.",
           pdfTranslateRateLimit: "Limite giornaliero di traduzione pagine raggiunto. Riprova domani o riscatta un codice tester.",
@@ -5141,7 +5214,12 @@
           pdfTranslateShow: "📄 Xem bản gốc",
           pdfTranslateBusy: "🌐 Đang dịch…",
           pdfTranslateLoading: "Đang dịch trang này…",
-          pdfTranslateNoText: "Trang này có vẻ là ảnh quét nên không thể dịch văn bản.",
+          pdfTranslateNoText: "Trang này không có lớp văn bản. Nhấn “Dịch cả hình” để đọc dưới dạng hình ảnh.",
+          figBtn: "Dịch cả hình",
+          figHide: "Ẩn bản dịch hình",
+          figLoading: "Đang đọc chữ trong hình…",
+          figEmpty: "Không tìm thấy chữ đọc được trong hình ở trang này.",
+          figNote: "AI đọc từ hình ảnh. Hãy kiểm tra bản vẽ gốc trước khi lắp đặt.",
           pdfTranslateEmpty: "Không có bản dịch nào cho trang này.",
           pdfTranslateFailed: "Không thể dịch trang này. Vui lòng thử lại.",
           pdfTranslateRateLimit: "Đã đạt giới hạn dịch trang trong ngày. Hãy thử lại vào ngày mai hoặc nhập mã tester.",
@@ -5385,7 +5463,12 @@
           pdfTranslateShow: "📄 ดูต้นฉบับ",
           pdfTranslateBusy: "🌐 กำลังแปล…",
           pdfTranslateLoading: "กำลังแปลหน้านี้…",
-          pdfTranslateNoText: "หน้านี้เป็นภาพสแกน จึงไม่สามารถแปลข้อความได้",
+          pdfTranslateNoText: "หน้านี้ไม่มีข้อมูลข้อความ แตะ “แปลข้อความในภาพ” เพื่ออ่านจากภาพ",
+          figBtn: "แปลข้อความในภาพ",
+          figHide: "ซ่อนคำแปลในภาพ",
+          figLoading: "กำลังอ่านข้อความในภาพ…",
+          figEmpty: "ไม่พบข้อความที่อ่านได้ในภาพของหน้านี้",
+          figNote: "AI อ่านจากภาพ โปรดตรวจสอบแบบต้นฉบับก่อนติดตั้ง",
           pdfTranslateEmpty: "ไม่มีผลการแปลสำหรับหน้านี้",
           pdfTranslateFailed: "แปลหน้านี้ไม่สำเร็จ โปรดลองอีกครั้ง",
           pdfTranslateRateLimit: "ถึงขีดจำกัดการแปลหน้าของวันนี้แล้ว ลองใหม่พรุ่งนี้หรือลงทะเบียนโค้ดทดสอบ",
@@ -5629,7 +5712,12 @@
           pdfTranslateShow: "📄 Lihat asli",
           pdfTranslateBusy: "🌐 Menerjemahkan…",
           pdfTranslateLoading: "Menerjemahkan halaman ini…",
-          pdfTranslateNoText: "Halaman ini tampaknya gambar hasil pindai, sehingga terjemahan teks tidak tersedia.",
+          pdfTranslateNoText: "Halaman ini tidak memiliki lapisan teks. Ketuk “Terjemahkan gambar” untuk membacanya sebagai gambar.",
+          figBtn: "Terjemahkan gambar",
+          figHide: "Sembunyikan gambar",
+          figLoading: "Membaca teks pada gambar…",
+          figEmpty: "Tidak ada teks yang terbaca pada gambar di halaman ini.",
+          figNote: "Dibaca oleh AI dari gambar. Periksa gambar asli sebelum pemasangan.",
           pdfTranslateEmpty: "Tidak ada terjemahan yang dikembalikan untuk halaman ini.",
           pdfTranslateFailed: "Tidak dapat menerjemahkan halaman ini. Coba lagi.",
           pdfTranslateRateLimit: "Batas harian terjemahan halaman tercapai. Coba lagi besok atau tukarkan kode penguji.",
@@ -5873,7 +5961,12 @@
           pdfTranslateShow: "📄 عرض الأصل",
           pdfTranslateBusy: "🌐 جارٍ الترجمة…",
           pdfTranslateLoading: "جارٍ ترجمة هذه الصفحة…",
-          pdfTranslateNoText: "تبدو هذه الصفحة صورة ممسوحة ضوئيًا، لذا لا تتوفر ترجمة النص.",
+          pdfTranslateNoText: "لا تحتوي هذه الصفحة على طبقة نص. اضغط «ترجمة نصوص الرسوم» لقراءتها كصورة.",
+          figBtn: "ترجمة نصوص الرسوم",
+          figHide: "إخفاء ترجمة الرسوم",
+          figLoading: "جارٍ قراءة النص في الرسوم…",
+          figEmpty: "لم يُعثر على نص مقروء في رسوم هذه الصفحة.",
+          figNote: "قرأه الذكاء الاصطناعي من الصورة. تحقّق من الرسم الأصلي قبل التركيب.",
           pdfTranslateEmpty: "لم تُرجَع ترجمة لهذه الصفحة.",
           pdfTranslateFailed: "تعذّرت ترجمة هذه الصفحة. يرجى المحاولة مرة أخرى.",
           pdfTranslateRateLimit: "تم بلوغ الحد اليومي لترجمة الصفحات. حاول غدًا أو استخدم رمز مختبر.",
@@ -6117,7 +6210,12 @@
           pdfTranslateShow: "📄 Показать оригинал",
           pdfTranslateBusy: "🌐 Перевод…",
           pdfTranslateLoading: "Перевод этой страницы…",
-          pdfTranslateNoText: "Эта страница, похоже, является отсканированным изображением, поэтому перевод текста недоступен.",
+          pdfTranslateNoText: "На этой странице нет текстового слоя. Нажмите «Перевести рисунки», чтобы прочитать её как изображение.",
+          figBtn: "Перевести рисунки",
+          figHide: "Скрыть перевод рисунков",
+          figLoading: "Чтение текста на рисунках…",
+          figEmpty: "На рисунках этой страницы не найден читаемый текст.",
+          figNote: "Прочитано ИИ с изображения. Перед монтажом сверьтесь с исходным чертежом.",
           pdfTranslateEmpty: "Перевод этой страницы не получен.",
           pdfTranslateFailed: "Не удалось перевести эту страницу. Повторите попытку.",
           pdfTranslateRateLimit: "Достигнут дневной лимит перевода страниц. Повторите попытку завтра или активируйте код тестировщика.",
@@ -6361,7 +6459,12 @@
           pdfTranslateShow: "📄 मूल दिखाएँ",
           pdfTranslateBusy: "🌐 अनुवाद हो रहा है…",
           pdfTranslateLoading: "इस पृष्ठ का अनुवाद हो रहा है…",
-          pdfTranslateNoText: "यह पृष्ठ स्कैन की गई इमेज लगता है, इसलिए टेक्स्ट अनुवाद उपलब्ध नहीं है।",
+          pdfTranslateNoText: "इस पृष्ठ में टेक्स्ट लेयर नहीं है। इसे चित्र के रूप में पढ़ने के लिए “चित्रों का अनुवाद” दबाएँ।",
+          figBtn: "चित्रों का अनुवाद",
+          figHide: "चित्र अनुवाद छिपाएँ",
+          figLoading: "चित्रों का टेक्स्ट पढ़ा जा रहा है…",
+          figEmpty: "इस पृष्ठ के चित्रों में पढ़ने योग्य टेक्स्ट नहीं मिला।",
+          figNote: "AI ने चित्र से पढ़ा है। इंस्टॉल करने से पहले मूल ड्रॉइंग ज़रूर जाँचें।",
           pdfTranslateEmpty: "इस पृष्ठ का अनुवाद नहीं मिला।",
           pdfTranslateFailed: "इस पृष्ठ का अनुवाद नहीं हो सका। कृपया फिर कोशिश करें।",
           pdfTranslateRateLimit: "आज की पृष्ठ अनुवाद सीमा पूरी हो गई है। कल फिर कोशिश करें या टेस्टर कोड दर्ज करें।",
@@ -6605,7 +6708,12 @@
           pdfTranslateShow: "📄 Orijinali göster",
           pdfTranslateBusy: "🌐 Çevriliyor…",
           pdfTranslateLoading: "Bu sayfa çevriliyor…",
-          pdfTranslateNoText: "Bu sayfa taranmış görsel gibi görünüyor, bu yüzden metin çevirisi kullanılamıyor.",
+          pdfTranslateNoText: "Bu sayfada metin katmanı yok. Görsel olarak okumak için “Şekilleri çevir”e dokunun.",
+          figBtn: "Şekilleri çevir",
+          figHide: "Şekil çevirisini gizle",
+          figLoading: "Şekillerdeki metin okunuyor…",
+          figEmpty: "Bu sayfadaki şekillerde okunabilir metin bulunamadı.",
+          figNote: "Yapay zekâ görselden okudu. Kurulumdan önce orijinal çizimi kontrol edin.",
           pdfTranslateEmpty: "Bu sayfa için çeviri döndürülmedi.",
           pdfTranslateFailed: "Bu sayfa çevrilemedi. Lütfen tekrar deneyin.",
           pdfTranslateRateLimit: "Günlük sayfa çeviri sınırına ulaşıldı. Yarın tekrar deneyin veya bir testçi kodu kullanın.",
@@ -6849,7 +6957,12 @@
           pdfTranslateShow: "📄 Pokaż oryginał",
           pdfTranslateBusy: "🌐 Tłumaczenie…",
           pdfTranslateLoading: "Tłumaczenie tej strony…",
-          pdfTranslateNoText: "Ta strona wygląda na zeskanowany obraz, więc tłumaczenie tekstu jest niedostępne.",
+          pdfTranslateNoText: "Ta strona nie ma warstwy tekstowej. Dotknij „Przetłumacz rysunki”, aby odczytać ją jako obraz.",
+          figBtn: "Przetłumacz rysunki",
+          figHide: "Ukryj tłumaczenie rysunków",
+          figLoading: "Odczytywanie tekstu z rysunków…",
+          figEmpty: "Na rysunkach tej strony nie znaleziono czytelnego tekstu.",
+          figNote: "Odczytane przez AI z obrazu. Przed montażem sprawdź oryginalny rysunek.",
           pdfTranslateEmpty: "Nie zwrócono tłumaczenia dla tej strony.",
           pdfTranslateFailed: "Nie udało się przetłumaczyć tej strony. Spróbuj ponownie.",
           pdfTranslateRateLimit: "Osiągnięto dzienny limit tłumaczenia stron. Spróbuj jutro lub użyj kodu testera.",
@@ -7093,7 +7206,12 @@
           pdfTranslateShow: "📄 Origineel tonen",
           pdfTranslateBusy: "🌐 Vertalen…",
           pdfTranslateLoading: "Deze pagina vertalen…",
-          pdfTranslateNoText: "Deze pagina lijkt een gescande afbeelding, dus tekstvertaling is niet beschikbaar.",
+          pdfTranslateNoText: "Deze pagina heeft geen tekstlaag. Tik op ‘Afbeeldingen vertalen’ om deze als afbeelding te lezen.",
+          figBtn: "Afbeeldingen vertalen",
+          figHide: "Vertaling verbergen",
+          figLoading: "Tekst in de afbeeldingen lezen…",
+          figEmpty: "Geen leesbare tekst gevonden in de afbeeldingen op deze pagina.",
+          figNote: "Door AI uit de afbeelding gelezen. Controleer de originele tekening vóór installatie.",
           pdfTranslateEmpty: "Er werd geen vertaling voor deze pagina teruggegeven.",
           pdfTranslateFailed: "Deze pagina kon niet worden vertaald. Probeer het opnieuw.",
           pdfTranslateRateLimit: "Daglimiet voor paginavetalingen bereikt. Probeer het morgen opnieuw of wissel een testercode in.",
@@ -7522,7 +7640,7 @@
       const PDFJS_VERSION = "3.11.174";
       const PDFJS_SCRIPT_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.min.js";
       const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.worker.min.js";
-      const MAX_TRANSLATE_BLOCKS = 120;
+      const MAX_TRANSLATE_BLOCKS = 200;
       const MAX_TRANSLATE_CHARS = 15000;
       const LIB_DB_NAME = "partsnap_library_v1";
       const LIB_DB_VERSION = 1;
@@ -7589,6 +7707,8 @@
         manualMsg: null,
         manualPdfDoc: null,
         manualPageTranslations: {},
+        figureCache: {},
+        pdfFigure: { open: false, page: null, locale: null, loading: false, labels: [], error: null, active: null, token: 0 },
         pdfBlockCache: {},
         pdfViewer: { open: false, page: 1, pendingPage: null, zoom: 1, scale: 1, pageBlocks: [], token: 0, renderTask: null, pendingAutoTranslate: null, manualName: "" },
         pdfTranslation: { open: false, page: null, locale: null, loading: false, blocks: [], keyTerms: [], msgKey: null, error: null, token: 0 },
@@ -9516,6 +9636,39 @@
         node.style.fontSize = Math.max(4, best).toFixed(2) + "px";
       }
 
+      // Cover the original with the page's own colour there, so a grey bar stays grey.
+      function matchPdfOverlayColor(node, block, scale) {
+        const canvas = pdfEl("pdfModalCanvas");
+        const ratio = canvas && canvas.clientWidth ? canvas.width / canvas.clientWidth : 1;
+        const px = function (n) { return Math.round(n * scale * ratio); };
+        const x = Math.max(0, px(block.x) - 2);
+        const y = Math.max(0, px(block.y) - 2);
+        const w = Math.min(canvas.width - x, px(block.w) + 4);
+        const h = Math.min(canvas.height - y, px(block.h) + 4);
+        if (w < 2 || h < 2) return;
+        let data;
+        try {
+          data = canvas.getContext("2d").getImageData(x, y, w, h).data;
+        } catch (e) {
+          return;
+        }
+        const count = {};
+        let best = null;
+        const add = function (cx, cy) {
+          const i = (cy * w + cx) * 4;
+          const key = (data[i] >> 3) + "," + (data[i + 1] >> 3) + "," + (data[i + 2] >> 3);
+          const c = count[key] || (count[key] = { n: 0, rgb: [data[i], data[i + 1], data[i + 2]] });
+          c.n += 1;
+          if (!best || c.n > best.n) best = c;
+        };
+        const step = Math.max(1, Math.floor(w / 80));
+        for (let cx = 0; cx < w; cx += step) { add(cx, 0); add(cx, h - 1); }
+        for (let cy = 0; cy < h; cy += 1) { add(0, cy); add(w - 1, cy); }
+        const c = best.rgb;
+        node.style.backgroundColor = "rgb(" + c.join(",") + ")";
+        node.style.color = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 < 125 ? "#FFFFFF" : "#111827";
+      }
+
       function renderPdfOverlay() {
         const layer = pdfEl("pdfOverlayLayer");
         if (!layer) return;
@@ -9549,11 +9702,13 @@
           if (typeof translated !== "string" || !translated.trim()) return;
           const box = document.createElement("div");
           box.className = "pdfOverlayBlock";
-          box.style.left = (block.x * scale).toFixed(2) + "px";
-          box.style.top = (block.y * scale).toFixed(2) + "px";
-          box.style.width = Math.max(1, block.w * scale).toFixed(2) + "px";
-          box.style.height = Math.max(1, block.h * scale).toFixed(2) + "px";
+          // A hair larger than the words, so slanted or tall letters do not peek out.
+          box.style.left = ((block.x - 0.5) * scale).toFixed(2) + "px";
+          box.style.top = ((block.y - 0.5) * scale).toFixed(2) + "px";
+          box.style.width = Math.max(1, (block.w + 2.5) * scale).toFixed(2) + "px";
+          box.style.height = Math.max(1, (block.h + 1) * scale).toFixed(2) + "px";
           box.textContent = translated;
+          matchPdfOverlayColor(box, block, scale);
           layer.appendChild(box);
           fitPdfOverlayText(box, block, scale);
         });
@@ -9565,10 +9720,180 @@
         renderPdfTranslateStatus();
         updatePdfTranslateBtn();
         renderPdfOverlay();
+        renderPdfFigure();
+      }
+
+      // ---------- Text inside figures (read from the page picture) ----------
+
+      function resetPdfFigure() {
+        const fig = state.pdfFigure;
+        fig.open = false;
+        fig.loading = false;
+        fig.labels = [];
+        fig.error = null;
+        fig.active = null;
+        fig.page = null;
+        fig.locale = null;
+        fig.token += 1;
+      }
+
+      function selectFigureLabel(id, reveal) {
+        const fig = state.pdfFigure;
+        fig.active = fig.active === id ? null : id;
+        const panel = pdfEl("pdfFigurePanel");
+        const keep = panel ? panel.scrollTop : 0;
+        renderPdfFigure();
+        if (panel) {
+          panel.scrollTop = keep;
+          const row = panel.querySelectorAll(".figItem")[id - 1];
+          if (row) row.focus({ preventScroll: true });
+        }
+        if (fig.active === null || !reveal) return;
+        const mark = document.querySelector("#pdfFigureLayer .is-active");
+        if (mark) mark.scrollIntoView({ block: "center", inline: "center" });
+      }
+
+      function renderPdfFigure() {
+        const fig = state.pdfFigure;
+        const v = state.pdfViewer;
+        if (fig.page !== null && (!v.open || fig.page !== v.page || fig.locale !== pdfTranslateLocale())) {
+          resetPdfFigure();
+        }
+        const btn = pdfEl("pdfFigureBtn");
+        const layer = pdfEl("pdfFigureLayer");
+        const panel = pdfEl("pdfFigurePanel");
+        if (!btn || !layer || !panel) return;
+        btn.disabled = pdfTotalPages() <= 0 || fig.loading;
+        btn.textContent = fig.loading ? t("pdfTranslateBusy") : (fig.open ? t("figHide") : t("figBtn"));
+        btn.setAttribute("aria-pressed", fig.open ? "true" : "false");
+        layer.textContent = "";
+        panel.textContent = "";
+        const show = fig.open || fig.loading || !!fig.error;
+        layer.classList.toggle("hidden", !fig.open);
+        panel.classList.toggle("hidden", !show);
+        if (!show) return;
+        if (fig.loading) {
+          panel.appendChild(el("p", "", t("figLoading")));
+          return;
+        }
+        if (fig.error) {
+          panel.appendChild(el("p", "is-error", t(fig.error)));
+          return;
+        }
+        if (!fig.labels.length) {
+          panel.appendChild(el("p", "", t("figEmpty")));
+          return;
+        }
+        panel.appendChild(el("p", "", t("figNote")));
+        const list = el("ol", "figList");
+        fig.labels.forEach(function (label) {
+          const active = fig.active === label.id;
+          if (Array.isArray(label.box) && label.box.length === 4) {
+            const mark = el("div", "figMark" + (active ? " is-active" : ""));
+            ["left", "top", "width", "height"].forEach(function (side, i) {
+              mark.style[side] = (label.box[i] * 100).toFixed(2) + "%";
+            });
+            mark.appendChild(el("span", "", label.id));
+            layer.appendChild(mark);
+          }
+          const li = el("li");
+          const row = el("button", "figItem");
+          row.type = "button";
+          row.setAttribute("aria-pressed", active ? "true" : "false");
+          row.appendChild(el("span", "figNum", label.id));
+          row.appendChild(el("b", "", label.translated));
+          row.appendChild(el("small", "", label.source));
+          row.addEventListener("click", function () { selectFigureLabel(label.id, true); });
+          li.appendChild(row);
+          list.appendChild(li);
+        });
+        panel.appendChild(list);
+      }
+
+      // The page is redrawn large, with the text that PartSnap already translates painted white,
+      // so that only the words inside pictures are left to read.
+      async function buildFigureImage(page) {
+        const blocks = await ensurePdfPageBlocks(page);
+        const pdfPage = await state.manualPdfDoc.getPage(page);
+        const base = pdfPage.getViewport({ scale: 1 });
+        const scale = Math.min(4, 2000 / Math.max(base.width, base.height));
+        const viewport = pdfPage.getViewport({ scale: scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await pdfPage.render({ canvasContext: ctx, viewport: viewport }).promise;
+        ctx.fillStyle = "#ffffff";
+        blocks.forEach(function (block) {
+          (block.lines || []).forEach(function (r) {
+            ctx.fillRect((r[0] - 1) * scale, (r[1] - 1) * scale, (r[2] + 3) * scale, (r[3] + 2) * scale);
+          });
+        });
+        const url = canvas.toDataURL("image/jpeg", 0.85);
+        canvas.width = canvas.height = 1;
+        return url;
+      }
+
+      async function togglePdfFigure() {
+        const fig = state.pdfFigure;
+        const page = state.pdfViewer.page;
+        const locale = pdfTranslateLocale();
+        if (fig.loading || !state.manualPdfDoc) return;
+        if (fig.open) {
+          resetPdfFigure();
+          renderPdfFigure();
+          return;
+        }
+        resetPdfFigure();
+        fig.page = page;
+        fig.locale = locale;
+        const token = fig.token;
+        const cache = state.figureCache;
+        const key = pdfTranslationCacheKey(page, locale);
+        if (cache[key]) {
+          fig.labels = cache[key];
+          fig.open = true;
+          renderPdfFigure();
+          return;
+        }
+        fig.loading = true;
+        renderPdfFigure();
+        try {
+          const image = await buildFigureImage(page);
+          if (token !== fig.token) return;
+          const headers = { "Content-Type": "application/json", "X-Device-Id": getDeviceId() };
+          const adminKey = (state.adminKey || "").trim();
+          if (adminKey) headers["X-Admin-Key"] = adminKey;
+          const data = await apiFetch("/api/manuals/translate-figure", {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify({
+              image_base64: image,
+              page_number: page,
+              target_lang: locale,
+              equipment: readStep0Inputs().equipmentHint || ""
+            })
+          }, 90000);
+          cache[key] = data && Array.isArray(data.labels) ? data.labels : [];
+          if (token !== fig.token) return;
+          fig.labels = cache[key];
+          fig.open = true;
+        } catch (err) {
+          if (token !== fig.token) return;
+          fig.error = err && err.status === 429
+            ? "pdfTranslateRateLimit"
+            : (err && err.network ? "errNetwork" : "pdfTranslateFailed");
+        }
+        fig.loading = false;
+        renderPdfFigure();
       }
 
       function resetPdfTranslations() {
         state.manualPageTranslations = {};
+        state.figureCache = {};
+        resetPdfFigure();
         state.pdfBlockCache = {};
         state.pdfViewer.pageBlocks = [];
         const tr = state.pdfTranslation;
@@ -9659,10 +9984,27 @@
         const pageViewport = pdfPage.getViewport({ scale: 1 });
         const rawItems = (textContent && textContent.items) || [];
         const items = [];
+        const marks = [];
+        const fontNames = {};
+        const fontNameOf = function (id) {
+          if (!id) return "";
+          if (fontNames[id] === undefined) {
+            fontNames[id] = "";
+            try {
+              if (pdfPage.commonObjs.has(id)) fontNames[id] = String(pdfPage.commonObjs.get(id).name || "");
+            } catch (e) {}
+          }
+          return fontNames[id];
+        };
         rawItems.forEach(function (item) {
           if (!item || typeof item.str !== "string") return;
-          const str = item.str.replace(/[\u0000-\u001f]/g, " ");
+          let str = item.str.replace(/[\u0000-\u001f]/g, " ");
           if (!str.trim()) return;
+          // Bullets and icons (Wingdings and private-use glyphs) are drawings, not words:
+          // leave them on the page as they are and only remember where a new entry starts.
+          const isMark = /wingding|webding|dingbat/i.test(fontNameOf(item.fontName)) ||
+            /^[\s\uE000-\uF8FF\u2022\u25A0-\u25FF\u2043\u2219\u00B7]+$/.test(str);
+          if (!isMark) str = str.replace(/[\uE000-\uF8FF]/g, " ");
           let m;
           try {
             m = pdfjsLib.Util.transform(pageViewport.transform, item.transform);
@@ -9673,6 +10015,10 @@
           const fontSize = Math.hypot(m[2], m[3]) || Math.hypot(m[0], m[1]) || 10;
           const x = m[4];
           const baseline = m[5];
+          if (isMark) {
+            marks.push({ x: x, baseline: baseline, fontSize: fontSize });
+            return;
+          }
           const est = str.trim().length * fontSize * 0.52;
           let w = Math.abs(Number(item.width) || 0);
           if (!(w > 0) || w < est * 0.3 || w > est * 3.5) w = est;
@@ -9684,7 +10030,8 @@
             baseline: baseline,
             top: baseline - fontSize * 0.82,
             bottom: baseline + fontSize * 0.24,
-            fontSize: fontSize
+            fontSize: fontSize,
+            font: item.fontName || ""
           });
         });
         if (!items.length) return [];
@@ -9712,7 +10059,8 @@
               top: it.top,
               bottom: it.bottom,
               baseline: it.baseline,
-              fontSize: it.fontSize
+              fontSize: it.fontSize,
+              font: it.font
             });
             return;
           }
@@ -9728,6 +10076,10 @@
         lines.forEach(function (ln) {
           ln.w = Math.max(1, ln.x2 - ln.x);
           ln.h = Math.max(1, ln.bottom - ln.top);
+          ln.entry = marks.some(function (mk) {
+            return Math.abs(mk.baseline - ln.baseline) < ln.fontSize * 0.5 &&
+              mk.x < ln.x && ln.x - mk.x < ln.fontSize * 4;
+          });
         });
         lines.sort(function (a, b) {
           return (a.top - b.top) || (a.x - b.x);
@@ -9738,6 +10090,7 @@
           let bestGap = Infinity;
           for (let i = merged.length - 1; i >= 0; i--) {
             const b = merged[i];
+            if (ln.entry || ln.font !== b.lastFont) continue;
             const sizeRatio = ln.fontSize / b.fontSize;
             if (sizeRatio < 0.75 || sizeRatio > 1.33) continue;
             const avgFont = (ln.fontSize + b.fontSize) / 2;
@@ -9761,7 +10114,9 @@
               y: ln.top,
               bottom: ln.bottom,
               fontSize: ln.fontSize,
-              lastLineW: ln.w
+              lastLineW: ln.w,
+              lastFont: ln.font,
+              lines: [[ln.x, ln.top, ln.w, ln.h]]
             });
             return;
           }
@@ -9772,6 +10127,7 @@
           target.bottom = Math.max(target.bottom, ln.bottom);
           target.fontSize = Math.max(target.fontSize, ln.fontSize);
           target.lastLineW = ln.w;
+          target.lines.push([ln.x, ln.top, ln.w, ln.h]);
         });
         merged.sort(function (a, b) {
           return (a.y - b.y) || (a.x - b.x);
@@ -9787,7 +10143,8 @@
             y: roundPdfCoord(block.y),
             w: roundPdfCoord(Math.max(1, block.x2 - block.x)),
             h: roundPdfCoord(Math.max(1, block.bottom - block.y)),
-            fontSize: roundPdfCoord(block.fontSize)
+            fontSize: roundPdfCoord(block.fontSize),
+            lines: block.lines
           });
         });
         return blocks;
@@ -12714,6 +13071,7 @@
         document.getElementById("pdfTranslateBtn").addEventListener("click", function () {
           togglePdfPageTranslation(state.pdfViewer.page);
         });
+        document.getElementById("pdfFigureBtn").addEventListener("click", togglePdfFigure);
         const pdfReselectInput = document.getElementById("pdfReselectInput");
         document.getElementById("pdfReselectBtn").addEventListener("click", function () {
           pdfReselectInput.click();
