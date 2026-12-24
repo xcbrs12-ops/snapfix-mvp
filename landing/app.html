@@ -9898,9 +9898,90 @@
             ctx.fillRect((r[0] - 1) * scale, (r[1] - 1) * scale, (r[2] + 3) * scale, (r[3] + 2) * scale);
           });
         });
-        const image = { url: canvas.toDataURL("image/jpeg", 0.85), width: canvas.width, height: canvas.height };
-        canvas.width = canvas.height = 1;
-        return image;
+        return canvas;
+      }
+
+      async function readFigureLabels(canvas, page, locale) {
+        const headers = { "Content-Type": "application/json", "X-Device-Id": getDeviceId() };
+        const adminKey = (state.adminKey || "").trim();
+        if (adminKey) headers["X-Admin-Key"] = adminKey;
+        const data = await apiFetch("/api/manuals/translate-figure", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({
+            image_base64: canvas.toDataURL("image/jpeg", 0.85),
+            image_width: canvas.width,
+            image_height: canvas.height,
+            page_number: page,
+            target_lang: locale,
+            equipment: readStep0Inputs().equipmentHint || ""
+          })
+        }, 120000);
+        return data && Array.isArray(data.labels) ? data.labels : [];
+      }
+
+      // Positions of sideways text are often a line off, so such a drawing is stood upright,
+      // read again, and the answer is turned back to the page.
+      async function readFigureUpright(canvas, page, locale, angle) {
+        const up = document.createElement("canvas");
+        up.width = canvas.height;
+        up.height = canvas.width;
+        const ctx = up.getContext("2d");
+        if (angle === 270) {
+          ctx.translate(up.width, 0);
+          ctx.rotate(Math.PI / 2);
+        } else {
+          ctx.translate(0, up.height);
+          ctx.rotate(-Math.PI / 2);
+        }
+        ctx.drawImage(canvas, 0, 0);
+        const labels = await readFigureLabels(up, page, locale);
+        up.width = up.height = 1;
+        return labels.map(function (label) {
+          const b = label.box;
+          return Object.assign({}, label, {
+            angle: (angle + (Number(label.angle) || 0)) % 360,
+            box: !Array.isArray(b) ? null : (angle === 270
+              ? [b[1], 1 - b[0] - b[2], b[3], b[2]]
+              : [1 - b[1] - b[3], b[0], b[3], b[2]])
+          });
+        });
+      }
+
+      // A translation in the wrong spot is worse than none: labels that sit on blank paper or on
+      // top of each other stay in the list only.
+      function dropDoubtfulPlaces(labels, canvas) {
+        const ctx = canvas.getContext("2d");
+        const placed = labels.filter(function (l) { return Array.isArray(l.box) && l.box.length === 4; });
+        const doubtful = placed.filter(function (l) {
+          const x = Math.max(0, Math.floor(l.box[0] * canvas.width));
+          const y = Math.max(0, Math.floor(l.box[1] * canvas.height));
+          const w = Math.min(canvas.width - x, Math.ceil(l.box[2] * canvas.width));
+          const h = Math.min(canvas.height - y, Math.ceil(l.box[3] * canvas.height));
+          if (w < 3 || h < 3) return true;
+          const d = ctx.getImageData(x, y, w, h).data;
+          let low = 255;
+          let high = 0;
+          let edges = 0;
+          let last = null;
+          for (let i = 0; i < d.length; i += 4) {
+            const v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+            if (v < low) low = v;
+            if (v > high) high = v;
+            if (last !== null && Math.abs(v - last) > 40) edges += 1;
+            last = v;
+          }
+          if (high - low < 60 || edges < (w * h) * 0.02) return true;
+          return placed.some(function (o) {
+            if (o === l) return false;
+            const ox = Math.min(l.box[0] + l.box[2], o.box[0] + o.box[2]) - Math.max(l.box[0], o.box[0]);
+            const oy = Math.min(l.box[1] + l.box[3], o.box[1] + o.box[3]) - Math.max(l.box[1], o.box[1]);
+            if (ox <= 0 || oy <= 0) return false;
+            return ox * oy > 0.35 * Math.min(l.box[2] * l.box[3], o.box[2] * o.box[3]);
+          });
+        });
+        doubtful.forEach(function (l) { l.box = null; });
+        return labels;
       }
 
       async function togglePdfFigure() {
@@ -9928,24 +10009,19 @@
         fig.loading = true;
         renderPdfFigure();
         try {
-          const image = await buildFigureImage(page);
+          const canvas = await buildFigureImage(page);
           if (token !== fig.token) return;
-          const headers = { "Content-Type": "application/json", "X-Device-Id": getDeviceId() };
-          const adminKey = (state.adminKey || "").trim();
-          if (adminKey) headers["X-Admin-Key"] = adminKey;
-          const data = await apiFetch("/api/manuals/translate-figure", {
-            method: "POST",
-            headers: headers,
-            body: JSON.stringify({
-              image_base64: image.url,
-              image_width: image.width,
-              image_height: image.height,
-              page_number: page,
-              target_lang: locale,
-              equipment: readStep0Inputs().equipmentHint || ""
-            })
-          }, 120000);
-          cache[key] = data && Array.isArray(data.labels) ? data.labels : [];
+          let labels = await readFigureLabels(canvas, page, locale);
+          if (token !== fig.token) return;
+          const turned = [90, 270].filter(function (a) {
+            return labels.filter(function (l) { return l.angle === a; }).length > labels.length / 2;
+          })[0];
+          if (turned) {
+            const upright = await readFigureUpright(canvas, page, locale, turned);
+            if (upright.length) labels = upright;
+          }
+          cache[key] = dropDoubtfulPlaces(labels, canvas);
+          canvas.width = canvas.height = 1;
           if (token !== fig.token) return;
           fig.labels = cache[key];
           fig.open = true;
