@@ -2604,7 +2604,7 @@ class PartSnapPhotoMatchTests(BaseTest):
             "labels": [
                 {"source": "Angio left side = CT right side", "translated": "Angio 왼쪽 = CT 오른쪽", "box_2d": [500, 100, 520, 400], "angle": 270},
                 {"source": "400 V", "translated": "400 V", "box_2d": [1, 1, 9, 9]},
-                {"source": "Foot side", "translated": "발쪽", "box_2d": [900, 900, 100, 100]},
+                {"source": "Foot side", "translated": "발쪽", "box_2d": "none"},
                 {"source": "", "translated": "x"},
                 "junk",
             ]
@@ -2627,6 +2627,14 @@ class PartSnapPhotoMatchTests(BaseTest):
         self.assertEqual(labels[0]["box"], [0.1, 0.5, 0.3, 0.02])
         self.assertIsNone(labels[1]["box"])
         self.assertEqual([x["angle"] for x in labels], [270, 0])
+        clean = snapfix_main._sanitize_figure_labels
+        reversed_box = clean({"labels": [{"source": "a", "translated": "b", "box_2d": [900, 200, 700, 220]}]})
+        self.assertEqual(reversed_box[0]["box"], [0.2, 0.7, 0.02, 0.2])
+        pixels = clean(
+            {"labels": [{"source": "a", "translated": "b", "box_2d": [1500, 100, 1700, 120], "angle": -90}]}, 1000, 2000
+        )
+        self.assertEqual(pixels[0]["box"], [0.1, 0.75, 0.02, 0.1])
+        self.assertEqual(pixels[0]["angle"], 270)
         self.assertIn("Korean", mock_gen.await_args.args[1])
         self.assertEqual(mock_gen.await_args.args[2][1]["inlineData"]["data"], "AAAA")
         self.assertEqual(empty.status_code, 422)

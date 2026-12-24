@@ -9898,9 +9898,9 @@
             ctx.fillRect((r[0] - 1) * scale, (r[1] - 1) * scale, (r[2] + 3) * scale, (r[3] + 2) * scale);
           });
         });
-        const url = canvas.toDataURL("image/jpeg", 0.85);
+        const image = { url: canvas.toDataURL("image/jpeg", 0.85), width: canvas.width, height: canvas.height };
         canvas.width = canvas.height = 1;
-        return url;
+        return image;
       }
 
       async function togglePdfFigure() {
@@ -9937,16 +9937,20 @@
             method: "POST",
             headers: headers,
             body: JSON.stringify({
-              image_base64: image,
+              image_base64: image.url,
+              image_width: image.width,
+              image_height: image.height,
               page_number: page,
               target_lang: locale,
               equipment: readStep0Inputs().equipmentHint || ""
             })
-          }, 90000);
+          }, 120000);
           cache[key] = data && Array.isArray(data.labels) ? data.labels : [];
           if (token !== fig.token) return;
           fig.labels = cache[key];
           fig.open = true;
+          // Nothing could be placed on the drawing: show the list instead of an unchanged page.
+          fig.listOpen = !fig.labels.some(function (label) { return Array.isArray(label.box); });
         } catch (err) {
           if (token !== fig.token) return;
           fig.error = err && err.status === 429
