@@ -229,6 +229,11 @@ async def _generate_json_with_gemini(api_key: str, system_prompt: str, parts: li
                 logger.warning("Gemini %s transient network error: %s", model_name, exc)
                 last_error = exc
                 continue
+            except (ValueError, KeyError, IndexError, TypeError) as exc:
+                # Cut-off or malformed JSON, or an empty candidate: a fresh attempt usually works.
+                logger.warning("Gemini %s returned an unreadable reply: %s", model_name, type(exc).__name__)
+                last_error = exc
+                continue
     logger.error("All Gemini attempts failed: %s", last_error)
     raise HTTPException(
         status_code=503,
