@@ -1285,14 +1285,15 @@
       overflow-wrap: anywhere;
       word-break: break-word;
     }
-    .figMark { position: absolute; box-sizing: border-box; border: 1.5px solid #B45309; border-radius: 3px; }
-    .figMark.is-active { border-width: 3px; background: rgba(245, 158, 11, 0.2); }
+    .figMark { position: absolute; box-sizing: border-box; border-bottom: 1px solid rgba(180, 83, 9, 0.65); pointer-events: auto; cursor: pointer; }
+    .figMark::after { content: ""; position: absolute; inset: -8px; }
+    .figMark.is-active { border: 0; border-radius: 2px; outline: 2px solid #B45309; outline-offset: 2px; background: rgba(245, 158, 11, 0.16); }
     .figMark span, .figNum {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px;
       background: #92400E; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 1;
     }
-    .figMark span { position: absolute; top: -2px; right: calc(100% + 2px); min-width: 16px; height: 16px; font-size: 10px; }
+    .figMark span { position: absolute; top: -2px; right: calc(100% + 6px); min-width: 16px; height: 16px; font-size: 10px; }
     .figPanel { flex: 0 1 auto; max-height: 36vh; overflow: auto; -webkit-overflow-scrolling: touch; padding: 2px 0; color: var(--text); font-size: 14px; line-height: 1.5; }
     .figPanel p { margin: 0; color: var(--quiet); font-size: 13px; }
     .figPanel p.is-error { color: var(--red-ink); }
@@ -9746,7 +9747,10 @@
         if (panel) {
           panel.scrollTop = keep;
           const row = panel.querySelectorAll(".figItem")[id - 1];
-          if (row) row.focus({ preventScroll: true });
+          if (row && reveal) row.focus({ preventScroll: true });
+          if (row && !reveal && fig.active !== null) {
+            panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
+          }
         }
         if (fig.active === null || !reveal) return;
         const mark = document.querySelector("#pdfFigureLayer .is-active");
@@ -9793,7 +9797,8 @@
             ["left", "top", "width", "height"].forEach(function (side, i) {
               mark.style[side] = (label.box[i] * 100).toFixed(2) + "%";
             });
-            mark.appendChild(el("span", "", label.id));
+            if (active) mark.appendChild(el("span", "", label.id));
+            mark.addEventListener("click", function () { selectFigureLabel(label.id, false); });
             layer.appendChild(mark);
           }
           const li = el("li");

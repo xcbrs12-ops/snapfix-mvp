@@ -1143,7 +1143,9 @@ Rules:
 - One entry per separate label, callout, or legend line, in reading order (top to bottom, then
   left to right). At most 80 entries.
 - "source" is the text exactly as printed. When one label shows the same words in two languages
-  (for example "CT Vorderseite / CT front side"), keep both in "source" and translate it once.
+  (for example "CT Vorderseite / CT front side"), keep both in "source" but write the meaning
+  only once in "translated". Never repeat the same meaning with a slash or a synonym.
+- "Head side" and "foot side" mean the end where the patient's head or feet are.
 - "box_2d" is the tight bounding box of that label, as integers from 0 to 1000 relative to the
   full image height (y) and width (x).
 - Never swap, infer, or correct directions. Left, right, front, rear, top, bottom, head side and
