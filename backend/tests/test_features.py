@@ -2602,7 +2602,8 @@ class PartSnapPhotoMatchTests(BaseTest):
         os.environ["GEMINI_API_KEY"] = "test-key"
         reply = {
             "labels": [
-                {"source": "Angio left side = CT right side", "translated": "Angio 왼쪽 = CT 오른쪽", "box_2d": [500, 100, 520, 400]},
+                {"source": "Angio left side = CT right side", "translated": "Angio 왼쪽 = CT 오른쪽", "box_2d": [500, 100, 520, 400], "angle": 270},
+                {"source": "400 V", "translated": "400 V", "box_2d": [1, 1, 9, 9]},
                 {"source": "Foot side", "translated": "발쪽", "box_2d": [900, 900, 100, 100]},
                 {"source": "", "translated": "x"},
                 "junk",
@@ -2625,6 +2626,7 @@ class PartSnapPhotoMatchTests(BaseTest):
         self.assertEqual([x["id"] for x in labels], [1, 2])
         self.assertEqual(labels[0]["box"], [0.1, 0.5, 0.3, 0.02])
         self.assertIsNone(labels[1]["box"])
+        self.assertEqual([x["angle"] for x in labels], [270, 0])
         self.assertIn("Korean", mock_gen.await_args.args[1])
         self.assertEqual(mock_gen.await_args.args[2][1]["inlineData"]["data"], "AAAA")
         self.assertEqual(empty.status_code, 422)

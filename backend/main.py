@@ -1141,7 +1141,7 @@ and scanned areas, and translate it for a field technician.
 Return strictly valid JSON with this exact shape:
 {
   "labels": [
-    {"source": "string", "translated": "string", "box_2d": [ymin, xmin, ymax, xmax]}
+    {"source": "string", "translated": "string", "box_2d": [ymin, xmin, ymax, xmax], "angle": 0}
   ]
 }
 Rules:
@@ -1152,7 +1152,10 @@ Rules:
   only once in "translated". Never repeat the same meaning with a slash or a synonym.
 - "Head side" and "foot side" mean the end where the patient's head or feet are.
 - "box_2d" is the tight bounding box of that label, as integers from 0 to 1000 relative to the
-  full image height (y) and width (x).
+  full image height (y) and width (x). It is measured on the image as given, also for sideways text.
+- "angle" is how far the text is turned clockwise from normal reading: 0 for normal text, 90 when
+  it reads from top to bottom, 270 when it reads from bottom to top, 180 when upside down.
+- The translation is written over the label in the drawing, so keep it as short as the label.
 - Never swap, infer, or correct directions. Left, right, front, rear, top, bottom, head side and
   foot side must match the printed label exactly, even when two labels seem to contradict.
 - Keep part numbers, model names, port and pin names, numbers, dimensions, tolerances and units
@@ -1467,8 +1470,10 @@ def _sanitize_figure_labels(result) -> list[dict]:
         if not isinstance(source, str) or not isinstance(translated, str):
             continue
         source, translated = source.strip()[:400], translated.strip()[:400]
-        if not source or not translated:
+        if not source or not translated or source.casefold() == translated.casefold():
             continue
+        angle = item.get("angle")
+        angle = angle if angle in (90, 180, 270) else 0
         box = None
         coords = item.get("box_2d")
         if (
@@ -1479,7 +1484,7 @@ def _sanitize_figure_labels(result) -> list[dict]:
             y0, x0, y1, x1 = [min(1000.0, max(0.0, float(v))) / 1000 for v in coords]
             if x1 > x0 and y1 > y0:
                 box = [round(v, 4) for v in (x0, y0, x1 - x0, y1 - y0)]
-        out.append({"id": len(out) + 1, "source": source, "translated": translated, "box": box})
+        out.append({"id": len(out) + 1, "source": source, "translated": translated, "box": box, "angle": angle})
     return out
 
 
