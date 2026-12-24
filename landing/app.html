@@ -1292,7 +1292,7 @@
     }
     .figLabel.is-active { background: transparent !important; color: transparent !important; outline: 2px solid #B45309; outline-offset: 2px; }
     .figNum {
-      display: inline-flex; align-items: center; justify-content: center;
+      display: inline-flex; flex: none; align-items: center; justify-content: center; white-space: nowrap;
       min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px;
       background: #92400E; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 1;
     }
@@ -7650,6 +7650,7 @@
       const PDFJS_SCRIPT_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.min.js";
       const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.worker.min.js";
       const MAX_TRANSLATE_BLOCKS = 200;
+      const MAX_FIGURE_LINES = 160;
       const MAX_TRANSLATE_CHARS = 15000;
       const LIB_DB_NAME = "partsnap_library_v1";
       const LIB_DB_VERSION = 1;
@@ -9620,29 +9621,17 @@
         }
       }
 
+      // Shrink until the whole translation shows. Cutting off a unit is worse than small print.
       function fitPdfOverlayText(node, block, scale) {
         const boxH = block.h * scale;
-        const base = Math.max(5, Math.min(block.fontSize * scale * 1.04, boxH));
-        let low = Math.min(Math.max(4, boxH * 0.4), base);
-        let high = base;
-        function fits(size) {
+        let size = Math.max(5, Math.min(block.fontSize * scale * 1.04, boxH));
+        for (;;) {
           node.style.fontSize = size.toFixed(2) + "px";
-          return node.scrollHeight <= node.clientHeight + 1 &&
-            node.scrollWidth <= node.clientWidth + 1;
+          if (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1) return;
+          if (size <= 3.5) break;
+          size *= 0.95;
         }
-        if (fits(high)) return;
-        let best = low;
-        for (let i = 0; i < 9; i++) {
-          if (high - low < 0.15) break;
-          const mid = (low + high) / 2;
-          if (fits(mid)) {
-            best = mid;
-            low = mid;
-          } else {
-            high = mid;
-          }
-        }
-        node.style.fontSize = Math.max(4, best).toFixed(2) + "px";
+        node.style.overflow = "visible";
       }
 
       // Cover the original with the page's own colour there, so a grey bar stays grey.
@@ -9700,6 +9689,8 @@
         }
         const blocks = Array.isArray(v.pageBlocks) ? v.pageBlocks : [];
         const scale = Number(v.scale) > 0 ? Number(v.scale) : 1;
+        // Sizes can only be measured while the layer is on screen; hidden, every text seems to fit.
+        layer.classList.remove("hidden");
         const translatedById = {};
         (tr.blocks || []).forEach(function (item) {
           if (!item || item.id === undefined || item.id === null) return;
@@ -9793,6 +9784,7 @@
           size *= 0.93;
         }
         matchPdfOverlayColor(node, { x: x, y: y, w: w, h: h }, 1);
+        if (label.color && node.style.color !== "rgb(255, 255, 255)") node.style.color = label.color;
       }
 
       // Labels are tiny on a phone, so a tap picks the closest one within a fingertip.
@@ -9877,13 +9869,191 @@
         panel.appendChild(list);
       }
 
+      // Finds printed lines of text in a picture, level or sideways, without asking the AI.
+      // Returns [{x, y, w, h, side, color}] in canvas pixels; side = text runs up or down the page.
+      function detectFigureLines(canvas) {
+        const W = canvas.width;
+        const H = canvas.height;
+        const px = canvas.getContext("2d").getImageData(0, 0, W, H).data;
+        const N = W * H;
+        const lum = new Uint8Array(N);
+        for (let i = 0; i < N; i++) {
+          // Halfway to the darkest channel, so that green, red and blue print counts as ink too.
+          const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+          lum[i] = ((r * 3 + g * 6 + b) / 10 + Math.min(r, g, b)) / 2;
+        }
+        // Ink = clearly darker than the neighbourhood.
+        const sum = new Float64Array((W + 1) * (H + 1));
+        for (let y = 0; y < H; y++) {
+          let row = 0;
+          for (let x = 0; x < W; x++) {
+            row += lum[y * W + x];
+            sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + row;
+          }
+        }
+        const R = 14;
+        const ink = new Uint8Array(N);
+        for (let y = 0; y < H; y++) {
+          const y0 = Math.max(0, y - R);
+          const y1 = Math.min(H, y + R + 1);
+          for (let x = 0; x < W; x++) {
+            const x0 = Math.max(0, x - R);
+            const x1 = Math.min(W, x + R + 1);
+            const mean = (sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+            const v = lum[y * W + x];
+            if (v < mean - 22 && v < 190) ink[y * W + x] = 1;
+          }
+        }
+        // Long straight strokes are drawing lines and table rules, not letters: take them out first
+        // so that they do not glue words together.
+        const longRun = Math.round(Math.max(W, H) * 0.024);
+        const rule = new Uint8Array(N);
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W;) {
+            if (!ink[y * W + x]) { x++; continue; }
+            let e = x;
+            while (e < W && ink[y * W + e]) e++;
+            if (e - x >= longRun) for (let k = x; k < e; k++) rule[y * W + k] = 1;
+            x = e;
+          }
+        }
+        for (let x = 0; x < W; x++) {
+          for (let y = 0; y < H;) {
+            if (!ink[y * W + x]) { y++; continue; }
+            let e = y;
+            while (e < H && ink[e * W + x]) e++;
+            if (e - y >= longRun) for (let k = y; k < e; k++) rule[k * W + x] = 1;
+            y = e;
+          }
+        }
+        for (let i = 0; i < N; i++) if (rule[i]) ink[i] = 0;
+        // Connected shapes.
+        const seen = new Uint8Array(N);
+        const stack = new Int32Array(N);
+        const parts = [];
+        const maxLetter = Math.max(W, H) * 0.02;
+        for (let i = 0; i < N; i++) {
+          if (!ink[i] || seen[i]) continue;
+          let top = 0;
+          stack[top++] = i;
+          seen[i] = 1;
+          let x0 = W, x1 = 0, y0 = H, y1 = 0, n = 0, r = 0, g = 0, b = 0;
+          while (top) {
+            const p = stack[--top];
+            const x = p % W;
+            const y = (p - x) / W;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+            n++;
+            if (lum[p] < 150) { r += px[p * 4]; g += px[p * 4 + 1]; b += px[p * 4 + 2]; }
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx;
+                const yy = y + dy;
+                if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                const q = yy * W + xx;
+                if (ink[q] && !seen[q]) { seen[q] = 1; stack[top++] = q; }
+              }
+            }
+          }
+          const w = x1 - x0 + 1;
+          const h = y1 - y0 + 1;
+          const small = Math.min(w, h);
+          const big = Math.max(w, h);
+          if (n < 6 || small > maxLetter || big > maxLetter * 14 || big < 4) continue;
+          if (big > maxLetter * 1.6 && n / (w * h) < 0.14) continue;
+          parts.push({ x0: x0, y0: y0, x1: x1 + 1, y1: y1 + 1, n: n, r: r, g: g, b: b });
+        }
+        const find = function (up, i) { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; };
+        const cell = Math.ceil(maxLetter * 1.5);
+        const grid = {};
+        parts.forEach(function (p, i) {
+          for (let gx = Math.floor(p.x0 / cell); gx <= Math.floor(p.x1 / cell); gx++) {
+            for (let gy = Math.floor(p.y0 / cell); gy <= Math.floor(p.y1 / cell); gy++) {
+              (grid[gx + "," + gy] || (grid[gx + "," + gy] = [])).push(i);
+            }
+          }
+        });
+        const linesFor = function (side) {
+          const A = side ? ["y0", "y1", "x0", "x1"] : ["x0", "x1", "y0", "y1"];
+          const up = parts.map(function (_, i) { return i; });
+          parts.forEach(function (p, i) {
+            const near = {};
+            for (let gx = Math.floor(p.x0 / cell) - 1; gx <= Math.floor(p.x1 / cell) + 1; gx++) {
+              for (let gy = Math.floor(p.y0 / cell) - 1; gy <= Math.floor(p.y1 / cell) + 1; gy++) {
+                (grid[gx + "," + gy] || []).forEach(function (j) { if (j > i) near[j] = 1; });
+              }
+            }
+            Object.keys(near).forEach(function (key) {
+              const q = parts[key];
+              const hp = p[A[3]] - p[A[2]];
+              const hq = q[A[3]] - q[A[2]];
+              const hi = Math.max(hp, hq);
+              const lo = Math.min(hp, hq);
+              const cross = Math.min(p[A[3]], q[A[3]]) - Math.max(p[A[2]], q[A[2]]);
+              const gap = Math.max(p[A[0]], q[A[0]]) - Math.min(p[A[1]], q[A[1]]);
+              if (hi < 5 || hi > maxLetter) return;
+              if (cross < lo * 0.6 || gap > hi * 0.75) return;
+              if (lo < hi * 0.38 && lo > 5) return;
+              up[find(up, i)] = find(up, Number(key));
+            });
+          });
+          const groups = {};
+          parts.forEach(function (_, i) { const k = find(up, i); (groups[k] || (groups[k] = [])).push(i); });
+          return Object.keys(groups).map(function (k) {
+            const m = groups[k];
+            const o = { side: side, m: m, x0: W, y0: H, x1: 0, y1: 0, ink: 0 };
+            const c = [0, 0, 0, 0];
+            m.forEach(function (i) {
+              const p = parts[i];
+              o.x0 = Math.min(o.x0, p.x0); o.y0 = Math.min(o.y0, p.y0);
+              o.x1 = Math.max(o.x1, p.x1); o.y1 = Math.max(o.y1, p.y1);
+              c[0] += p.r; c[1] += p.g; c[2] += p.b; c[3] += p.n; o.ink += p.n;
+            });
+            o.len = side ? o.y1 - o.y0 : o.x1 - o.x0;
+            o.thick = side ? o.x1 - o.x0 : o.y1 - o.y0;
+            o.c = c;
+            return o;
+          }).filter(function (o) {
+            const fill = o.ink / (o.len * o.thick);
+            return o.thick >= 7 && o.thick <= maxLetter * 1.25 && o.len >= o.thick * 2.4 && fill > 0.14 && fill < 0.75;
+          });
+        };
+        const all = linesFor(false).concat(linesFor(true)).sort(function (a, b) { return b.len / b.thick * Math.sqrt(b.len) - a.len / a.thick * Math.sqrt(a.len); });
+        const used = {};
+        const out = [];
+        all.forEach(function (o) {
+          const free = o.m.filter(function (i) { return !used[i]; }).length;
+          if (free < o.m.length * 0.7) return;
+          o.m.forEach(function (i) { used[i] = 1; });
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let y = o.y0; y < o.y1; y++) {
+            for (let x = o.x0; x < o.x1; x++) {
+              const i = y * W + x;
+              if (ink[i]) { r += px[i * 4]; g += px[i * 4 + 1]; b += px[i * 4 + 2]; n++; }
+            }
+          }
+          r /= n || 1; g /= n || 1; b /= n || 1;
+          const top = Math.max(r, g, b);
+          const strong = top - Math.min(r, g, b) > 60;
+          const k = strong ? 0.8 : 1;
+          out.push({
+            x: o.x0 - 1, y: o.y0 - 1, w: o.x1 - o.x0 + 2, h: o.y1 - o.y0 + 2, side: o.side,
+            color: strong ? "rgb(" + Math.round(r * k) + "," + Math.round(g * k * 0.7) + "," + Math.round(b * k * 0.7) + ")" : ""
+          });
+        });
+        return out;
+      }
+
       // The page is redrawn large, with the text that PartSnap already translates painted white,
       // so that only the words inside pictures are left to read.
-      async function buildFigureImage(page) {
+      async function buildFigurePage(page) {
         const blocks = await ensurePdfPageBlocks(page);
         const pdfPage = await state.manualPdfDoc.getPage(page);
         const base = pdfPage.getViewport({ scale: 1 });
-        const scale = Math.min(4, 2000 / Math.max(base.width, base.height));
+        const scale = Math.min(5, 2800 / Math.max(base.width, base.height));
         const viewport = pdfPage.getViewport({ scale: scale });
         const canvas = document.createElement("canvas");
         canvas.width = Math.floor(viewport.width);
@@ -9901,7 +10071,90 @@
         return canvas;
       }
 
-      async function readFigureLabels(canvas, page, locale) {
+      function shrinkCanvas(canvas, longest) {
+        const k = Math.min(1, longest / Math.max(canvas.width, canvas.height));
+        const out = document.createElement("canvas");
+        out.width = Math.round(canvas.width * k);
+        out.height = Math.round(canvas.height * k);
+        const ctx = out.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(canvas, 0, 0, out.width, out.height);
+        return out;
+      }
+
+      // Cut every line out, turn it upright and number it. The number leads back to the place the
+      // line came from, so a translation cannot end up over the wrong words.
+      function buildFigureSheets(canvas, lines, ratio) {
+        const W = 1600;
+        const ROW = 46;
+        const ROWS = 26;
+        const TAG = 66;
+        const sheets = [];
+        let ctx = null;
+        let row = 0;
+        let col = 0;
+        const open = function () {
+          const sheet = document.createElement("canvas");
+          sheet.width = W;
+          sheet.height = ROW * ROWS;
+          ctx = sheet.getContext("2d");
+          ctx.imageSmoothingQuality = "high";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, W, sheet.height);
+          sheets.push(sheet);
+          row = 0;
+          col = 0;
+        };
+        lines.forEach(function (line, i) {
+          const pad = 2 * ratio;
+          const x = line.x * ratio - pad;
+          const y = line.y * ratio - pad;
+          const w = line.w * ratio + pad * 2;
+          const h = line.h * ratio + pad * 2;
+          const long = line.side ? h : w;
+          const thick = line.side ? w : h;
+          let k = Math.min(3, (ROW - 8) / thick);
+          const wide = long * k > W / 2 - TAG - 16;
+          k = Math.min(k, (W - TAG - 16) / long);
+          if (!ctx || (wide && col && row + 1 >= ROWS) || row >= ROWS) open();
+          if (wide && col) { row += 1; col = 0; }
+          const left = col * W / 2;
+          const top = row * ROW;
+          ctx.fillStyle = "#d4d4d4";
+          ctx.fillRect(left + 2, top + 4, TAG - 10, ROW - 8);
+          ctx.fillStyle = "#000000";
+          ctx.font = "bold 26px Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(i + 1), left + 2 + (TAG - 10) / 2, top + ROW / 2 + 1);
+          ctx.save();
+          if (line.side) {
+            ctx.translate(left + TAG + long * k, top + 4);
+            ctx.rotate(Math.PI / 2);
+            ctx.translate(0, 0);
+            ctx.drawImage(canvas, x, y, w, h, 0, 0, w * k, h * k);
+          } else {
+            ctx.drawImage(canvas, x, y, w, h, left + TAG, top + 4, w * k, h * k);
+          }
+          ctx.restore();
+          if (wide || col) { row += 1; col = 0; } else col = 1;
+        });
+        return sheets.map(function (sheet) { return sheet.toDataURL("image/jpeg", 0.86); });
+      }
+
+      async function readFigure(page, locale, stillWanted) {
+        const canvas = await buildFigurePage(page);
+        const small = shrinkCanvas(canvas, 2000);
+        const ratio = canvas.width / small.width;
+        let lines = detectFigureLines(small);
+        if (lines.length > MAX_FIGURE_LINES) {
+          lines = lines.slice().sort(function (a, b) { return Math.max(b.w, b.h) - Math.max(a.w, a.h); }).slice(0, MAX_FIGURE_LINES);
+        }
+        if (!lines.length || !stillWanted()) return [];
+        const sideways = lines.filter(function (l) { return l.side; }).length > lines.length / 2;
+        lines.sort(function (a, b) {
+          return sideways ? (a.x - b.x) || (b.y - a.y) : (a.y - b.y) || (a.x - b.x);
+        });
         const headers = { "Content-Type": "application/json", "X-Device-Id": getDeviceId() };
         const adminKey = (state.adminKey || "").trim();
         if (adminKey) headers["X-Admin-Key"] = adminKey;
@@ -9909,78 +10162,33 @@
           method: "POST",
           headers: headers,
           body: JSON.stringify({
-            image_base64: canvas.toDataURL("image/jpeg", 0.85),
-            image_width: canvas.width,
-            image_height: canvas.height,
+            image_base64: shrinkCanvas(canvas, 1200).toDataURL("image/jpeg", 0.7),
+            sheets: buildFigureSheets(canvas, lines, ratio),
+            line_count: lines.length,
             page_number: page,
             target_lang: locale,
             equipment: readStep0Inputs().equipmentHint || ""
           })
         }, 120000);
-        return data && Array.isArray(data.labels) ? data.labels : [];
-      }
-
-      // Positions of sideways text are often a line off, so such a drawing is stood upright,
-      // read again, and the answer is turned back to the page.
-      async function readFigureUpright(canvas, page, locale, angle) {
-        const up = document.createElement("canvas");
-        up.width = canvas.height;
-        up.height = canvas.width;
-        const ctx = up.getContext("2d");
-        if (angle === 270) {
-          ctx.translate(up.width, 0);
-          ctx.rotate(Math.PI / 2);
-        } else {
-          ctx.translate(0, up.height);
-          ctx.rotate(-Math.PI / 2);
-        }
-        ctx.drawImage(canvas, 0, 0);
-        const labels = await readFigureLabels(up, page, locale);
-        up.width = up.height = 1;
-        return labels.map(function (label) {
-          const b = label.box;
-          return Object.assign({}, label, {
-            angle: (angle + (Number(label.angle) || 0)) % 360,
-            box: !Array.isArray(b) ? null : (angle === 270
-              ? [b[1], 1 - b[0] - b[2], b[3], b[2]]
-              : [1 - b[1] - b[3], b[0], b[3], b[2]])
+        const labels = [];
+        (data && Array.isArray(data.lines) ? data.lines : []).forEach(function (item) {
+          const line = lines[item.id - 1];
+          if (!line || typeof item.source !== "string" || typeof item.translated !== "string") return;
+          // The words must fit the length of the printed line; if not, the number was mixed up.
+          const letters = Math.max(line.w, line.h) / Math.max(1, Math.min(line.w, line.h)) / 0.42;
+          const fits = item.source.length > letters * 0.4 && item.source.length < letters * 2.4;
+          labels.push({
+            id: item.id,
+            source: item.source,
+            translated: item.translated,
+            color: line.color,
+            angle: ((line.side ? 270 : 0) + (item.upside_down ? 180 : 0)) % 360,
+            box: fits ? [line.x / small.width, line.y / small.height, line.w / small.width, line.h / small.height] : null
           });
         });
-      }
-
-      // A translation in the wrong spot is worse than none: labels that sit on blank paper or on
-      // top of each other stay in the list only.
-      function dropDoubtfulPlaces(labels, canvas) {
-        const ctx = canvas.getContext("2d");
-        const placed = labels.filter(function (l) { return Array.isArray(l.box) && l.box.length === 4; });
-        const doubtful = placed.filter(function (l) {
-          const x = Math.max(0, Math.floor(l.box[0] * canvas.width));
-          const y = Math.max(0, Math.floor(l.box[1] * canvas.height));
-          const w = Math.min(canvas.width - x, Math.ceil(l.box[2] * canvas.width));
-          const h = Math.min(canvas.height - y, Math.ceil(l.box[3] * canvas.height));
-          if (w < 3 || h < 3) return true;
-          const d = ctx.getImageData(x, y, w, h).data;
-          let low = 255;
-          let high = 0;
-          let edges = 0;
-          let last = null;
-          for (let i = 0; i < d.length; i += 4) {
-            const v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
-            if (v < low) low = v;
-            if (v > high) high = v;
-            if (last !== null && Math.abs(v - last) > 40) edges += 1;
-            last = v;
-          }
-          if (high - low < 60 || edges < (w * h) * 0.02) return true;
-          return placed.some(function (o) {
-            if (o === l) return false;
-            const ox = Math.min(l.box[0] + l.box[2], o.box[0] + o.box[2]) - Math.max(l.box[0], o.box[0]);
-            const oy = Math.min(l.box[1] + l.box[3], o.box[1] + o.box[3]) - Math.max(l.box[1], o.box[1]);
-            if (ox <= 0 || oy <= 0) return false;
-            return ox * oy > 0.35 * Math.min(l.box[2] * l.box[3], o.box[2] * o.box[3]);
-          });
-        });
-        doubtful.forEach(function (l) { l.box = null; });
+        labels.sort(function (a, b) { return a.id - b.id; });
+        labels.forEach(function (label, i) { label.id = i + 1; });
+        canvas.width = canvas.height = small.width = small.height = 1;
         return labels;
       }
 
@@ -10009,19 +10217,7 @@
         fig.loading = true;
         renderPdfFigure();
         try {
-          const canvas = await buildFigureImage(page);
-          if (token !== fig.token) return;
-          let labels = await readFigureLabels(canvas, page, locale);
-          if (token !== fig.token) return;
-          const turned = [90, 270].filter(function (a) {
-            return labels.filter(function (l) { return l.angle === a; }).length > labels.length / 2;
-          })[0];
-          if (turned) {
-            const upright = await readFigureUpright(canvas, page, locale, turned);
-            if (upright.length) labels = upright;
-          }
-          cache[key] = dropDoubtfulPlaces(labels, canvas);
-          canvas.width = canvas.height = 1;
+          cache[key] = await readFigure(page, locale, function () { return token === fig.token; });
           if (token !== fig.token) return;
           fig.labels = cache[key];
           fig.open = true;

@@ -2598,45 +2598,30 @@ class PartSnapPhotoMatchTests(BaseTest):
         self.assertEqual(too_big.status_code, 413, too_big.text)
         self.assertIn("photo-keywords", too_big.json()["detail"])
 
-    def test_translate_figure_labels(self):
+    def test_translate_figure_lines(self):
         os.environ["GEMINI_API_KEY"] = "test-key"
         reply = {
-            "labels": [
-                {"source": "Angio left side = CT right side", "translated": "Angio 왼쪽 = CT 오른쪽", "box_2d": [500, 100, 520, 400], "angle": 270},
-                {"source": "400 V", "translated": "400 V", "box_2d": [1, 1, 9, 9]},
-                {"source": "Foot side", "translated": "발쪽", "box_2d": "none"},
-                {"source": "", "translated": "x"},
+            "lines": [
+                {"id": 2, "source": "Voltage", "translated": "전압", "upside_down": False},
+                {"id": 2, "source": "Other", "translated": "중복"},
+                {"id": 3, "source": "400 V", "translated": "400 V"},
+                {"id": 9, "source": "Out of range", "translated": "범위 밖"},
+                {"id": 1, "source": "Stand-by", "translated": "대기", "upside_down": True},
                 "junk",
             ]
         }
         mock_gen = AsyncMock(return_value=reply)
+        url = "/api/manuals/translate-figure"
+        headers = {"X-Forwarded-For": "10.88.7.1"}
+        body = {"image_base64": "data:image/jpeg;base64,AAAA", "sheets": ["BBBB", "CCCC"], "line_count": 3, "target_lang": "ko"}
         with patch.object(snapfix_main, "_generate_json_with_gemini", new=mock_gen):
-            response = self._post_match(
-                {"image_base64": "data:image/jpeg;base64,AAAA", "page_number": 8, "target_lang": "ko"},
-                headers={"X-Forwarded-For": "10.88.7.1"},
-                url="/api/manuals/translate-figure",
-            )
-            empty = self._post_match(
-                {"image_base64": ""},
-                headers={"X-Forwarded-For": "10.88.7.1"},
-                url="/api/manuals/translate-figure",
-            )
+            response = self._post_match(body, headers=headers, url=url)
+            empty = self._post_match({**body, "sheets": []}, headers=headers, url=url)
         self.assertEqual(response.status_code, 200, response.text)
-        labels = response.json()["labels"]
-        self.assertEqual([x["id"] for x in labels], [1, 2])
-        self.assertEqual(labels[0]["box"], [0.1, 0.5, 0.3, 0.02])
-        self.assertIsNone(labels[1]["box"])
-        self.assertEqual([x["angle"] for x in labels], [270, 0])
-        clean = snapfix_main._sanitize_figure_labels
-        reversed_box = clean({"labels": [{"source": "a", "translated": "b", "box_2d": [900, 200, 700, 220]}]})
-        self.assertEqual(reversed_box[0]["box"], [0.2, 0.7, 0.02, 0.2])
-        pixels = clean(
-            {"labels": [{"source": "a", "translated": "b", "box_2d": [1500, 100, 1700, 120], "angle": -90}]}, 1000, 2000
-        )
-        self.assertEqual(pixels[0]["box"], [0.1, 0.75, 0.02, 0.1])
-        self.assertEqual(pixels[0]["angle"], 270)
+        lines = response.json()["lines"]
+        self.assertEqual([(x["id"], x["translated"], x["upside_down"]) for x in lines], [(2, "전압", False), (1, "대기", True)])
         self.assertIn("Korean", mock_gen.await_args.args[1])
-        self.assertEqual(mock_gen.await_args.args[2][1]["inlineData"]["data"], "AAAA")
+        self.assertEqual([p["inlineData"]["data"] for p in mock_gen.await_args.args[2][1:]], ["AAAA", "BBBB", "CCCC"])
         self.assertEqual(empty.status_code, 422)
 
     def test_photo_keywords_cleans_and_caps_terms(self):
